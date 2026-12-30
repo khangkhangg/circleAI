@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { ai } from '../work/api'
 import { useProjects } from '@/features/tasks/api/projects'
@@ -37,7 +37,10 @@ export interface ProjectFacts {
   money: boolean; value: number | null; cost: number | null; why: string | null; roi: number | null; typed_by: string | null; typed_at: string | null
   can_value: boolean; mine: boolean; start: string | null; people: Named[]; meeting: { id: string; title: string; at: string } | null; proposal: { id: string; quote: string | null; milestone: string; was: string | null; due: string | null; speaker: string | null; meeting: string; at: string } | null; flags_total: number; needs_check_in?: number; finding?: Finding; flags_late: number; flags: { task_id: string; title: string | null; kind: 'late' | 'blocked'; days: number | null; waits_on?: string | null; due?: string | null; owner?: string | null }[]; milestones: { name: string; due: string | null; done: number; total: number; state: string; proposed: string | null }[]
 }
+export interface Lead { id: string; name: string; avatar_url?: string | null; projects: number; objectives: number }
+
 export interface Portfolio {
+  leads?: Lead[]
   period: string; days_left: number; starts_in: number; can_rank: boolean; projects: ProjectFacts[]; truncated?: boolean; next_cursor?: string | null; total_projects?: number; counts: { total: number; on_track: number; at_risk: number; done: number }
   objectives: { id: string; name: string; project_ids: string[]; on_track: number; results: number }[]
   on_track: number; results: number; members: Named[]; sum: { projects: number; value: number; cost: number; roi: number | null } | null
@@ -48,8 +51,8 @@ export interface Insight {
 }
 export interface InsightList { problems: Insight[]; improvements: Insight[]; due: Insight[] }
 
-export function usePlanning<T>(workspaceId: string, path: string, enabled = true) {
-  return useQuery({ queryKey: ['circleai', 'planning', workspaceId, path], queryFn: () => ai<T>(`${workspaceId}/${path}`), enabled, retry: false, staleTime: 5_000 })
+export function usePlanning<T>(workspaceId: string, path: string, enabled = true, keep = false) {
+  return useQuery({ queryKey: ['circleai', 'planning', workspaceId, path], queryFn: () => ai<T>(`${workspaceId}/${path}`), enabled, retry: false, staleTime: 5_000, placeholderData: keep ? keepPreviousData : undefined })
 }
 
 export function useSave(workspaceId: string) {

@@ -58,15 +58,15 @@ test('a quote on a note plays that part, and the page has a main area', async ()
   expect(chip.getAttribute('aria-pressed')).toBe('true')
 })
 
-test('"Delete task" deletes at once with an Undo that restores from the trash', async () => {
+test('"Move to trash" moves at once with an Undo that restores from the trash', async () => {
   const calls: string[] = []
   const task = { id: 't', title: 'Fix it', status_id: 'open', version: 1, project_id: 'p1', parent_task_id: null, milestone_id: null, assignee_ids: [], description: '', blocked: false, sub_issue_count: 0, field_values: [], label_ids: [], priority: 'none', number: 1, position: 1, created_at: '2026-12-14T09:00:00Z', updated_at: '2026-12-14T09:00:00Z' }
   answer([[/\/features$/, { features: [] }], [/\/proof$/, { proposal: null }], [/\/(relations|attachments)$/, []], [/\/requirements\?/, { links: [], declined: [], meetings: [] }], [/\/tasks\/t\/restore$/, { ...task, version: 3 }], [/\/trash\/t$/, { ...task, version: 2 }], [/\/tasks\?/, { items: [task], next_cursor: null }]], calls)
   const asked: string[] = []
   const unregister = registerConfirmationHandler(async (options) => { asked.push(options.title); return false })
   renderWithWorkspace(<Routes><Route path="/work/:projectId/:taskId" element={<ItemPage />} /></Routes>, { path: '/work/p1/t' })
-  fireEvent.click(await screen.findByRole('button', { name: 'More' }))
-  fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete task' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'More actions' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Move to trash' }))
   await waitFor(() => expect(calls.some((call) => call.startsWith('DELETE'))).toBe(true))
   expect(asked).toEqual([])
   fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))

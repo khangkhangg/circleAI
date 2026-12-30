@@ -307,3 +307,98 @@ class Portfolio(unittest.TestCase):
         self.assertEqual(portfolio.channel_projects(self.db, HANA), {})
         teams.remove(self.db, HANA, made)
         self.assertEqual({r["team_id"] for r in self.rows()}, {None})
+
+
+def five(path, method="GET", body=None):
+    if "/tasks?" in path or "/milestones" in path:
+        return {"items": [], "next_cursor": None}
+    if "/members" in path:
+        return {"items": [{"user_id": u, "display_name": u.title(), "role": "owner"} for u in ("hana", "daniel", "ivy")], "next_cursor": None}
+    if path.endswith("/statuses"):
+        return {"items": [], "next_cursor": None}
+    return {"items": [{"id": f"p{i}", "name": f"P{i}", "created_at": f"2026-10-0{i}"} for i in range(1, 6)], "next_cursor": None}
+
+
+class HeaderFilters(unittest.TestCase):
+    def setUp(self):
+        portfolio._ROWS.clear()
+        self.db = connect(":memory:")
+        self.o1 = objectives.add(self.db, HANA, {"period": "2026-Q4", "name": "Income"})["id"]
+        self.o2 = objectives.add(self.db, HANA, {"period": "2026-Q4", "name": "Growth"})["id"]
+        objectives.change(self.base(), self.o2, {"owner_id": "ivy"})
+        portfolio.set_serves(self.base(), "p1", {"objective_ids": [self.o1], "period": "2026-Q4"})
+        portfolio.set_serves(self.base(), "p2", {"objective_ids": [self.o2], "period": "2026-Q4"})
+        portfolio.set_serves(self.base(), "p3", {"objective_ids": [self.o1, self.o2], "period": "2026-Q4"})
+        portfolio.set_value(self.base(), "p4", {"lead_id": "daniel"}, "Hana")
+        portfolio.set_value(self.base(), "p5", {"lead_id": "daniel"}, "Hana")
+
+    def base(self, reader=HANA):
+        return objectives.Base(self.db, reader, five, "/b")
+
+    def ids(self, reader=HANA, **kw):
+        return [r["id"] for r in portfolio.portfolio(self.base(reader), "2026-Q4", DEC3, **kw)["projects"]]
+
+    def test_lead_matches_the_lead_or_the_owner_of_a_served_objective(self):
+        self.assertEqual(sorted(self.ids(lead="daniel")), ["p4", "p5"])
+        self.assertEqual(sorted(self.ids(lead="hana")), ["p1", "p3"])
+        self.assertEqual(sorted(self.ids(lead="ivy")), ["p2", "p3"])
+        self.assertEqual(sorted(self.ids(lead="ivy,daniel")), ["p2", "p3", "p4", "p5"])
+
+    def test_objective_is_multi_and_ands_with_lead_and_team(self):
+        self.assertEqual(sorted(self.ids(objective=self.o2)), ["p2", "p3"])
+        self.assertEqual(sorted(self.ids(objective=f"{self.o1},{self.o2}")), ["p1", "p2", "p3"])
+        self.assertEqual(self.ids(objective=self.o2, lead="hana"), ["p3"])
+        from circleai import teams
+        made = teams.add(self.db, HANA, {"hana": "Hana"}, {"name": "Growth"})["id"]
+        portfolio.set_team(self.base(), "p2", {"team_id": made})
+        self.assertEqual(self.ids(objective=self.o2, team=made), ["p2"])
+        self.assertEqual(self.ids(lead="daniel", team=made), [])
+
+    def test_total_is_after_filters_and_total_projects_is_not(self):
+        data = portfolio.portfolio(self.base(), "2026-Q4", DEC3, objective=self.o1)
+        self.assertEqual((data["total"], data["counts"]["total"], data["total_projects"]), (2, 2, 5))
+
+    def test_leads_list(self):
+        data = portfolio.portfolio(self.base(), "2026-Q4", DEC3)
+        self.assertEqual(data["leads"], [
+            {"id": "daniel", "name": "Daniel", "avatar_url": None, "projects": 2, "objectives": 0},
+            {"id": "hana", "name": "Hana", "avatar_url": None, "projects": 0, "objectives": 1},
+            {"id": "ivy", "name": "Ivy", "avatar_url": None, "projects": 0, "objectives": 1}])
+
+    def test_leads_count_only_what_the_viewer_may_see(self):
+        secret = objectives.add(self.db, HANA, {"period": "2026-Q4", "name": "Secret", "visible": "admins"})["id"]
+        objectives.change(self.base(), secret, {"owner_id": "daniel"})
+        mine = portfolio.portfolio(self.base(Reader("daniel", "w1", "member")), "2026-Q4", DEC3)["leads"]
+        self.assertEqual(next(p for p in mine if p["id"] == "daniel")["objectives"], 0)
+        portfolio._ROWS.clear()
+        boss = portfolio.portfolio(self.base(), "2026-Q4", DEC3)["leads"]
+        self.assertEqual(next(p for p in boss if p["id"] == "daniel")["objectives"], 1)
+
+    def test_objectives_list_carries_the_project_count(self):
+        found = {o["id"]: o["projects"] for o in objectives.view(self.base(), "2026-Q4")["objectives"]}
+        self.assertEqual(found, {self.o1: 2, self.o2: 2})
+
+    def ranks(self):
+        return {r["id"]: r["rank"] for r in portfolio.portfolio(self.base(), "2026-Q4", DEC3)["projects"]}
+
+    def test_move_to_top(self):
+        portfolio.rank_move(self.base(), "p5", "top")
+        self.assertEqual(self.ranks(), {"p5": 1, "p1": 2, "p2": 3, "p3": 4, "p4": 5})
+        portfolio._ROWS.clear()
+        portfolio.rank_move(self.base(), "p5", "top")
+        self.assertEqual(self.ranks()["p5"], 1)
+
+    def test_move_to_top_from_rank_1_changes_nothing_and_bad_input_is_refused(self):
+        before = self.ranks()
+        portfolio.rank_move(self.base(), "p1", "top")
+        portfolio._ROWS.clear()
+        self.assertEqual(self.ranks(), before)
+        with self.assertRaises(Refused) as e:
+            portfolio.rank_move(self.base(), "p1", "sideways")
+        self.assertEqual(e.exception.status, 400)
+        with self.assertRaises(Refused):
+            portfolio.rank_move(self.base(DANIEL), "p3", "top")
+        portfolio.set_archived(self.base(), "p3", {"archived": True})
+        with self.assertRaises(Refused) as e:
+            portfolio.rank_move(self.base(), "p3", "top")
+        self.assertEqual(e.exception.status, 404)

@@ -64,7 +64,7 @@ test('UA01 and UD10: the panel header does not shrink, the body scrolls and neve
 test('UD23: one Undo toast per delete, with a count for several', () => {
   const s = c('work/removeUndo.ts')
   expect(s.match(/undoToast\(/g)?.length).toBe(1)
-  expect(s).toContain("tn(ids.length, 'Deleted {count} task', 'Deleted {count} tasks'")
+  expect(s).toContain("tn(ids.length, 'Moved {count} task to trash', 'Moved {count} tasks to trash'")
 })
 
 test('UE07: row menus show on hover or focus and always on touch', () => {

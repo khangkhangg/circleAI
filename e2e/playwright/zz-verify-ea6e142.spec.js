@@ -180,3 +180,68 @@ run('7', async (c) => {
     c.rec(c.T(hasBacklog && hasSub && it.some((x) => /Move to trash/.test(x))), { status, afterDeleteClick: aft }); c.rec(c.T(hasBacklog && hasSub && it.some((x) => /Move to trash/.test(x))), { url: url.replace(BASE, ''), hdr, hasBacklog, hasSub, menu: it });
   } finally { await c.done(m.pid); }
 });
+
+run('8', async (c) => {
+  const m = await c.mk();
+  try {
+    const me = (await c.api('GET', '/api/v1/auth/me')).j; const uid = (me.user || me).id;
+    const lt = P + 'this is a really long task title for the done toast truncation check 0123456789';
+    const tk = await c.api('POST', c.S + '/tasks', { project_id: m.pid, status_id: m.sts[0].id, title: lt, assignee_ids: [uid] }); m.task = tk.j;
+    c.rec('info', { created: tk.s, assignees: JSON.stringify(tk.j.assignee_ids) });
+    await c.go('/', 2500); await c.page.getByRole('link', { name: /^My tasks/ }).first().click(); await c.page.waitForTimeout(3500); await c.shot('first'); c.rec('url', c.page.url());
+    const row = c.page.getByText(m.name, { exact: true }).first(); await row.scrollIntoViewIfNeeded(); await c.shot('list');
+    const tagged = await c.page.evaluate((n) => { const el = [...(document.querySelector('main') || document).querySelectorAll('*')].find((e) => e.children.length === 0 && e.textContent.trim() === n); let a = el; while (a && !a.querySelector('button')) a = a.parentElement; if (!a || (a.innerText.match(/PW test 2026-12-30 ea6e142 [A-Z0-9]+/g) || []).length !== 1 || !a.innerText.includes(n)) return false; a.querySelector('button').setAttribute('data-pw', '1'); return true; }, m.name);
+    c.rec('tagged', await c.page.evaluate(() => { const b = document.querySelector('[data-pw]'); const r = b.getBoundingClientRect(); return { label: b.getAttribute('aria-label'), txt: b.textContent.slice(0, 20), x: r.x, y: r.y, w: r.width, h: r.height, row: b.closest('li,tr,[role=row],div').innerText.slice(0, 80) }; })); if (!tagged) return c.rec('NOT TESTED', 'could not find a single row for our task'); const tl = c.page.locator('[data-pw]'); await tl.evaluate((e) => e.scrollIntoView({ block: 'center' })); await c.page.waitForTimeout(600); const bb = await tl.boundingBox(); c.rec('bb', bb); await c.shot('beforeclick'); await c.page.mouse.click(312, bb.y + 10); await c.page.waitForTimeout(700); await c.shot('picker');
+    await c.page.getByRole('option', { name: /Done/ }).or(c.page.getByRole('menuitem', { name: /Done/ })).first().click();
+    const seen = new Set(); const t0 = Date.now(); while (Date.now() - t0 < 3500) { (await toasts(c)).forEach((x) => seen.add(x)); await c.page.waitForTimeout(150); }
+    await c.shot('toast'); const l = [...seen]; const t = l[0] || '';
+    const shown = ((t.match(/Marked (.*) done/) || [])[1] || '');
+    c.rec(c.T(/\u2026/.test(shown) && shown.length === 41), { toast: t, shown, shownLen: shown.length, fullLen: lt.length });
+  } finally { await c.done(m.pid); }
+});
+run('p8', async (c) => {
+  const r = await c.api('GET', `${c.S}/tasks?q=${encodeURIComponent('Group bookings')}&limit=20`);
+  const items = (r.j && r.j.items) || []; c.rec('keys', { s: r.s, k: Object.keys(r.j || {}), t: r.t });
+  c.rec('info', { s: r.s, n: items.length, items: items.map((t) => ({ id: t.id, title: t.title, status: t.status_id, upd: t.updated_at, proj: t.project_id })) });
+});
+run('p9', async (c) => {
+  await c.go('/', 2500); await c.page.keyboard.press('Control+k'); await c.page.waitForTimeout(800);
+  await c.page.keyboard.type('Group bookings'); await c.page.waitForTimeout(2500); await c.shot('s');
+  const o = await c.page.evaluate(() => [...document.querySelectorAll('[role=option],[cmdk-item]')].map((x) => x.textContent.trim().slice(0, 80)));
+  c.rec('opts', o);
+  await c.page.locator('[role=option],[cmdk-item]').filter({ hasText: 'Group bookings' }).first().click(); await c.page.waitForTimeout(3000);
+  const sa = c.page.getByText(/Show activity/); if (await sa.count()) await sa.first().click().catch(() => {});
+  await c.page.waitForTimeout(1500); await c.shot('panel'); c.rec('url', c.page.url());
+  await c.page.getByText('Done', { exact: true }).first().click(); await c.page.waitForTimeout(800); await c.shot('pick');
+  await c.page.getByRole('option', { name: /Backlog/ }).or(c.page.getByRole('menuitem', { name: /Backlog/ })).first().click(); await c.page.waitForTimeout(2500);
+  c.rec('info', await c.page.evaluate(() => document.body.innerText.replace(/\n+/g, ' | ').slice(-700)));
+});
+
+run('9', async (c) => {
+  const t0 = Date.now(); await c.page.goto(BASE + '/workload', { timeout: 120000 });
+  await c.page.getByText(/Rebalance/i).first().waitFor({ timeout: 60000 }).catch(() => {});
+  await c.page.waitForLoadState('networkidle').catch(() => {}); const cold = (Date.now() - t0) / 1000; await c.shot('load');
+  const btns = await c.page.evaluate(() => [...document.querySelectorAll('button')].map((e) => (e.getAttribute('aria-label') || e.textContent).trim().slice(0, 30)).filter((x) => /rebal|plan|balance/i.test(x)));
+  c.rec('info', { coldLoadSec: cold, btns });
+});
+
+run('9b', async (c) => {
+  await c.go('/workload', 6000);
+  await c.page.getByRole('button', { name: 'Rebalance' }).first().click(); const t0 = Date.now(); await c.page.waitForTimeout(500); await c.shot('r0');
+  let last = ''; let sec = null;
+  for (let i = 0; i < 700; i++) { const t = await c.page.evaluate(() => (document.querySelector('[role=dialog]') || document.body).innerText.replace(/\n+/g, ' | ').slice(0, 300)); last = t; if (!/Looking at everyone|Loading|Working/i.test(t)) { sec = (Date.now() - t0) / 1000; break; } await c.page.waitForTimeout(250); }
+  await c.shot('r1'); c.rec('info', { rebalanceSecToSettled: sec, last });
+});
+
+run('10', async (c) => {
+  const m = await c.mk();
+  try {
+    const ms = await c.api('POST', `${c.S}/projects/${m.pid}/milestones`, { name: P + 'ms', target_at: '2027-01-15T12:00:00Z' }); c.rec('ms', ms.s + ' ' + ms.t.slice(0, 120)); const mid = ms.j && (ms.j.id || (ms.j.milestone || {}).id); if (mid) await c.api('POST', c.S + '/tasks', { project_id: m.pid, status_id: m.sts[0].id, title: P + 'ms task', milestone_id: mid, due_at: '2027-01-10T12:00:00Z' });
+    const res = {};
+    for (const w of [390, 768]) {
+      await c.W(w, 844); await c.go(`/projects/${m.pid}/roadmap`, 3500); await c.shot('w' + w);
+      res[w] = await c.page.evaluate(() => { const h = [...document.querySelectorAll('*')].filter((e) => e.children.length === 0 && /^(Name|Item|Work)$/.test(e.textContent.trim())).map((e) => { let a = e; for (let i = 0; i < 4 && a; i++, a = a.parentElement) { const r = a.getBoundingClientRect(); if (r.width > 100) return Math.round(r.width) + ':' + e.textContent.trim() + ':' + a.tagName; } }); const nm = [...document.querySelectorAll('[class*=sticky]')].map((e) => Math.round(e.getBoundingClientRect().width)).slice(0, 6); return { heads: h.slice(0, 3), sticky: nm, wide: [...document.querySelectorAll('div,aside,nav,th')].filter((e) => e.getBoundingClientRect().height > 30 && /Name|ms/.test(e.className) === false && false).length, sw: document.documentElement.scrollWidth, url: location.pathname.slice(-8) }; });
+    }
+    c.rec('info', res);
+  } finally { await c.done(m.pid); }
+});

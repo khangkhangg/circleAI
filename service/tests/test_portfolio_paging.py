@@ -91,6 +91,21 @@ class Paging(unittest.TestCase):
         self.assertEqual(second["projects"], fresh["projects"])
         self.assertEqual((len(first["projects"]), len(second["projects"])), (4, 2))
 
+    def test_a_filtered_second_page_costs_no_extra_base_calls_and_is_a_slice(self):
+        old = portfolio.MAX_PROJECTS
+        portfolio.MAX_PROJECTS = 4
+        self.addCleanup(setattr, portfolio, "MAX_PROJECTS", old)
+        base, hits = self.counted()
+        made = objectives.add(self.db, HANA, {"period": "2026-Q4", "name": "O"})["id"]
+        for p in PROJECTS[:5]:
+            portfolio.set_serves(base, p["id"], {"objective_ids": [made], "period": "2026-Q4"})
+        first = portfolio.portfolio(base, "2026-Q4", date(2026, 12, 3), objective=made)
+        before = sum(hits.values())
+        second = portfolio.portfolio(base, "2026-Q4", date(2026, 12, 3), objective=made, cursor=first["next_cursor"])
+        self.assertEqual(sum(hits.values()), before)
+        self.assertEqual((len(first["projects"]), len(second["projects"]), second["next_cursor"]), (4, 1, None))
+        self.assertEqual((first["total"], first["total_projects"]), (5, N))
+
     def test_the_copy_is_kept_per_user(self):
         portfolio.portfolio(self.counted()[0], "2026-Q4", date(2026, 12, 3))
         other = objectives.Base(self.db, Reader("max", "w1", "member"), make_orbit(Counter()), "/b", ttl=60)

@@ -130,3 +130,10 @@ test('a click on the card body opens the task, a ticked card is not opened', () 
   fireEvent.click(document.querySelector('[data-board-card] > div')!)
   expect(opened).toEqual(['t1', 't1'])
 })
+
+test('the board scrolls as one: no column list has its own vertical scroller', async () => {
+  const source = await Bun.file(new URL('./BoardView.tsx', import.meta.url)).text()
+  const list = source.match(/<div data-board-list className="([^"]*)"/)?.[1] ?? 'missing'
+  expect(list).not.toMatch(/overflow/)
+  expect(source).toContain('min-w-65')
+})

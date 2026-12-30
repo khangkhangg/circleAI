@@ -446,3 +446,187 @@ UG21, UD05, UD18, NF35, Tickets 390 title cut, phone panel crumbs, R6-04, R6-06,
 ### Promoted this pass (list)
 
 277, 362, PD12, PD13, UB04, UE23, N4-08, N4-14, UG17, PD16, PD18, RG04b, UA20, NF48, N4-02, N5-03, 279, 359, UD23, 45, UF32, N4-20, UA01.
+
+## 30 Dec night update
+
+Docs only. No code, no commit, no browser, the Pi was not touched. Rule kept: FIXED only with a Pi PASS (Neo or Playwright) on a build that contains the fix. BUILT-UNSEEN means a builder says done and it is pushed, but no Pi PASS yet. Counts below start from the 30 Dec evening table, so FIXED is still a floor and BUILT-UNSEEN a ceiling.
+
+Builds, newest first, from `git log`: ab39751 (deployed, no Pi test yet), 51fdfcb (Go delete rule, green in CI, not a Pi test), ea6e142, ad7ee7b, 1889b2d. Pi evidence exists for 1889b2d, ad7ee7b and ea6e142 only. So every fix named only in the ab39751 commit title is BUILT-UNSEEN.
+
+Sections read in GAPS.md: Playwright responsive sweep ad7ee7b, Neo re-check ad7ee7b (and its summary), Show more diagnosis, Chat search text diagnosis, Playwright verify ea6e142, Neo thorough docs and chat, Neo thorough projects and work, UE13 Projects small controls, and the builder batches Y, R, W, Z, J, H, X, B, G, S, V, Q, T, O, E, AB, A, U, K, P, D, L, F, M, 1, N, C. Other files: GAPS-TRIAGE-30-Dec.md, GAPS-TRIAGE-30-Dec-2.md, OWNER-DECISIONS-30-Dec.md, GO-DELETE-AUDIT-30-Dec.md, WALBOX-PROPOSALS-REVIEW-30-Dec.md, VI-AUDIT-30-Dec.md.
+
+Not found: builder batches AA, AC to AX, AY, AZ and BA have no section in GAPS.md. Batch BB exists only as `PROJECTS-HEADER-API.md` and the working tree shows it as not committed, so it is not pushed and moves no row. There is no "Mockup" heading in GAPS.md, so no mockup final report was read from there.
+
+### Counts
+
+| Status | 30 Dec evening | Net change | 30 Dec night |
+| --- | --- | --- | --- |
+| FIXED (seen on the Pi) | 424 or more (floor) | +5 | 429 or more (floor) |
+| BUILT-UNSEEN | up to 374 | +19 | up to 393 |
+| PARTLY | 79 | +1 | 80 |
+| OPEN | 85 | -8 | 77 |
+| UNKNOWN | 146 | -6 | 140 |
+| WONT-FIX or by design | 19 | +1 | 20 |
+| INFO | 11 | 0 | 11 |
+| Total | 1,138 | +12 | 1,150 |
+
+How the change was made:
+
+- 18 old rows moved: 5 to FIXED, 7 from OPEN to BUILT-UNSEEN, 4 from UNKNOWN to BUILT-UNSEEN, 1 from UNKNOWN to PARTLY, 1 from UNKNOWN to WONT-FIX.
+- 12 new rows: PS-01 to PS-10 (Playwright sweep ad7ee7b), SM-01 (Show more), CS-01 (chat search text). New rows by status: BUILT-UNSEEN 8, OPEN 4.
+- Old status was not written down for RJ17, RJ18, UM14, 354, R6-04 and R6-08 in any file after the evening update. I took it as OPEN (the triage files say OPEN for 354, RJ17, RJ18, UM14). For UF03, G03, OKR-5, UK12, UF24 and UG20 I took UNKNOWN (triage class NEEDS-OWNER). If one is wrong, two buckets shift by 1.
+- Findings that have only a finding number (Neo docs, chat, projects and work, firm workflow F-numbers) are not rows and are not added to the total, as in the earlier updates. They are listed in the last table of this section.
+- Nothing fell back from FIXED. The two FAILs in ea6e142 (board scrollers, task page words) are findings without a row id.
+
+### Rows promoted to FIXED (5)
+
+| Row | From | Evidence |
+| --- | --- | --- |
+| R6-06 | OPEN | Neo re-check ad7ee7b, Screen 3 and the summary scorecard line 3: name column 256 px or more at 640 to 1440, names not cut, panel at 1024 keeps names. Builder S. 390 is still PARTIAL (192 px) |
+| UE13 | OPEN | Playwright responsive sweep ad7ee7b, last row: /projects at 768 and 390 has only the 1 px skip link under 44 px (was 51 and 55 on 1889b2d). Neo re-check Screen 5 on ea6e142: Rank 44 x 44, name 44, header buttons 44. Builders S and V |
+| UD05, UD18 | OPEN | Builder batch C section, "(16) My tasks title buttons at 390 px: PASS" on 1889b2d: 12 buttons, all 44 px or more (was 98 x 40). Builder P |
+| NF35 | OPEN | Builder batch C section, "(15) Guest intake wrong link: PASS" on 1889b2d: "Go to the CircleAI home page" link shown. Builder P |
+
+### Rows moved to BUILT-UNSEEN (11)
+
+| Row | From | Evidence |
+| --- | --- | --- |
+| UG21 | OPEN | Builder K (Delete task hidden unless creator, admin, owner), Builder AB (`CanDeleteTask` in Orbit), 51fdfcb green in CI, in ab39751. GO-DELETE-AUDIT lists the one test that must change. ea6e142 (7) ran as owner only, so no member test on the Pi |
+| 354 | OPEN | Builder G: `bugs` how in `objectives.py`; Builder T read it in code. ea6e142 commit "Open bugs counts the Type field". No Pi number |
+| RJ17, RJ18 | OPEN | Builders D, G, T: `phone-menu` and `phone-sheet`, tests in `ReleaseScope.test.tsx`. Not seen at 390 |
+| UM14 | OPEN | ab39751 "44 px Settings nav and Import buttons". The ad7ee7b sweep still shows 20 nav links under 44 px at 768 |
+| R6-04 | OPEN | Builder H (side calls wait 1 s, "Loading this team", Rebalance in parallel), ea6e142 "base calls wait 20 s", ab39751 "cold Workload and Rebalance in 5 base calls". Last Pi number is the ea6e142 baseline: cold load 9.9 s, Rebalance 7.8 s (Playwright verify ea6e142 (9)), which does not include the speed-up |
+| R6-08 | OPEN | Builder D: label "Last due". Not seen |
+| UF03 | UNKNOWN | Builders K and Q: Rebalance includes due-soon tasks and shows the range. ea6e142 baseline says the dialog text "Looking at everyone's load"; Neo thorough (9) says the range text was NOT TESTED |
+| G03 | UNKNOWN | Builder K: "Suggested" and "Everyone else" in the assignee picker. Neo thorough (8): NOT TESTED, every member of the seed is over capacity |
+| OKR-5 | UNKNOWN | Builder K: key results with no value left out of the score. Service test only |
+| UK12 | UNKNOWN | Builder K: the scroll border already exists in `ThreadHeader.tsx`. Code read only |
+
+### Other moves
+
+| Row | From and to | Evidence |
+| --- | --- | --- |
+| UF24 | UNKNOWN to PARTLY | Neo thorough (10): a project with no release shows "No launch date" (PASS). Builder K reads the earliest release date, which no Pi run has seen |
+| UG20 | UNKNOWN to WONT-FIX | Owner took the default (Builder K): keep the one line hint with the "Set up quality tracking" link, nothing to build |
+
+### New rows
+
+| Row | Status | What and evidence |
+| --- | --- | --- |
+| PS-01 | BUILT-UNSEEN | /settings logs a 404 on `GET /ai/admin/backups` at 1440 to 768 (sweep ad7ee7b). ab39751 "Settings backups answer without a 404" |
+| PS-02 | BUILT-UNSEEN | /settings at 768: 20 nav links under 44 px (sweep). ab39751 "44 px Settings nav" |
+| PS-03 | BUILT-UNSEEN | Project Board at 768 and 390: 47 card buttons under 44 px (sweep). ab39751 "Board card tap size" |
+| PS-04 | OPEN | Board and Work at 390: "This project, load t..." clipped with no ellipsis (sweep) |
+| PS-05 | OPEN | Project Home at 768 and 390: 43 and 14 targets under 44 px, mostly milestone column buttons (sweep). No commit names it |
+| PS-06 | OPEN | Objectives at 390: 15 targets under 44 px, 11 buttons and 3 inputs (sweep) |
+| PS-07 | OPEN | Project Roadmap at 768 and 390: 11 row buttons under 44 px (sweep) |
+| PS-08 | BUILT-UNSEEN | Workload at 768 and 1024: 2 inputs under 44 px, row and subtitle boxes overlap; Inbox row spans overlap at 768 (sweep). ab39751 "Inbox and Workload overlaps" |
+| PS-09 | BUILT-UNSEEN | Chat at 768 and 390: 3 targets under 44 px (sweep). ab39751 "chat tap sizes" |
+| PS-10 | BUILT-UNSEEN | Home (/) at 390: 4 or 5 targets under 44 px (sweep). ab39751 "Home tap sizes" |
+| SM-01 | BUILT-UNSEEN | Projects "Show more" gave no sign for 25.9 s at 1440 and 13.2 s at 390 (Show more diagnosis). ab39751 "Show more loads with feedback and pages are slices" |
+| CS-01 | BUILT-UNSEEN | Chat search results show author and time but no text (Neo re-check Screen 2 C2). The diagnosis found no field mismatch, so the cause may be an empty body. ab39751 "chat search shows Attachment for empty text". Check with `GET /chat/search` on the Pi |
+
+### Stayed as they were
+
+| Row | Status | Why |
+| --- | --- | --- |
+| UA02 | OPEN | Neo re-check Screen 4 on ea6e142: at 1024 with a key result panel, State and Owner measure 0 x 0 (FAIL), although Builder S is in. New finding O1 |
+| UI13 | PARTLY | Same FAIL as UA02 |
+| R6-05 | PARTLY | Builder D built; at 1440 the list is 870 px and State and Owner show. Name cut not measured, and 1024 fails |
+| UF20 | PARTLY | Cold load 9.9 s (was 17 s), still over the 3 s limit. ab39751 speed-up not tested |
+| R4-10, R4-18, UF12, N5-09 | unchanged | No new Pi measure. R4-10 first load was not re-run, only the Show more page |
+| UD08 | unchanged | NOT TESTED again, no test matrix doc in the seed |
+| UG17, UG21 member run, UF07, UF11, UI08, UI11 | unchanged | no Pi PASS or still a ruling |
+
+### Findings without a row id, status now (not added to the total)
+
+| Fix or finding | Status | Evidence |
+| --- | --- | --- |
+| Docs title grows (W) at load, 1440 to 390 | FIXED | Neo re-check ad7ee7b Screen 1. After a resize it stays cut (D1), OPEN |
+| Docs table header row, line below a last table, slash menu at the edge, quiet Delete forever, doc list at 768 | FIXED | Neo re-check ad7ee7b Screen 1 |
+| Docs block menu Duplicate, Move up, Move down (Z) | FIXED | Neo re-check ad7ee7b (menu is narrow, D6 low) |
+| Tab in the last cell (D2), callout icon (D3), Link a page parent line (D4) | BUILT-UNSEEN | Failed on ad7ee7b; ab39751 titles name all three |
+| Docs checklist box 44 px (W8, D5) | BUILT-UNSEEN | Not tested without a coarse pointer, 24 px at 390 in Neo |
+| Docs caret after Link a page (J F9), doc title line height (J F10), one error toast at a time (J F19) | FIXED | Builder batch C section (11), (13), (12) on 1889b2d |
+| Chat delete with replies asks, "..." toolbar below 900 px, emoji "thumbs" order (Y) | FIXED | Neo re-check ad7ee7b Screen 2 (toolbar button is 36 px, so tap size stays BUILT-UNSEEN) |
+| Chat header icons with a long topic (C1), search text (C2), Reconnecting pill, 390 tap sizes | BUILT-UNSEEN | Failed or not tested on ad7ee7b; ab39751 titles name them |
+| Team filter works on the server (F3) | FIXED | Playwright verify ea6e142 (1). Neo thorough (3) had failed it on 1889b2d |
+| Complete project, Reopen project labels, dialog closes at once, one Undo toast (F14) | FIXED | Playwright verify ea6e142 (2), (3). 1889b2d (1) had failed |
+| Archive asks first | FIXED | Neo thorough (2) on 1889b2d |
+| Title length limit 255 with counter, task panel title grows | FIXED | Playwright verify ea6e142 (4), (5) |
+| Done toast shortens the title to 40 characters | FIXED | Playwright verify ea6e142 (8). The open blocker warning text (J F23) was not tested |
+| Ticket Type field (F1), channel Project field (F4), required key result Target in service and form (F15), guest gone link | FIXED | Neo thorough (5), (4), (7), (15) on 1889b2d |
+| "Set a target first" composer hint (J F18), one project count (F22), one vocabulary (Backlog, Sub-tasks) | BUILT-UNSEEN | ea6e142 (7) failed the words on the task page; ab39751 names the fix |
+| Board columns with their own scrollbar | OPEN | Playwright verify ea6e142 (6) FAIL: 2 inner scrollers at 1440; ab39751 changes only the card tap size |
+| Task page menu says "Delete task" with no confirm, not "Move to trash" | OPEN | Playwright verify ea6e142 (7) FAIL; owner decision needed on the wording |
+| Roadmap at 390 is a list of arrows, chart unusable | OPEN | Responsive walk Roadmap [high]; name column is only PARTIAL at 390 |
+| Work list title column and header chrome (8 controls, 140 to 230 px) | OPEN | Neo thorough and responsive walks; Walbox proposals 16 and 17 |
+
+### Known failures still open
+
+UA02, UI13, R6-05, UF20 (9.9 s cold), R4-10 (first load of Projects, 11 s), R4-18, N5-09, UD08 not tested, PS-04, PS-05, PS-06, PS-07, board scrollers, Roadmap at 390, docs title after a resize (D1), and every row of section 3 that this update does not name.
+
+### The 15 highest-value open items
+
+1. One Neo and Playwright pass on ab39751. It decides 19 BUILT-UNSEEN rows at once (all PS rows with a fix, SM-01, CS-01, UM14, Docs D2 to D4, chat header and search, one vocabulary).
+2. Objectives at 1024 with a key result panel: State and Owner hidden (UA02, UI13, R6-05, finding O1). Failed twice after fixes.
+3. Workload cold load and team switch (R6-04, UF20): 9.9 s cold, Rebalance 7.8 s. Re-measure on ab39751 against the 3 s limit.
+4. Projects first load (R4-10, 11 s) and Show more (SM-01): the server still rebuilds every project per page unless the ab39751 slice change works. Measure both.
+5. UG21 with a real member login: Delete task hidden and the service answers 403 (the Pi test has only run as owner).
+6. Board columns with their own scrollbars (ea6e142 (6) FAIL), up to four bars on one screen.
+7. Roadmap at 390: a chart of arrows with no bar or date.
+8. PS-05, PS-06, PS-07 touch targets on Project Home, Objectives and Roadmap at 768 and 390 (no fix built).
+9. Work list at 390 and 1024: no owner shown on a phone, title column cut, 5 toolbar rows (Walbox proposals 16, 17 and 23).
+10. Task page against task panel: same words, same order, "Delete task" with no confirm (ea6e142 (7), proposal 21).
+11. Chat search text (CS-01): confirm with `GET /chat/search` whether the body is empty or the old build was running.
+12. Docs title cut after a resize (D1) and checklist box size at 390 (D5).
+13. UF03, G03, OKR-5, UF24: need one over-capacity person with movable tasks and one project with a release date on the Pi to see them at all.
+14. N5-09 Tickets and Inbox rows at 390 and 768 (title cut to one letter, row spans overlap).
+15. R4-18 Activity title "You were assigned a task", and PS-04 (clipped text on Board and Work at 390), which has no builder yet.
+
+### Owner decisions still waiting
+
+Applied by "take the defaults" and built, so not waiting: Workload extras (only G03), Rebalance range, launch date, who deletes a task, empty quality fields, key result roll-up, thread header, paging and cache, Complete project, Type field, Teams link, required Target.
+
+From OWNER-DECISIONS-30-Dec.md, no ruling yet:
+
+- Q9 UF07: Rebalance dialog against its board (accept or send a list).
+- Q10 UF11: Workload team view against its board.
+- Q11: empty lane for a Who person with no cards (recommend no).
+- Q12 UI08: toast style, global white card or the dark pill.
+- Q13 UI11: comma as decimal mark in check-ins (recommend accept both).
+- Q1 rest: G01, G02, G05, G07, G08 stay unbuilt. Confirm "build none".
+- N2-04 where Switch workspace lives. UH11 check-in as a page or a panel.
+- Home header and Settings look: N4-09, N7-11, UE14 to UE17, G09.
+- Own words needed: product name and logo, audio deletion period (saving deletes audio), Chat and Docs switch-off (UNK-1).
+- Things only you can give: a second member and a guest login, a model key and microphone, an iPad or touch phone, a project with release tracking, an over-capacity person with movable tasks, a blocker ticket, a yes to delete old Pi backups (DB-COPIES), the keep-2 rule for old binaries, a yes to purge `PW test` and `UX test` projects, a mailbox for NF39 to NF42.
+
+From WALBOX-PROPOSALS-REVIEW-30-Dec.md (29 proposals: ADOPT 9, MERGE 14, REWORD 5, DROP 1), none applied to DESIGN-SYSTEM.md:
+
+- P21 property order: Part C3 item 3 (Status, Priority, Owner, Due, Start, Labels, Feature, Milestone) or the proposal's order (Status, Owner, Due, Start, Priority, Points, Labels, Feature, Milestone).
+- P24: is a Cancel button for slow loads wanted.
+- A yes or no on the whole list (the 9 ADOPT, 14 MERGE, 5 REWORD, 1 DROP).
+
+From GO-DELETE-AUDIT-30-Dec.md:
+
+- Should "purge" also need the creator check. Today only a live task moved to the trash is checked; a task already in the trash is not. Say which in the PR text.
+
+Board decisions in docs/build (Projects, Objectives, Alignment, My OKRs):
+
+- PROJECTS-PRIVATE-review.md section 13, questions 2 to 12: who counts as management (custom role), admin Done or transfer, merge Lead into Owner, retire the service Archive, does Done lock a project, tasks in a Done project, who invites an Editor, integrations on private projects, removed members, sidebar cap, one-person private project. Question 1 is answered.
+- PROJECTS-HEADER-review.md section 10, questions 1 to 6 (headline wording, Done in the total, drop the 7 stat cards, count per load, Decisions count pill, key result meter). The 30 Dec "Projects header v2" mockup and batch BB supersede most of it, but the answers are not written down. The v2 questions the owner raised (all objectives drop-down, Rank "Move to top") need a short written ruling.
+- OKR-ANALYSIS.md, 6 questions with defaults: committed or stretch, weekly or monthly nudge, who adds a key result to a team objective, meeting-made check-in, who sets a team, confidence for guests.
+- BOARD-assignment-review.md, 6 questions: numbers or words for teammates' load, warn or block over capacity, who may re-assign, must the new owner accept, Group by Person as a Display option or a tab, where Mine lives.
+- Objectives, Alignment and My OKRs v2 mockups (`alignment-v2.dc.html`, `my-okrs-v2.dc.html` are not committed): GAPS.md has no "Mockup" heading and no final report, so no decision from them is recorded.
+
+From VI-AUDIT-30-Dec.md (Status: needs a native review, nothing is final):
+
+- Task: "Công việc" (156 lines) or "nhiệm vụ" (135 lines) or "việc" (45). Recommended: Công việc. About 135 lines would change.
+- Sub-issue and issue: "công việc con" (recommended) against "nhiệm vụ con" and "vấn đề".
+- Key result: "Kết quả chính" (41) against "kết quả then chốt" (7). Recommended chính; owner decides.
+- Workload: "Khối lượng việc" (7) against "khối lượng công việc" (1).
+- Release: "Bản phát hành" as noun, "Phát hành" as verb (16 against 10 now).
+- Ticket: "Phiếu" (13) against "yêu cầu" (1).
+- Owner of an item: "Người phụ trách"; owner of the workspace: "Chủ sở hữu".
+- Workspace: "Không gian làm việc", short "Không gian" under 16 characters.
+- Also: the 40 term glossary, the 12 lines with a wrong meaning (section 2c), "…" against "..." in 62 lines, and the 35 shorter forms for narrow controls (section 2f).

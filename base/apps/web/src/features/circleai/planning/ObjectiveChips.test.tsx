@@ -1,25 +1,23 @@
 import { afterEach, expect, test } from 'bun:test'
-import { cleanup, render } from '@testing-library/react'
-import { ObjectiveChips } from './ObjectiveChips'
+import userEvent from '@testing-library/user-event'
+import { cleanup, render, screen } from '@testing-library/react'
+import { ObjectiveChips, ObjectivePicker } from './ObjectiveChips'
 
 afterEach(cleanup)
 
-test('the chip row keeps its height and shows the picker chip before it is measured', () => {
-  const box = render(<ObjectiveChips objectives={[{ id: 'a', name: 'Grow' }]} rows={[]} picked={[]} onChange={() => {}} />).container
-  const row = box.firstElementChild!
-  expect(row.className).toContain('shrink-0')
-  expect(row.className).toContain('min-h-8')
-  expect(box.textContent).toContain('All objectives')
+const objectives = [{ id: 'a', name: 'Grow' }, { id: 'b', name: 'Retain' }]
+
+test('with nothing chosen the picker has no count and there is no chip row', () => {
+  const box = render(<><ObjectivePicker objectives={objectives} rows={[]} picked={[]} onChange={() => {}} /><ObjectiveChips objectives={objectives} picked={[]} onChange={() => {}} /></>).container
+  expect(screen.getByRole('button', { name: 'Objectives' }).textContent).toBe('Objectives')
+  expect(box.querySelector('[role="group"]')).toBeNull()
 })
 
-test('a picked chip carries a check mark', () => {
-  const box = render(<ObjectiveChips objectives={[{ id: 'a', name: 'Grow' }]} rows={[]} picked={['a']} onChange={() => {}} />).container
-  expect(box.querySelector('[aria-pressed="true"] svg')).not.toBeNull()
-})
-
-test('the "+N more" chip has the chevron of a picker', () => {
-  const many = Array.from({ length: 40 }, (_, index) => ({ id: `o${index}`, name: `Objective number ${index}` }))
-  const box = render(<ObjectiveChips objectives={many} rows={[]} picked={[]} onChange={() => {}} />).container
-  const more = [...box.querySelectorAll('button')].find((button) => button.textContent?.includes('more'))!
-  expect(more.querySelector('svg')).not.toBeNull()
+test('a chosen objective shows a count on the picker and a chip that removes it', async () => {
+  const calls: string[][] = []
+  render(<><ObjectivePicker objectives={objectives} rows={[]} picked={['a', 'b']} onChange={() => {}} /><ObjectiveChips objectives={objectives} picked={['a', 'b']} onChange={(ids) => calls.push(ids)} /></>)
+  expect(screen.getByRole('button', { name: /Objectives/ }).textContent).toContain('2')
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Remove Grow' }))
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Clear objectives' }))
+  expect(calls).toEqual([['b'], []])
 })

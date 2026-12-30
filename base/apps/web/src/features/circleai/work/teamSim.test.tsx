@@ -56,7 +56,7 @@ test('the property pickers name their shortcut keys and the menu opens the short
   for (const [name, key] of [['Status', 'S'], ['Owner', 'A'], ['Priority', 'P'], ['Labels', 'L']]) {
     expect((await screen.findByRole('button', { name })).getAttribute('title')).toBe(`Shortcut: ${key}`)
   }
-  await userEvent.click(screen.getAllByRole('button', { name: 'More' })[0])
+  await userEvent.click(screen.getAllByRole('button', { name: 'More actions' })[0])
   expect(await screen.findByRole('menuitem', { name: 'Keyboard shortcuts' })).toBeTruthy()
 })
 
@@ -176,8 +176,8 @@ test('deleting a task that has sub-tasks asks first and counts them', async () =
   const asked: string[] = []
   const unregister = registerConfirmationHandler(async (options) => { asked.push(String(options.description)); return false })
   page('/work/p1/pp', <ItemPage />)
-  await user.click((await screen.findAllByRole('button', { name: 'More' }))[0]!)
-  await user.click(await screen.findByRole('menuitem', { name: 'Delete task' }))
+  await user.click((await screen.findAllByRole('button', { name: 'More actions' }))[0]!)
+  await user.click(await screen.findByRole('menuitem', { name: 'Move to trash' }))
   await waitFor(() => expect(asked.length).toBe(1))
   expect(asked[0]).toContain('2 sub-tasks')
   unregister()

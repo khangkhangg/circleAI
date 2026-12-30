@@ -236,7 +236,7 @@ export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen,
                 <span className="ml-auto tabular-nums">{headCount(column)}{status.category === 'completed' && older ? ` · ${t('{older} older', { older })}` : ''}</span>
                 {onAdd ? <Button variant="ghost" size="icon" aria-label={t('New task in {name}', { name: status.name })} onClick={() => onAdd(status.id)}><PlusIcon /></Button> : null}
               </header>
-              <div data-board-list className="flex min-h-0 flex-col gap-2 overflow-y-auto overflow-x-hidden">
+              <div data-board-list className="flex flex-col gap-2">
                 {adding(status.id)}
               
                 {!column.length && !here && (!lane || status.id === columns[0].status.id) ? <p className="px-2 text-sm text-muted-foreground">{lane ? t('Drop a task here') : t('No tasks')}</p> : null}

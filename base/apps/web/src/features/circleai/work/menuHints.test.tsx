@@ -25,7 +25,7 @@ test('the ... menu shows the Shift+S and Shift+F hints (N7-04)', async () => {
     return Response.json(routes.find(([path]) => path.test(url.pathname))?.[1] ?? { items: [], next_cursor: null })
   }) as unknown as typeof fetch
   renderWithWorkspace(<ShortcutProvider><Routes><Route path="/work/:projectId/t/:taskId" element={<ItemPage />} /></Routes></ShortcutProvider>, { path: '/work/p1/t/t' })
-  await userEvent.click(await screen.findByRole('button', { name: 'More' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'More actions' }))
   const start = await screen.findByRole('menuitem', { name: /Set start date/ })
   expect(start.textContent).toContain('Shift')
   expect((await screen.findByRole('menuitem', { name: /Change feature/ })).textContent).toContain('Shift')

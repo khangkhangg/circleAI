@@ -30,7 +30,7 @@ export function useUndoRemove(workspaceId: string) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.tasks.all(workspaceId) })
       void queryClient.invalidateQueries({ queryKey: queryKeys.taskTrash(workspaceId) })
     }
-    const id = undoToast(ids.length === 1 ? t('Deleted "{title}"', { title }) : tn(ids.length, 'Deleted {count} task', 'Deleted {count} tasks'), () => void run())
+    const id = undoToast(ids.length === 1 ? t('Moved to trash: "{title}"', { title }) : tn(ids.length, 'Moved {count} task to trash', 'Moved {count} tasks to trash'), () => void run())
     last = () => { toast.dismiss(id); void run() }
   }
 }

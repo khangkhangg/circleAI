@@ -230,6 +230,12 @@ class Routes(Base):
             self.assertEqual(self.call("owner", "GET", "/ai/admin/backups"), (200, {"backups": None}))
 
 
+    def test_unset_folder_answers_200_with_null_for_admins_and_403_for_members(self):
+        with mock.patch.dict(os.environ):
+            del os.environ["CIRCLEAI_BACKUP_DIR"]
+            self.assertEqual(self.call("admin", "GET", "/ai/admin/backups"), (200, {"backups": None}))
+            self.assertEqual(self.call("member", "GET", "/ai/admin/backups")[0], 403)
+
     def test_backup_admins_list_replaces_the_role_rule(self):
         with mock.patch.dict(os.environ, {"CIRCLEAI_BACKUP_ADMINS": "u2, u3"}):
             self.assertEqual(self.call("owner", "GET", "/ai/admin/backups")[0], 403)

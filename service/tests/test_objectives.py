@@ -457,6 +457,52 @@ class PageCost(unittest.TestCase):
 
 
 
+class BatchTasks(unittest.TestCase):
+    """tasks_of reads many projects in one query; a bad answer means each project is read on its own."""
+
+    def setUp(self):
+        objectives.FETCHED.clear()
+        self.addCleanup(objectives.FETCHED.clear)
+        self.bodies, self.answers = [], []
+
+    def orbit(self, path, method="GET", body=None):
+        if "tasks/query" not in path:
+            return {"items": [], "next_cursor": None}  # the projects and members the Base reads when made
+        self.bodies.append(body)
+        answer = self.answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    def tasks_of(self, ids, ttl=0):
+        base = objectives.Base(connect(":memory:"), HANA, self.orbit, "/b", ttl=ttl)
+        return base.tasks_of(ids)
+
+    def test_a_cursor_that_repeats_stops_the_loop(self):
+        self.answers = [{"items": [task(1, project_id="p1")], "next_cursor": "c1"},
+                        {"items": [task(2, project_id="p1")], "next_cursor": "c1"}]
+        found = self.tasks_of(["p1", "p2"])
+        self.assertEqual(len(self.bodies), 2)
+        self.assertEqual(({p: [t["id"] for t in ts] for p, ts in found.items()}), {"p1": ["t1", "t2"], "p2": []})
+
+    def test_items_of_other_projects_are_ignored(self):
+        self.answers = [{"items": [task(1, project_id="p1"), task(2, project_id="p9")], "next_cursor": None}]
+        self.assertEqual(set(self.tasks_of(["p1", "p2"])), {"p1", "p2"})
+
+    def test_a_query_that_raises_gives_nothing_so_each_project_is_read_alone(self):
+        for error in (OSError("no route"), Refused(404, "no route"), KeyError("items")):
+            self.answers = [error]
+            self.assertEqual(self.tasks_of(["p1", "p2"]), {})
+
+    def test_every_project_empty_gives_nothing_and_one_with_no_tasks_is_not_read_again(self):
+        self.answers = [{"items": [], "next_cursor": None}]
+        self.assertEqual(self.tasks_of(["p1", "p2"], ttl=60), {})
+        self.answers = [{"items": [task(1, project_id="p1")], "next_cursor": None}]
+        self.assertEqual(self.tasks_of(["p1", "p2"], ttl=60)["p2"], [])
+        self.assertEqual(self.tasks_of(["p1", "p2"], ttl=60), {})  # both are fresh now: no third read
+        self.assertEqual(len(self.bodies), 2)
+
+
 class FollowUp(unittest.TestCase):
     objective = {"period": "2026-Q4"}
     kr = {"how": "typed", "target": 100, "created_at": "2026-10-01"}

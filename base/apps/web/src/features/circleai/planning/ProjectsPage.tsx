@@ -4,14 +4,14 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Switch } from '@/components/ui/switch'
 import { ai } from '../work/api'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useCurrentUser } from '@/features/auth/api'
-import { ObjectiveChips } from './ObjectiveChips'
-import { PeopleFilter } from './PeopleFilter'
-import { matches, peopleOn } from './filters'
+import { ObjectiveChips, ObjectivePicker } from './ObjectiveChips'
+import { LeadStack } from './LeadStack'
 import { rememberProject } from '../palette/lastProject'
 import { usePanelMode } from './panelMode'
 import { ProjectModal } from './ProjectModal'
@@ -38,6 +38,23 @@ const due = (value: string) => new Date(`${value.slice(0, 10)}T12:00:00`).toLoca
 const LAYOUT = 'circleai.portfolio-layout'
 const PAGE_ROWS = 50 // the service pages the list by 50
 
+const splitIds = (value: string | null) => (value ? value.split(',') : [])
+
+function useMedia(query: string) {
+  const ok = typeof window.matchMedia === 'function'
+  const [match, setMatch] = useState(() => ok && window.matchMedia(query).matches)
+  useEffect(() => {
+    if (!ok) return
+    const media = window.matchMedia(query)
+    const on = () => setMatch(media.matches)
+    on()
+    media.addEventListener('change', on)
+    return () => media.removeEventListener('change', on)
+  }, [ok, query])
+  return match
+}
+
+
 /** Portfolio-default-1440: every project in 1 row, in rank order. */
 export function ProjectsPage() {
   const { workspace } = useWorkspace()
@@ -47,9 +64,38 @@ export function ProjectsPage() {
   const [team, setTeam] = useState('all')
   const [filtersOpen, setFiltersOpen] = useState(false)
   // the server filters by team across every project, so counts, ranks and Show more follow it
-  const teamQuery = team === 'all' ? '' : `&team=${team}`
-  const found = usePlanning<Portfolio>(workspace.id, `portfolio?period=${period}${archived ? '&archived=1' : ''}${teamQuery}`)
-  const listKey = `${period}${archived ? '&archived=1' : ''}${teamQuery}`
+  const people = splitIds(params.get('lead'))
+  const objectives = splitIds(params.get('objective'))
+  const setParam = (key: string, value: string | null, replace = true) => setParams((old) => {
+    const next = new URLSearchParams(old)
+    if (value) next.set(key, value); else next.delete(key)
+    return next
+  }, { replace })
+  const setIds = (key: string, ids: string[]) => setParam(key, ids.join(','))
+  const toggleLead = (id: string) => setIds('lead', people.includes(id) ? people.filter((item) => item !== id) : [...people, id])
+  const extraQuery = `${team === 'all' ? '' : `&team=${team}`}${people.length ? `&lead=${people.join(',')}` : ''}${objectives.length ? `&objective=${objectives.join(',')}` : ''}`
+  const found = usePlanning<Portfolio>(workspace.id, `portfolio?period=${period}${archived ? '&archived=1' : ''}${extraQuery}`, true, true)
+  const listKey = `${period}${archived ? '&archived=1' : ''}${extraQuery}`
+  const phone = useMedia('(max-width: 639px)')
+  const narrow = useMedia('(max-width: 1023px)')
+  const scrollerRef = useRef<HTMLDivElement>(null)
+  const headRef = useRef<HTMLDivElement>(null)
+  const [stuck, setStuck] = useState(false)
+  const loaded = found.data !== undefined
+  // the table header sticks right under this block, so its height is a CSS variable on the scroller
+  useEffect(() => {
+    const head = headRef.current
+    const box = scrollerRef.current
+    if (!head || !box || typeof ResizeObserver === 'undefined') return
+    const watch = new ResizeObserver(() => box.style.setProperty('--proj-head-h', `${head.offsetHeight}px`))
+    watch.observe(head)
+    return () => watch.disconnect()
+  }, [loaded, phone])
+  const onScroll = () => {
+    const head = headRef.current
+    const box = scrollerRef.current
+    if (head && box) setStuck(head.getBoundingClientRect().top <= box.getBoundingClientRect().top + 1)
+  }
   // rows past the first 50, read page by page and dropped when the period or the archive switch changes
   const [more, setMore] = useState<{ key: string; rows: ProjectFacts[]; next: string | null }>({ key: '', rows: [], next: null })
   const extra = more.key === listKey ? more.rows : []
@@ -99,8 +145,6 @@ export function ProjectsPage() {
   })
   const [view, setView] = useState('all')
   const teams = usePlanning<{ teams: Team[] }>(workspace.id, 'teams').data?.teams ?? []
-  const [objectives, setObjectives] = useState<string[]>([])
-  const [people, setPeople] = useState<string[]>([])
   const me = useCurrentUser().data?.id
   const [grouped, setGrouped] = useState(false)
   const [sort, setSort] = useState<SortKey>('rank')
@@ -164,7 +208,7 @@ export function ProjectsPage() {
     )
   }
 
-  const rows = sortProjects(data.projects.filter((row) => (view === 'all' || (view === 'risk' ? row.state === 'at_risk' : !row.serves.length)) && matches(row, { objectives, people })), sort)
+  const rows = sortProjects(data.projects.filter((row) => (view === 'all' || (view === 'risk' ? row.state === 'at_risk' : !row.serves.length))), sort)
   order.current = rows.map((item) => item.id)
   const open = rows.filter((row) => !row.finished)
   const done = rows.filter((row) => row.finished)
@@ -172,8 +216,8 @@ export function ProjectsPage() {
   const selected = single.data?.projects.find((row) => row.id === picked) ?? data.projects.find((row) => row.id === picked)
   const compact = Boolean(selected) && !overlay
   const zoom = zoomed ?? fitZoom(rows.flatMap((row) => (row.due ? [row.due] : [])), periodStart(data.period))
-  const move = (row: ProjectFacts, direction: 'up' | 'down') => save.mutate({ path: `projects/${row.id}/rank-move`, body: { direction } }, {
-    onSuccess: () => toast(`${row.name} is now ${row.rank + (direction === 'up' ? -1 : 1)} of ${data.projects.length}.`, { action: { label: t('Undo'), onClick: () => save.mutate({ path: `projects/${row.id}/rank-move`, body: { direction: direction === 'up' ? 'down' : 'up' } }) } }),
+  const move = (row: ProjectFacts, direction: 'up' | 'down' | 'top') => save.mutate({ path: `projects/${row.id}/rank-move`, body: { direction } }, {
+    onSuccess: () => toast(`${row.name} is now ${direction === 'top' ? 1 : row.rank + (direction === 'up' ? -1 : 1)} of ${data.projects.length}.`, { action: direction === 'top' ? undefined : { label: t('Undo'), onClick: () => save.mutate({ path: `projects/${row.id}/rank-move`, body: { direction: direction === 'up' ? 'down' : 'up' } }) } }),
   })
 
   const line = (row: ProjectFacts) => (
@@ -182,7 +226,8 @@ export function ProjectsPage() {
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="outline" className="h-8 w-8 min-w-0 touch:min-h-control touch:min-w-control [html[lang=vi]_&]:w-16" aria-label={t('Rank {rank}', { rank: row.rank })} onClick={(event) => event.stopPropagation()} />}>{row.rank}</DropdownMenuTrigger>
           <DropdownMenuContent>
-            <DropdownMenuItem disabled={row.rank === 1} onClick={(event) => { event.stopPropagation(); move(row, 'up') }}>{t('Move up')}</DropdownMenuItem>
+            <DropdownMenuItem disabled={row.rank === 1} onClick={(event) => { event.stopPropagation(); move(row, 'top') }}>{t('Move to top')}</DropdownMenuItem>
+                <DropdownMenuItem disabled={row.rank === 1} onClick={(event) => { event.stopPropagation(); move(row, 'up') }}>{t('Move up')}</DropdownMenuItem>
             <DropdownMenuItem disabled={row.rank === data.projects.length} onClick={(event) => { event.stopPropagation(); move(row, 'down') }}>{t('Move down')}</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -193,57 +238,87 @@ export function ProjectsPage() {
   )
   const header = (key: SortKey, label: string, width: string) => <button type="button" className={`text-left touch:min-h-11 ${width}`} onClick={() => setSort(sort === key ? 'rank' : key)}>{t(label)}{sort === key && key !== 'rank' ? <ChevronDownIcon className="inline size-3" /> : null}</button>
 
+  const controls = (
+    <>
+            <Choose label={t('View')} value={view} onChange={setView} options={[['all', t('All projects {length}', { length: data.counts?.total ?? data.projects.length })], ['risk', t('At risk {length}', { length: data.projects.filter((row) => row.state === 'at_risk').length })], ['none', t('No objective {length}', { length: data.projects.filter((row) => !row.serves.length).length })]]} />
+      <ObjectivePicker objectives={data.objectives} rows={data.projects} picked={objectives} onChange={(ids) => setIds('objective', ids)} />
+            {teams.length ? <Choose label={t('Team')} value={team} onChange={setTeam} options={[['all', t('All teams')], ...teams.map((x) => [x.id, x.name] as [string, string])]} /> : null}
+            <Choose label={t('Period')} value={period} onChange={(next) => setParam('period', next, false)} options={periods(new Date()).map((item) => [item, periodName(item)])} />
+        <Button variant="ghost" onClick={() => setArchived(!archived)}>{archived ? t('Back to projects') : t('Archived')}</Button>
+            {data.objectives.length ? <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={grouped} onCheckedChange={setGrouped} />{t('By objective')}</label> : null}
+    </>
+  )
+  const counts = { n1: data.projects.length, n2: data.total_projects ?? data.projects.length }
+  const lead = (leads: { id: string; name: string }[]) => leads.find((item) => item.id === people[0])?.name ?? ''
+  const countLine = !people.length ? t('Showing {n1} of {n2} projects', counts)
+    : people.length === 1 ? t('Showing {n1} of {n2} projects for {name}', { ...counts, name: lead(data.leads ?? []) })
+    : t('Showing {n1} of {n2} projects for {n3} leads', { ...counts, n3: people.length })
+  const activeFilters = objectives.length + (team !== 'all' ? 1 : 0) + (archived ? 1 : 0) + (grouped ? 1 : 0) + (view !== 'all' ? 1 : 0)
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <PageHeader page="projects" insights={insights?.problems.length} action={<Button render={<Link to="/projects/new" />} nativeButton={false}><PlusIcon />{t('New project')}</Button>} />
-        <div className="flex min-h-0 flex-1 flex-col gap-4 max-sm:gap-1 overflow-y-auto px-6 py-4 max-sm:py-1">
+        <div ref={scrollerRef} onScroll={onScroll} className="flex min-h-0 flex-1 flex-col gap-4 max-sm:gap-1 overflow-y-auto px-6 py-4 max-sm:py-1">
           <section aria-label={t('Where the workspace stands')}>
             <h1 className="text-xl font-semibold">{projectLine(data)}</h1>
             <div className="flex items-center justify-between gap-4"><p className="text-sm text-muted-foreground">{periodName(period)}{data.starts_in ? '' : t(', {n1} left', { n1: count(data.days_left, 'day') })}.{data.results ? t(' {on_track} of {n2} on track.', { on_track: data.on_track, n2: count(data.results, 'key result') }) : ''}</p></div>
-            {objectives.length || people.length ? (
-              <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                {t('Showing {n1} of {n2} projects.', { n1: data.projects.filter((row) => matches(row, { objectives, people })).length, n2: data.projects.length })}
-                <Button variant="ghost" onClick={() => { setObjectives([]); setPeople([]) }}>{t('Clear filters')}</Button>
-              </p>
-            ) : null}
-            {data.truncated && data.projects.length < (data.total_projects ?? 0) ? (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            {t('Showing {n1} of {n2} projects', { n1: data.projects.length, n2: data.total_projects })}
-            {next ? (
-              <Button variant="ghost" disabled={loadingMore} aria-busy={loadingMore} onClick={showMore}>
-                {loadingMore ? <SpinnerIcon className="size-4 animate-spin" /> : null}
-                {loadingMore ? t('Loading {n} more...', { n: PAGE_ROWS }) : t('Show more')}
+        </section>
+        <div ref={headRef} className={cn('sticky top-0 z-20 -mx-6 flex flex-col gap-2 bg-background px-6 py-2', stuck && 'shadow-md')}>
+          <div className="flex items-center justify-between gap-4">
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              {countLine}
+              {next ? (
+                <Button variant="ghost" disabled={loadingMore} aria-busy={loadingMore} onClick={showMore}>
+                  {loadingMore ? <SpinnerIcon className="size-4 animate-spin" /> : null}
+                  {loadingMore ? t('Loading {n} more...', { n: PAGE_ROWS }) : t('Show more')}
+                </Button>
+              ) : null}
+            </p>
+            <LeadStack leads={data.leads ?? []} selected={people} viewerId={me ?? ''} onToggle={toggleLead} onClear={() => setIds('lead', [])} max={narrow ? 3 : 5} />
+          </div>
+          {phone ? (
+            <div className="flex items-center gap-2">
+              <Button variant="outline" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(true)}>
+                {t('Filters')}
+                {activeFilters ? <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{activeFilters}</span> : null}
               </Button>
-            ) : null}
-          </p>
-        ) : null}
-          </section>
-          <Button variant="outline" className="self-start sm:hidden" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>{t('Filters')}</Button>
-          <div className={cn('flex-wrap items-center gap-2 sm:flex', filtersOpen ? 'flex' : 'hidden')}>
-            <Choose label={t('View')} value={view} onChange={setView} options={[['all', t('All projects {length}', { length: data.counts?.total ?? data.projects.length })], ['risk', t('At risk {length}', { length: data.projects.filter((row) => row.state === 'at_risk').length })], ['none', t('No objective {length}', { length: data.projects.filter((row) => !row.serves.length).length })]]} />
-            <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={Boolean(me) && people.includes(me!)} onCheckedChange={(on) => me && setPeople(on ? [...people, me] : people.filter((id) => id !== me))} />{t('Mine')}</label>
-                <div className="flex min-h-control items-center gap-2 text-sm"><span>{t('Owner')}</span><PeopleFilter people={peopleOn(data.projects)} picked={people} onChange={setPeople} /></div>
-            {data.objectives.length ? <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={grouped} onCheckedChange={setGrouped} />{t('By objective')}</label> : null}
-            {teams.length ? <Choose label={t('Team')} value={team} onChange={setTeam} options={[['all', t('All teams')], ...teams.map((x) => [x.id, x.name] as [string, string])]} /> : null}
-            <Choose label={t('Period')} value={period} onChange={(next) => setParams({ period: next })} options={periods(new Date()).map((item) => [item, periodName(item)])} />
-            <div className="ml-auto flex flex-wrap items-center gap-2">
+              <div className="ml-auto">
+              <ViewSwitch label="Layout" views={[{ id: 'list', label: t('List') }, { id: 'timeline', label: t('Timeline') }]} value={layout} onChange={(next) => { setLayout(next); localStorage.setItem(LAYOUT, next) }} />
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              {controls}
+              <div className="ml-auto flex flex-wrap items-center gap-2">
               {layout === 'timeline' ? (
                 <>
                   <ViewSwitch label="Zoom" views={[{ id: 'month', label: t('Month') }, { id: 'quarter', label: t('Quarter') }, { id: 'year', label: t('Year') }]} value={zoom} onChange={(next) => setZoom(next as Zoom)} />
-                  <Button variant="ghost" onClick={() => setParams({ period: currentPeriod(new Date()) })}>{t('Today')}</Button>
+                  <Button variant="ghost" onClick={() => setParam('period', currentPeriod(new Date()), false)}>{t('Today')}</Button>
                 </>
               ) : null}
-        <Button variant="ghost" onClick={() => setArchived(!archived)}>{archived ? t('Back to projects') : t('Archived')}</Button>
               <ViewSwitch label="Layout" views={[{ id: 'list', label: t('List') }, { id: 'timeline', label: t('Timeline') }]} value={layout} onChange={(next) => { setLayout(next); localStorage.setItem(LAYOUT, next) }} />
+              </div>
             </div>
-          </div>
-          {data.objectives.length ? <ObjectiveChips objectives={data.objectives} rows={data.projects} picked={objectives} onChange={setObjectives} /> : null}
+          )}
+          <ObjectiveChips objectives={data.objectives} picked={objectives} onChange={(ids) => setIds('objective', ids)} />
+        </div>
+        {phone ? (
+          <Dialog open={filtersOpen} onOpenChange={setFiltersOpen}>
+            <DialogContent className="phone-sheet">
+              <DialogHeader><DialogTitle>{t('Filters')}</DialogTitle></DialogHeader>
+              <div className="flex flex-col gap-3 [&_button]:min-h-11">{controls}</div>
+              <DialogFooter>
+                <Button className="w-full" onClick={() => setFiltersOpen(false)}>{t('Show {n} projects', { n: data.total_projects ?? data.projects.length })}</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        ) : null}
+
             {!data.projects.length ? (
             archived ? <EmptyState title={t('No archived projects')} sentence={t('A project you archive waits here until you restore it.')} /> : <EmptyState title={t('No projects yet')} sentence={t('A project holds the notes, tasks and dates of one piece of work.')} action={<Button render={<Link to="/projects/new" />} nativeButton={false}>{t('New project')}</Button>} />
           ) : layout === 'timeline' ? <Timeline data={data} rows={rows} compact={Boolean(selected) && !overlay && layout !== 'timeline'} sections={grouped ? byObjective(data, rows) : undefined} zoom={zoom} onOpen={setPicked} /> : (
             <div className="@container flex flex-col">
-              <div className={cn('proj-cols @max-2xl:hidden! bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground', money && !compact && 'proj-cols-money', compact && 'proj-cols-compact')}>
+              <div className={cn('proj-sticky proj-cols @max-2xl:hidden! bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground', money && !compact && 'proj-cols-money', compact && 'proj-cols-compact')}>
                 {header('rank', 'Rank', 'w-8 touch:w-11 [html[lang=vi]_&]:w-16')}<span className="w-44 @max-5xl:flex-1">{t('Project')}</span><span className="min-w-0 flex-1 @max-5xl:hidden">{compact ? null : t('Serves')}</span>{header('progress', t('Progress'), 'w-24')}{header('state', 'State', 'w-24')}{header('due', t('Due'), 'w-24')}{compact ? null : <span className="w-16 @max-5xl:hidden">{t('Lead')}</span>}
                 {money && !compact ? <><span className="w-20 text-right @max-5xl:hidden">{t('Value')}</span>{header('roi', 'ROI', 'w-10 @max-5xl:hidden')}</> : null}
               </div>

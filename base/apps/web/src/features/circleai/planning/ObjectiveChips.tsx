@@ -1,54 +1,71 @@
-import { useLayoutEffect, useRef, useState, type ReactElement } from 'react'
+import type { ReactElement } from 'react'
 import type { ProjectFacts } from './api'
 import { SearchPicker } from '@/components/common/SearchPicker'
 import { Button } from '@/components/ui/button'
 import { count } from './words'
 import { t } from '@/features/circleai/i18n'
-import { CheckIcon, ChevronDownIcon } from '../shell/icons'
-import { NO_OBJECTIVE, objectiveCounts, visibleChips } from './filters'
+import { ChevronDownIcon, CloseIcon } from '../shell/icons'
+import { NO_OBJECTIVE, objectiveCounts } from './filters'
 
-/** One row of objective chips. The picker chip chooses many, "+N more" holds the ones that did not fit. */
-export function ObjectiveChips({ objectives, rows, picked, onChange }: {
-  objectives: { id: string; name: string }[]; rows: ProjectFacts[]; picked: string[]; onChange: (ids: string[]) => void
+type Objective = { id: string; name: string }
+
+const withNone = (objectives: Objective[]) => [...objectives, { id: NO_OBJECTIVE, name: t('No objective') }]
+
+/** The Objectives menu, next to All projects. Blue with a count once one or more are chosen. */
+export function ObjectivePicker({ objectives, rows, picked, onChange }: {
+  objectives: Objective[]; rows: ProjectFacts[]; picked: string[]; onChange: (ids: string[]) => void
 }) {
-  const row = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(1000)
-  useLayoutEffect(() => {
-    if (typeof ResizeObserver === 'undefined') return
-    const watch = new ResizeObserver(() => setWidth(row.current?.clientWidth || 1000))
-    watch.observe(row.current!)
-    return () => watch.disconnect()
-  }, [])
-  const items = [...objectives, { id: NO_OBJECTIVE, name: t('No objective') }]
+  const items = withNone(objectives)
   const counts = objectiveCounts(rows, items.map((item) => item.id))
   const toggle = (id: string) => onChange(picked.includes(id) ? picked.filter((item) => item !== id) : [...picked, id])
-  const shown = visibleChips(items, picked, width)
-  const label = !picked.length ? t('All objectives')
-    : picked.length === 1 ? items.find((item) => item.id === picked[0])?.name ?? ''
-    : t('{n1} objectives', { n1: picked.length })
   const picker = (trigger: ReactElement) => (
     <SearchPicker
-      className="w-80" trigger={trigger} label={t('Objective')} placeholder={t('Find an objective')} emptyText={t('No objective matches.')} multiple
+      className="w-80"
+      trigger={trigger}
+      label={t('Objective')}
+      placeholder={t('Find an objective')}
+      emptyText={t('No objective matches.')}
+      multiple
       options={items.map((item) => ({ value: item.id, label: item.name, hint: count(counts[item.id], 'project') }))}
-      matchText={(shown, total) => t('{n1} of {n2} match', { n1: shown, n2: total })} selected={picked} onSelect={toggle}
+      selected={picked}
+      onSelect={toggle}
+      matchText={(shown, total) => t('{n1} of {n2} match', { n1: shown, n2: total })}
       footer={(close) => (
         <div className="flex items-center gap-1 border-t border-border p-1">
           <Button variant="ghost" onClick={() => onChange(items.map((item) => item.id))}>{t('Select all')}</Button>
           <Button variant="ghost" onClick={() => onChange([])}>{t('Clear')}</Button>
-          {picked.length ? <span className="ml-auto text-xs text-muted-foreground">{t('{n1} selected', { n1: picked.length })}</span> : null}
-          <Button variant="ghost" className={picked.length ? undefined : 'ml-auto'} onClick={close}>{t('Done')}</Button>
+          <Button variant="ghost" className="ml-auto" onClick={close}>{t('Done')}</Button>
         </div>
       )}
     />
   )
+  return picker(
+    <Button variant="outline" className={picked.length ? 'border-primary bg-selected text-primary' : undefined}>
+      {t('Objectives')}
+      {picked.length ? <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{picked.length}</span> : null}
+      <ChevronDownIcon className="size-4" />
+    </Button>,
+  )
+}
+
+/** One chip per chosen objective. With none chosen there is no row and no gap. */
+export function ObjectiveChips({ objectives, picked, onChange }: {
+  objectives: Objective[]; picked: string[]; onChange: (ids: string[]) => void
+}) {
+  if (!picked.length) return null
+  const items = withNone(objectives)
   return (
-    <div ref={row} className="flex min-h-8 shrink-0 flex-nowrap items-center gap-2 overflow-hidden">
-      {picker(<Button variant="outline" className={`shrink-0 ${picked.length ? 'border-foreground' : ''}`}>{label}<ChevronDownIcon className="size-4" /></Button>)}
-      {shown.map((item) => (
-        <Button key={item.id} variant="outline" aria-pressed={picked.includes(item.id)} onClick={() => toggle(item.id)}
-          className={`shrink-0 ${picked.includes(item.id) ? 'border-foreground' : ''}`}>{picked.includes(item.id) ? <CheckIcon className="size-4" /> : null}{item.name}</Button>
-      ))}
-      {shown.length < items.length ? picker(<Button variant="outline" className="shrink-0">{t('+{n1} more', { n1: items.length - shown.length })}<ChevronDownIcon className="size-4" /></Button>) : null}
+    <div className="flex flex-wrap items-center gap-2 animate-chips-row-enter" role="group" aria-label={t('Objectives')}>
+      {picked.map((id) => {
+        const name = items.find((item) => item.id === id)?.name ?? ''
+        return (
+          <Button key={id} variant="outline" aria-label={t('Remove {name}', { name })} className="h-8"
+            onClick={() => onChange(picked.filter((item) => item !== id))}>
+            {name}<CloseIcon className="size-3" />
+          </Button>
+        )
+      })}
+      <Button variant="ghost" onClick={() => onChange([])}>{t('Clear objectives')}</Button>
     </div>
   )
 }

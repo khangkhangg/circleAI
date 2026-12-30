@@ -44,3 +44,22 @@ test('the cell is read from the selection when the event target is the editor ro
   expect(tableCellAt(root, { anchorNode: text } as Selection)?.textContent).toBe('b')
   expect(tableCellAt(root, null)).toBeNull()
 })
+
+test('tableCellAt finds the first, a middle and the last cell, and null outside a table', () => {
+  const root = document.createElement('div')
+  root.innerHTML = '<p>intro</p><table><tr><td>a</td><td>b</td><td>c</td></tr><tr><td>d</td><th>e</th><td>f</td></tr></table>'
+  const at = (selector: string) => tableCellAt(root, { anchorNode: (root.querySelector(selector) as Element).firstChild } as Selection)
+  expect(at('tr:first-child td:first-child')?.textContent).toBe('a')
+  expect(at('tr:first-child td:nth-child(2)')?.textContent).toBe('b')
+  expect(at('tr:last-child td:last-child')?.textContent).toBe('f')
+  expect(at('tr:last-child th')?.textContent).toBe('e')
+  expect(at('p')).toBeNull()
+  expect(tableCellAt(root, { anchorNode: root } as unknown as Selection)).toBeNull()
+})
+
+test('tableCellAt reads an element target when nothing is selected', () => {
+  const root = document.createElement('div')
+  root.innerHTML = '<table><tr><td><span>x</span></td></tr></table><p>y</p>'
+  expect(tableCellAt(root.querySelector('span'), null)?.tagName).toBe('TD')
+  expect(tableCellAt(root.querySelector('p'), null)).toBeNull()
+})

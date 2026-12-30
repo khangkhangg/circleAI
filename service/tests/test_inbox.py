@@ -262,6 +262,45 @@ class Inbox(unittest.TestCase):
         other = self.proposal("Book")
         self.assertEqual(self.call("POST", f"/proposals/{other['id']}/link", {}, "maya")[0], 400)
 
+    def twin(self, title, tasks, kind="task", project="p1"):
+        page = {"items": [{"id": f"t{n}", "title": t, "done": d} for n, (t, d) in enumerate(tasks)], "next_cursor": None}
+        reader = mock.Mock(workspace_id="w1")
+        return inbox._twin(lambda *args, **kwargs: page, reader, {"kind": kind, "project_id": project, "title": title})
+
+    def test_duplicate_detection_ignores_case_and_punctuation_and_stops_at_0_8(self):
+        self.assertIsNotNone(self.twin("UPDATE, the privacy-page!!", [("update the privacy page", False)]))
+        self.assertIsNotNone(self.twin("a b c d", [("a b c d e", False)]))  # 4 of 5 words is 0.8
+        self.assertIsNone(self.twin("a b c d", [("a b c d e f", False)]))  # 4 of 6 is under it
+
+    def test_a_title_with_no_words_or_a_date_change_is_never_a_duplicate(self):
+        self.assertIsNone(self.twin("?!...", [("?!...", False)]))
+        self.assertIsNone(self.twin("", [("", False)]))
+        self.assertIsNone(self.twin("Move the launch", [("Move the launch", False)], kind="date_change"))
+
+    def test_a_project_with_200_open_tasks_is_checked_in_under_0_1_s(self):
+        tasks = [(f"task number {n} for the team", False) for n in range(200)]
+        start = time.perf_counter()
+        self.assertIsNone(self.twin("Something entirely different here", tasks))
+        self.assertLess(time.perf_counter() - start, 0.1)
+
+    def test_link_on_an_accepted_proposal_is_400_and_adds_no_comment(self):
+        self.name(self.upload())
+        item = self.proposal("Book")
+        path = f"/proposals/{item['id']}"
+        self.assertEqual(self.call("POST", f"{path}/accept", {}, "maya")[0], 200)
+        self.assertEqual(self.call("POST", f"{path}/link", {}, "maya")[0], 400)
+        self.assertFalse([c for c in self.orbit.get("calls", []) if c.endswith("/comments")])
+
+    def test_link_rolls_back_when_orbit_is_down(self):
+        item = self.duplicates()["Update the privacy page"]
+        self.orbit.update(busy=9, busy_code=500, busy_body={"error": "down"}, writes_only=True)
+        with mock.patch("circleai.api.time.sleep"):
+            status = self.call("POST", f"/proposals/{item['id']}/link", {}, "maya")[0]
+        self.assertGreaterEqual(status, 400)
+        self.assertEqual(self.sql("SELECT state FROM proposals WHERE id = ?", item["id"]), [("proposed",)])
+        self.orbit["busy"] = 0
+        self.assertEqual(self.call("POST", f"/proposals/{item['id']}/link", {}, "maya")[0], 200)
+
     def test_a_quote_nobody_said_is_dropped_and_other_transcripts_get_nothing(self):
         self.httpd.extractor = lambda segments: json.dumps({"tasks": [
             {"title": "Invented", "owner": "Linh", "quote": "we ship tonight", "speaker": "Linh", "time": 2}]})

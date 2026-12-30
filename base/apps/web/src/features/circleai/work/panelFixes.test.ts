@@ -79,7 +79,7 @@ test('AF04: the Blocked badge sits beside the title, so no property row moves', 
 
 test('AF01: the board has one horizontal scroller and columns at least 260 px wide', async () => {
   const board = await read('./BoardView.tsx')
-  expect(board).toContain('data-board-list className="flex min-h-0 flex-col gap-2 overflow-y-auto overflow-x-hidden"')
+  expect(board).toContain('data-board-list className="flex flex-col gap-2"')
   expect(board).toContain('min-w-65')
   expect(board).not.toContain('min-w-60')
 })

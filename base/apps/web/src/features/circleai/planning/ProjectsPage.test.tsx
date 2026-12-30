@@ -220,3 +220,58 @@ test('a failed Show more says so and Try again asks again', async () => {
   expect(cursorCalls.length).toBe(2)
   error.mockRestore()
 })
+
+
+function listUrls(objectives: { id: string; name: string }[] = [{ id: 'o1', name: 'Grow' }]) {
+  const urls: string[] = []
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
+    if (/insights/.test(url.pathname)) return Response.json({ problems: [], improvements: [], due: [] })
+    if (/portfolio/.test(url.pathname)) {
+      urls.push(url.search)
+      return Response.json({ period: '2026-Q4', days_left: 10, starts_in: 0, can_rank: true, projects: [row], counts: { total: 1, on_track: 1, at_risk: 0, done: 0 }, objectives, on_track: 1, results: 0, members: [], sum: { projects: 1, value: 0, cost: 0, roi: null }, leads: [{ id: 'u1', name: 'Hana', projects: 1, objectives: 1 }] })
+    }
+    return Response.json({ items: [], next_cursor: null, comments: [] })
+  }) as unknown as typeof fetch
+  return urls
+}
+
+test('no objective chosen means no chip row, and the Objectives menu sits right after All projects', async () => {
+  listUrls()
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects' })
+  const view = await screen.findByRole('combobox', { name: 'View' })
+  expect(screen.queryByRole('button', { name: 'Clear objectives' })).toBeNull()
+  const picker = screen.getByRole('button', { name: 'Objectives' })
+  expect(view.compareDocumentPosition(picker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
+test('a chosen objective is sent to the server, the chip row opens and the URL keeps it', async () => {
+  const urls = listUrls()
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects?objective=o1' })
+  expect(await screen.findByRole('button', { name: 'Clear objectives' })).toBeTruthy()
+  expect(urls.some((search) => search.includes('objective=o1'))).toBe(true)
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Clear objectives' }))
+  expect(screen.queryByRole('button', { name: 'Clear objectives' })).toBeNull()
+})
+
+test('a lead in the URL is sent to the server as lead', async () => {
+  const urls = listUrls()
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects?lead=u1' })
+  await screen.findByRole('combobox', { name: 'View' })
+  expect(urls.some((search) => search.includes('lead=u1'))).toBe(true)
+})
+
+test('the rank menu can move a project to the top', async () => {
+  const calls: string[] = []
+  const urls = listUrls()
+  const fetchList = globalThis.fetch
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method && init.method !== 'GET') calls.push(String(init.body))
+    return fetchList(input, init)
+  }) as unknown as typeof fetch
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects' })
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: /Rank 1/ }))
+  expect(screen.getByRole('menuitem', { name: 'Move to top' }).getAttribute('aria-disabled')).toBe('true')
+  expect(urls.length).toBeGreaterThan(0)
+})

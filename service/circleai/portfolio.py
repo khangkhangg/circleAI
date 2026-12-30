@@ -92,7 +92,28 @@ _ROWS = {}
 ROWS_SECONDS = 30  # shortcut: per process, any project write here clears it; other writes show within 30 s
 
 
-def project_rows(base, period, today, only=None, archived=False, meta=None, cursor=0, team=None):
+def ids_of(text):
+    return {i for i in str(text or "").split(",") if i}
+
+
+def matches(row, owner, lead, objective):
+    """A project matches a lead when they lead it or own an objective it serves."""
+    served = {o["id"] for o in row["serves"]}
+    if objective and not served & objective:
+        return False
+    return not lead or (row["lead"] or {}).get("id") in lead or any(owner.get(i) in lead for i in served)
+
+
+def leads_of(base, kept, live, objectives):
+    """People who lead a project or own an objective, from the copy: projects led, objectives owned."""
+    led = Counter(kept.get(p["id"], {}).get("lead_id") for p in live)
+    owns = Counter(o["owner_id"] for o in objectives)
+    people = [{"id": u, "name": base.person(u)["name"], "avatar_url": None, "projects": led[u], "objectives": owns[u]}
+              for u in (set(led) | set(owns)) - {None, ""}]
+    return sorted(people, key=lambda x: (-x["projects"], x["name"] or ""))
+
+
+def project_rows(base, period, today, only=None, archived=False, meta=None, cursor=0, team=None, lead=None, objective=None):
     """The rows are built once per reader and filters, then each cursor page is a slice of them."""
     if only or meta is None:
         return _project_rows(base, period, today, only, archived, meta, cursor, team)
@@ -108,6 +129,14 @@ def project_rows(base, period, today, only=None, archived=False, meta=None, curs
     _, found, objectives, info = hit
     newest = info["newest"]
     meta.update({k: v for k, v in info.items() if k != "newest"})
+    lead, objective = ids_of(lead), ids_of(objective)
+    if lead or objective:
+        # shortcut: filters slice the copy per request, O(rows) in memory, fine at 1000s of projects
+        owner = {o["id"]: o["owner_id"] for o in objectives}
+        found = [r for r in found if matches(r, owner, lead, objective)]
+        ok = {r["id"] for r in found}
+        newest = [i for i in newest if i in ok]
+        meta.update(truncated=False, next_cursor=None, counts={"total": len(found), **{k: sum(r["state"] == k for r in found) for k in ("on_track", "at_risk", "done")}})
     if len(newest) > MAX_PROJECTS:
         keep = set(newest[cursor:cursor + MAX_PROJECTS])
         found = [row for row in found if row["id"] in keep]
@@ -134,7 +163,7 @@ def _project_rows(base, period, today, only=None, archived=False, meta=None, cur
         shown = [p for p in shown if p["id"] in keep]
     if meta is not None:
         # one count everywhere: the workspace's projects that are not archived, before the team filter
-        meta.update(newest=[p["id"] for p in newest], total_projects=len(ranked(base, kept)), truncated=len(shown) < total, next_cursor=str(cursor + MAX_PROJECTS) if cursor + MAX_PROJECTS < total else None)
+        meta.update(newest=[p["id"] for p in newest], total_projects=len(ranked(base, kept)), leads=leads_of(base, kept, ranked(base, kept), objectives), truncated=len(shown) < total, next_cursor=str(cursor + MAX_PROJECTS) if cursor + MAX_PROJECTS < total else None)
     ids = [p["id"] for p in (everyone if meta is not None else shown)]
     now = time.monotonic()
     who = (base.orbit, reader.workspace_id, reader.user_id)
@@ -221,13 +250,13 @@ def _project_rows(base, period, today, only=None, archived=False, meta=None, cur
     return found, objectives
 
 
-def portfolio(base, period, today=None, only=None, archived=False, cursor=None, team=None):
+def portfolio(base, period, today=None, only=None, archived=False, cursor=None, team=None, lead=None, objective=None):
     today = today or date.today()
     if base.reader.role == "guest":
         raise Refused(403, "You cannot see this page.")
     start, end = period_range(period)
     more = {}
-    found, objectives = project_rows(base, period, today, only, archived, more, int(cursor) if str(cursor).isdigit() else 0, team)
+    found, objectives = project_rows(base, period, today, only, archived, more, int(cursor) if str(cursor).isdigit() else 0, team, lead, objective)
     if only:  # one project asked for (the panel): the other projects are not read, the counts are for it alone
         more = {"total_projects": more.get("total_projects", len(found)), "truncated": False, "counts": {"total": len(found), **{k: sum(r["state"] == k for r in found) for k in ("on_track", "at_risk", "done")}}}
     passed, total = gone(period, today)
@@ -235,7 +264,7 @@ def portfolio(base, period, today=None, only=None, archived=False, cursor=None, 
     value, cost = sum(r["value"] for r in valued), sum(r["cost"] for r in valued)
     results = [k for o in objectives for k in o["key_results"]]
     return {"period": period, "days_left": total - passed, "starts_in": max((start - today).days, 0),
-            "can_rank": is_admin(base.reader), **more, "projects": found,
+            "can_rank": is_admin(base.reader), **more, "total": more["counts"]["total"], "projects": found,
             "objectives": [{"id": o["id"], "name": o["name"], "project_ids": o["project_ids"],
                             "on_track": sum(k["state"] in ("on_track", "done") for k in o["key_results"]),
                             "results": len(o["key_results"])} for o in objectives],
@@ -267,7 +296,9 @@ def rank_move(base, project_id, direction):
         raise Refused(403, "Only owners and admins set the rank")
     kept = stored(base)
     order = [p["id"] for p in ranked(base, kept)]
-    if project_id not in order or direction not in ("up", "down"):
+    if direction not in ("up", "down", "top"):
+        raise Refused(400, "Move up, down or top")
+    if project_id not in order:
         raise Refused(404, "Not found")
     highest = max((row["rank"] or 0 for row in kept.values()), default=0)
     ranks = {}
@@ -278,6 +309,14 @@ def rank_move(base, project_id, direction):
             rank = highest
             keep(base, found, rank=rank)
         ranks[found] = rank
+    if direction == "top":
+        want = [project_id] + [i for i in order if i != project_id]
+        moved = [(i, n) for n, i in enumerate(want, 1) if ranks[i] != n]
+        for i, n in moved:
+            keep(base, i, rank=n)
+        if moved:
+            audit(base.db, base.reader.workspace_id, base.reader.user_id, "project.rank", project_id)
+        return
     other = order.index(project_id) + (-1 if direction == "up" else 1)
     if 0 <= other < len(order):
         keep(base, project_id, rank=ranks[order[other]])
@@ -316,6 +355,7 @@ def set_serves(base, project_id, body):
         base.db.execute("DELETE FROM serves_links WHERE project_id = ? AND objective_id = ?", (project_id, objective["id"]))
         if objective["id"] in chosen:
             base.db.execute("INSERT INTO serves_links VALUES (?, ?, ?)", (base.reader.workspace_id, project_id, objective["id"]))
+    _ROWS.clear()
     audit(base.db, base.reader.workspace_id, base.reader.user_id, "project.serves", project_id)
 
 

@@ -3234,7 +3234,9 @@
     "Projects-header-simple-1440.dc.html": { "x": 0, "y": 85000, "w": 1440, "h": 1780, "title": "Projects header, simplified", "page": "screens" },
     "Projects-header-simple-390.dc.html": { "x": 1540, "y": 85000, "w": 390, "h": 1000, "title": "Projects header, simplified, phone", "page": "screens" },
     "projects-header-v2.dc.html": { "x": 0, "y": 87000, "w": 1440, "h": 5927, "title": "Projects header v2, mockup", "page": "screens" },
-    "objectives-v2.dc.html": { "x": 0, "y": 93200, "w": 1440, "h": 6523, "title": "Objectives v2, mockup", "page": "screens" }
+    "objectives-v2.dc.html": { "x": 0, "y": 93200, "w": 1440, "h": 6523, "title": "Objectives v2, mockup", "page": "screens" },
+    "alignment-v2.dc.html": { "x": 0, "y": 100003, "w": 1440, "h": 8349, "title": "Alignment v2, mockup", "page": "screens" },
+    "my-okrs-v2.dc.html": { "x": 0, "y": 108632, "w": 1440, "h": 7267, "title": "My OKRs v2, mockup", "page": "screens" }
  },
  "order": [
   "Main.dc.html",
@@ -3635,6 +3637,8 @@
     "Projects-header-simple-1440.dc.html",
     "Projects-header-simple-390.dc.html",
     "projects-header-v2.dc.html",
+    "alignment-v2.dc.html",
+    "my-okrs-v2.dc.html",
     "t-projects-simple"
   ],
  "notes": {

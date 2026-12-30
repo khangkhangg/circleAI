@@ -567,7 +567,7 @@ def view(base, period, today=None, with_tasks=False):
         krs = [key_result(base, objective, kr, today, closed, histories.get(kr["id"], [])) for kr in by_objective.get(objective["id"], []) if sees(reader, objective, kr["unit"])]
         serving = serves.get(objective["id"], [])
         found.append({**{k: objective[k] for k in ("id", "name", "visible", "period", "level", "team_id", "parent_id", "risk_reason")}, "owner": base.person(objective["owner_id"]),
-                      "project_ids": [p for p in serving if p in base.projects], "key_results": [{**r, "moves": moved(base, links, r["id"], with_tasks)} for r in krs],
+                      "project_ids": [p for p in serving if p in base.projects], "projects": sum(p in base.projects for p in serving), "key_results": [{**r, "moves": moved(base, links, r["id"], with_tasks)} for r in krs],
                       "on_track": sum(1 for k in krs if k["state"] in ("on_track", "done", "achieved"))})
     passed, total = gone(period, today)
     result = {"period": period, "start": start.isoformat(), "end": end.isoformat(), "days_left": total - passed,

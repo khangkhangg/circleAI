@@ -290,6 +290,8 @@
 /* new filter chip: 150ms fade + scale(0.97 → 1) on the strong ease-out; removal is instant */
 @theme {
   --animate-filter-chip-enter: filter-chip-enter var(--dur-fast) cubic-bezier(0.23, 1, 0.32, 1) both;
+  /* the objective chip row opens in 120 ms */
+  --animate-chips-row-enter: filter-chip-enter var(--dur-fast) cubic-bezier(0.23, 1, 0.32, 1) both;
 
   @keyframes filter-chip-enter {
     from {
@@ -1131,6 +1133,13 @@ html[lang='vi'] .rank-col { width: 3.5rem; }
   @media (width >= 1100px) {
     display: none !important;
   }
+}
+
+/* Projects page: the table header sticks under the sticky filter header, whose height the page measures. */
+@utility proj-sticky {
+  position: sticky;
+  top: var(--proj-head-h, 0px);
+  z-index: 10;
 }
 
 @utility load-row-grid {

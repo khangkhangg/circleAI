@@ -12,3 +12,11 @@ test('the status badge tip trigger in a project row grows to the control height 
   const css = await source('../../../index.css')
   expect(css).toMatch(/\(any-pointer: coarse\)[^{]*\{\s*\[data-project-row\] \[tabindex='0'\][^}]*min-height: var\(--control-h\)/)
 })
+
+test('the status badge has a 44 px hit area on touch and below 1200 px, whatever the pointer', async () => {
+  const okr = await source('../components/okr.tsx')
+  const tip = okr.match(/<span tabIndex=\{0\} className=\{cn\("([^"]*)"/)?.[1] ?? okr.match(/<span tabIndex=\{0\} className=\{cn\('([^']*)'/)?.[1] ?? 'missing'
+  expect(tip).toContain('relative')
+  expect(tip).toContain('after:absolute')
+  expect(tip).toContain('after:-inset-3')
+})

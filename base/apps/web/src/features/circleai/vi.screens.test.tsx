@@ -41,7 +41,7 @@ test('the sidebar, the palette and the Projects tabs show Vietnamese when it is 
   cleanup()
 
   renderWithWorkspace(<ProjectsPage />, { path: '/projects' })
-  await waitFor(() => expect(screen.getAllByText('Của tôi').length).toBeGreaterThan(0))
+  await waitFor(() => expect(screen.getAllByText('Theo mục tiêu').length).toBeGreaterThan(0))
   expect(screen.getByText('Theo mục tiêu')).toBeTruthy()
   expect(screen.queryByText('Mine')).toBeNull()
   expect(screen.queryByText('By objective')).toBeNull()

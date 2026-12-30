@@ -1,0 +1,199 @@
+import { afterEach, expect, spyOn, test } from 'bun:test'
+import userEvent from '@testing-library/user-event'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
+import { toast } from 'sonner'
+import { renderWithWorkspace } from '@/test/renderWithWorkspace'
+import { ProjectsPage } from './ProjectsPage'
+
+const original = globalThis.fetch
+const originalMedia = window.matchMedia
+const originalObserver = globalThis.ResizeObserver
+afterEach(() => {
+  cleanup()
+  globalThis.fetch = original
+  window.matchMedia = originalMedia
+  globalThis.ResizeObserver = originalObserver
+})
+
+const row = {
+  id: 'p1', name: 'Meridian', rank: 1, state: 'on_track', reason: '', done: 1, total: 4, finished: false,
+  due: null, days: null, start: null, lead: null, serves: [], hidden_objective: false, feeds: [], money: null,
+  value: null, cost: null, why: null, roi: null, typed_by: null, typed_at: null, can_value: true, mine: false,
+  milestones: [], flags: [], people: [], link_blocked: 0, archived: false,
+}
+const objectives = ['Grow', 'Income', 'Retention'].map((name, i) => ({
+  id: `o${i + 1}`, name, project_ids: ['p1'], on_track: 1, results: 1, key_results: [],
+}))
+const leads = [
+  { id: 'u1', name: 'Hana', projects: 3, objectives: 1 },
+  { id: 'me1', name: 'Mina', projects: 2, objectives: 0 },
+  { id: 'u3', name: 'Omar', projects: 1, objectives: 2 },
+]
+const me = {
+  id: 'me1', email: 'mina@example.com', display_name: 'Mina', installation_admin: false, root: false,
+  has_password: true, avatar_url: null,
+}
+
+/** Stubs the service. `calls` is every request as "METHOD path body", `urls` is each list request's query. */
+function serve({ rankFails = false } = {}) {
+  const calls: string[] = []
+  const urls: string[] = []
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
+    if (init?.method && init.method !== 'GET') calls.push(`${init.method} ${url.pathname} ${init.body}`)
+    if (url.pathname.endsWith('/auth/me')) return Response.json(me)
+    if (/\/insights/.test(url.pathname)) return Response.json({ problems: [], improvements: [], due: [] })
+    if (/rank-move/.test(url.pathname)) {
+      return rankFails ? new Response(JSON.stringify({ error: 'down' }), { status: 500, headers: { 'content-type': 'application/json' } }) : Response.json({ ok: true })
+    }
+    if (/\/portfolio/.test(url.pathname)) {
+      urls.push(url.search)
+      const led = url.searchParams.get('lead')
+      const projects = led ? [row] : [row, { ...row, id: 'p2', name: 'Beta app', rank: 2 }]
+      return Response.json({
+        period: '2026-Q4', days_left: 10, starts_in: 0, can_rank: true, projects,
+        counts: { total: projects.length, on_track: projects.length, at_risk: 0, done: 0 },
+        objectives, on_track: 1, results: 0, members: [], sum: { projects: 1, value: 0, cost: 0, roi: null },
+        leads, total_projects: 40, truncated: false, next_cursor: null,
+      })
+    }
+    return Response.json({ items: [], next_cursor: null, comments: [] })
+  }) as typeof fetch
+  return { calls, urls }
+}
+
+const rankButton = async (rank: number) => screen.findByRole('button', { name: new RegExp(`^Rank ${rank}`) })
+
+test('Move to top sits above Move up and is off on rank 1', async () => {
+  serve()
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects' })
+  await userEvent.setup().click(await rankButton(1))
+  const items = screen.getAllByRole('menuitem')
+  expect(items.map((item) => item.textContent)).toEqual(['Move to top', 'Move up', 'Move down'])
+  expect(items[0]?.getAttribute('aria-disabled')).toBe('true')
+  expect(items[1]?.getAttribute('aria-disabled')).toBe('true')
+  expect(items[2]?.getAttribute('aria-disabled')).toBeNull()
+})
+
+test('Move to top posts direction top for that project', async () => {
+  const { calls } = serve()
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects' })
+  const user = userEvent.setup()
+  await user.click(await rankButton(2))
+  await user.click(screen.getByRole('menuitem', { name: 'Move to top' }))
+  await waitFor(() => expect(calls.some((call) => call.endsWith('/projects/p2/rank-move {"direction":"top"}'))).toBe(true))
+})
+
+test('a failed Move to top shows an error toast', async () => {
+  serve({ rankFails: true })
+  const error = spyOn(toast, 'error').mockImplementation((() => '') as typeof toast.error)
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects' })
+  const user = userEvent.setup()
+  await user.click(await rankButton(2))
+  await user.click(screen.getByRole('menuitem', { name: 'Move to top' }))
+  await waitFor(() => expect(error).toHaveBeenCalled())
+  error.mockRestore()
+})
+
+test('the Objectives picker takes several, counts them, filters by search and closes on Escape', async () => {
+  serve()
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects' })
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'Objectives' }))
+  expect(screen.getAllByRole('option')).toHaveLength(4)
+  await user.click(screen.getByRole('option', { name: /Grow/ }))
+  await user.click(screen.getByRole('option', { name: /Income/ }))
+  const button = await screen.findByRole('button', { name: /^Objectives/ })
+  await waitFor(() => expect(within(button).getByText('2')).toBeTruthy())
+  await user.type(screen.getByPlaceholderText('Find an objective'), 'Incom')
+  expect(screen.getAllByRole('option')).toHaveLength(1)
+  await user.keyboard('{Escape}')
+  expect(screen.queryByRole('option')).toBeNull()
+})
+
+test('clicking a lead avatar filters the list, the count line names the lead and clearing undoes it', async () => {
+  const { urls } = serve()
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects' })
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: /^Hana:/ }))
+  await waitFor(() => expect(urls.some((search) => search.includes('lead=u1'))).toBe(true))
+  expect(await screen.findByText('Showing 1 of 40 projects for Hana')).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Clear leads' }))
+  // the no-lead list is already cached from the first load, so no new request is expected
+  expect(await screen.findByText('Showing 2 of 40 projects')).toBeTruthy()
+  expect(urls.filter((search) => !search.includes('lead='))).toHaveLength(1)
+  expect(screen.queryByText(/projects for Hana/)).toBeNull()
+})
+
+test('the viewer avatar comes first in the stack', async () => {
+  serve()
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects' })
+  await screen.findByRole('button', { name: /^Hana:/ })
+  await waitFor(() => {
+    const names = screen.getAllByRole('button').filter((button) => button.hasAttribute('aria-pressed')).map((button) => button.getAttribute('aria-label'))
+    expect(names[0]).toStartWith('Mina:')
+  })
+})
+
+test('the chips row is absent with no objective, shows one chip, and Clear objectives drops them all', async () => {
+  const { urls } = serve()
+  const none = renderWithWorkspace(<ProjectsPage />, { path: '/projects' })
+  await screen.findByText('Showing 2 of 40 projects')
+  expect(screen.queryByRole('group', { name: 'Objectives' })).toBeNull()
+  none.unmount()
+
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects?objective=o1' })
+  const group = await screen.findByRole('group', { name: 'Objectives' })
+  expect(within(group).getAllByRole('button', { name: /^Remove / })).toHaveLength(1)
+  cleanup()
+
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects?objective=o1,o2' })
+  const two = await screen.findByRole('group', { name: 'Objectives' })
+  expect(within(two).getAllByRole('button', { name: /^Remove / })).toHaveLength(2)
+  await waitFor(() => expect(urls.at(-1)).toContain('objective=o1'))
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Clear objectives' }))
+  await waitFor(() => expect(urls.at(-1)).not.toContain('objective='))
+  expect(screen.queryByRole('group', { name: 'Objectives' })).toBeNull()
+})
+
+test('the count line header is sticky and publishes its height as --proj-head-h', async () => {
+  serve()
+  globalThis.ResizeObserver = class {
+    callback: (entries: unknown[]) => void
+    constructor(callback: (entries: unknown[]) => void) { this.callback = callback }
+    observe() { this.callback([]) }
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects' })
+  const line = await screen.findByText('Showing 2 of 40 projects')
+  const head = line.closest('.sticky')
+  expect(head?.className).toContain('top-0')
+  expect(head?.className).toContain('z-20')
+  expect(head?.className).toContain('bg-background')
+  const scroller = line.closest('.overflow-y-auto') as HTMLElement | null
+  await waitFor(() => expect(scroller?.style.getPropertyValue('--proj-head-h')).toMatch(/^\d+(\.\d+)?px$/))
+  const css = readFileSync(new URL('../../../index.css', import.meta.url), 'utf8')
+  expect(css).toContain('top: var(--proj-head-h, 0px)')
+})
+
+function phoneWidth() {
+  window.matchMedia = ((query: string) => ({
+    matches: query.includes('max-width: 639px'), media: query, addEventListener() {}, removeEventListener() {},
+  })) as unknown as typeof window.matchMedia
+}
+
+test('on a phone the filters sit behind a Filters button with a count and a sheet', async () => {
+  serve()
+  phoneWidth()
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects?objective=o1,o2' })
+  const button = await screen.findByRole('button', { name: /^Filters/ })
+  expect(button.textContent).toContain('2')
+  expect(screen.queryByRole('combobox', { name: 'View' })).toBeNull()
+  await userEvent.setup().click(button)
+  const sheet = await screen.findByRole('dialog')
+  expect(within(sheet).getByRole('combobox', { name: 'View' })).toBeTruthy()
+  expect(within(sheet).getByRole('button', { name: /^Objectives/ })).toBeTruthy()
+  expect(within(sheet).getByRole('button', { name: 'Show 40 projects' })).toBeTruthy()
+})

@@ -485,7 +485,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const menu = (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={t('More')}><MoreIcon /></Button>} />
+        <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={t('More actions')}><MoreIcon /></Button>} />
         <DropdownMenuContent align="end" className="min-w-64 whitespace-nowrap">
           <DropdownMenuItem onClick={() => navigate(`/tasks/${task.id}?all=1`)}>{t('All fields and attachments')}</DropdownMenuItem>
         {guest ? null : <DropdownMenuItem onClick={() => setHelping(true)}>{t('Ask for help')}</DropdownMenuItem>}
@@ -495,7 +495,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
           {guest || !ownFeature ? null : requirementLines(ownFeature.description).map((line) => <DropdownMenuItem key={line.at} onClick={() => void facts.link(task.id, line.text).catch(() => {})}>{t('Link to requirement: {text}', { text: line.text })}</DropdownMenuItem>)}
         {guest || parent ? null : <DropdownMenuItem onClick={() => work.mark.mutate({ taskId: task.id, on: !isFeature }, { onError: (error) => toast.error(plainFailure(error)) })}>{isFeature ? t('Make it a task') : t('Make it a feature')}</DropdownMenuItem>}
           {guest ? null : <DropdownMenuItem onClick={() => setTemplate(draftFromTask(task, isFeature, children))}>{t('Save as template')}</DropdownMenuItem>}
-          {guest || !(['owner', 'admin'].includes(work.workspace.role) || task?.creator_id === me) ? null : <DropdownMenuItem variant="destructive" onClick={() => void deleteIt().catch((error: Error) => toast.error(plainFailure(error)))}>{<TrashIcon />}{hinted(isFeature ? t('Delete feature, keep its tasks') : t('Delete task'), 'task.trash')}</DropdownMenuItem>}
+          {guest || !(['owner', 'admin'].includes(work.workspace.role) || task?.creator_id === me) ? null : <DropdownMenuItem variant="destructive" onClick={() => void deleteIt().catch((error: Error) => toast.error(plainFailure(error)))}>{<TrashIcon />}{hinted(isFeature ? t('Delete feature, keep its tasks') : t('Move to trash'), 'task.trash')}</DropdownMenuItem>}
         </DropdownMenuContent>
       </DropdownMenu>{helping ? <HelpRequestDialog taskIds={[task.id]} onClose={() => setHelping(false)} /> : null}{template ? <TemplateForm draft={template} onClose={() => setTemplate(undefined)} /> : null}
     </>
