@@ -244,6 +244,14 @@ class Language:
         return json.dumps(found)
 
 
+class NoSpeech:
+    """No speech model is set: the audio is kept and no text is made up."""
+    name = None
+
+    def transcribe(self, audio):
+        raise notes.Refused(409, notes.NO_SPEECH)
+
+
 class Blocked:
     name = None
 
@@ -286,9 +294,12 @@ def test(db, reader, part):
 def line(db, workspace_id):
     """(the privacy line, whether anything goes to an outside model)"""
     stored = settings.get(db, workspace_id)
-    sent = [f"{what} to {name_of(config)}" for what, config in
-            (("audio", stored.get("speech")), ("transcripts", stored.get("language")))
-            if config and is_remote(config["base_url"])]
-    if not sent:
-        return "Local models, no data leaves this server", False
-    return f"Meetings leave this server: {' and '.join(sent)}", True
+    speech, language = stored.get("speech"), stored.get("language")
+    out = lambda config: bool(config) and is_remote(config["base_url"])
+    if out(speech):
+        return f"Audio is sent to {name_of(speech)}" + (f" and transcripts to {name_of(language)}" if out(language) else ""), True
+    if out(language):
+        return f"Transcripts are sent to {name_of(language)}", True
+    if speech:
+        return f"Audio goes to your own model at {name_of(speech)}", False
+    return "No speech model is set. Audio stays on this server", False

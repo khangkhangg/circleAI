@@ -9,7 +9,7 @@ import urllib.parse
 
 from . import decisions, inbox, providers, settings, switches
 from .context import ai_off
-from .notes import orbit_list, Refused, fold, may_read, rows
+from .notes import NO_SPEECH, orbit_list, Refused, fold, may_read, rows
 from .work import features
 
 KINDS = ("Meeting notes", "Interviews", "1:1 notes", "Voice memos", "Docs", "Features", "Tasks", "Decisions", "Context", "Scope",
@@ -119,19 +119,22 @@ def collect(db, reader, project_id, orbit, base, project_open):
                             "passages": [{**line, "seq": seq} for seq, line in enumerate(lines)], **more})
 
     private = {}
-    for note in rows(db, "SELECT n.* FROM notes n JOIN jobs j ON j.note_id = n.id WHERE n.workspace_id = ? "
-                         "AND n.project_id = ? AND j.state = 'done' ORDER BY n.created_at DESC", *where):
+    for note in rows(db, "SELECT n.*, j.state AS job FROM notes n JOIN jobs j ON j.note_id = n.id WHERE n.workspace_id = ? "
+                         "AND n.project_id = ? AND (j.state = 'done' OR j.error = '" + NO_SPEECH + "') ORDER BY n.created_at DESC", *where):
         if not may_read(reader, note, project_open):
             continue
         private[note["id"]] = PRIVATE.get(note["type"])
+        lines = []
         if not note["names_confirmed"]:  # D151
-            waiting.append(note["id"])
-            continue
-        names = dict(db.execute("SELECT label, name FROM voices WHERE note_id = ?", (note["id"],)).fetchall())
-        lines = [{"text": text, "speaker": names.get(speaker, speaker), "start": start} for speaker, start, text in db.execute(
-            "SELECT speaker, start_s, text FROM transcript_lines WHERE note_id = ? ORDER BY seq", (note["id"],))]
+            if note["job"] == "done":
+                waiting.append(note["id"])
+        else:
+            names = dict(db.execute("SELECT label, name FROM voices WHERE note_id = ?", (note["id"],)).fetchall())
+            lines += [{"text": text, "speaker": names.get(speaker, speaker), "start": start} for speaker, start, text in db.execute(
+                "SELECT speaker, start_s, text FROM transcript_lines WHERE note_id = ? ORDER BY seq", (note["id"],))]
         add(note["id"], NOTE_KINDS[note["type"]], note["title"], f"/notes/{note['id']}", note["met_on"] or note["created_at"],
-            lines, private=private[note["id"]], note_id=note["id"], changed=note["created_at"], mine=note["created_by"] == reader.user_id)
+            # the title comes last so that the numbers of older answers stay; the uploader typed it, so it needs no names
+            lines + [{"text": note["title"], "speaker": None, "start": None}], private=private[note["id"]], note_id=note["id"], changed=note["created_at"], mine=note["created_by"] == reader.user_id)
 
     spaces = {space["id"] for space in orbit_list(orbit(f"{base}/teamspaces")) if space.get("project_id") == project_id}
     live = [page for page in (orbit_list(orbit(f"{base}/pages")) if spaces else []) if page.get("teamspace_id") in spaces and not page.get("private")]

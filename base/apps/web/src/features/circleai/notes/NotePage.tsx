@@ -1,7 +1,11 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { ai } from '../work/api'
 import { usePrivacy } from '../settings/api'
+import { VisibilityChip } from './VisibilityChip'
 import { RichField } from '../components/RichField'
 import { useEffect, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { plainFailure } from '../components/failure'
 import { Button } from '@/components/ui/button'
@@ -71,6 +75,16 @@ export function NotePage() {
   const clip = useClip()
   const me = useCurrentUser().data?.id
   const [transcript, setTranscript] = useState<boolean>()
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const remove = useMutation({
+    mutationFn: () => ai(`${workspace.id}/notes/${noteId}`, 'DELETE'),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['circleai'] })
+      navigate('/notes')
+    },
+  })
   const [shown, setShown] = useState<boolean>()
   const sheet = useWidthBelow(1100)
   const phone = useWidthBelow(768)
@@ -118,14 +132,16 @@ export function NotePage() {
     <div className="flex min-h-0 flex-1">
     <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
       {canName && note.names_confirmed && !panelOpen ? <HeaderActions><Button variant="ghost" onClick={() => setShown(true)}>{t('Change names')}</Button></HeaderActions> : null}
-      {note.state === 'failed' ? <Banner tone="error" action={<Button variant="outline" onClick={() => run.mutate({ path: 'retry' })}>{t('Try again')}</Button>}>{t('The transcript failed. The audio is safe.')}</Banner> : null}
+      {note.state === 'not_transcribed' ? <Banner tone="note" action={<><Link className="text-primary hover:underline" to="/settings/ai">{t('Set up a model')}</Link><Button variant="outline" onClick={() => run.mutate({ path: 'retry' })}>{t('Try again')}</Button></>}>{t('Not transcribed. No speech model is set up, so the audio is kept without text.')}</Banner> : null}
+        {note.state === 'failed' ? <Banner tone="error" action={<Button variant="outline" onClick={() => run.mutate({ path: 'retry' })}>{t('Try again')}</Button>}>{t('The transcript failed. The audio is safe.')}</Banner> : null}
       <div className="flex flex-col gap-6 p-6">
       <header className="flex flex-col gap-1">
         {inProject ? <Breadcrumb items={[{ label: inProject.name, to: `/projects/${inProject.id}/work` }, { label: note.title }]} /> : null}
           <h1 className={PAGE_TITLE}>{note.title}</h1>
         <p>{shortDay(note.created_at)}, {dayTime(note.created_at)}{note.seconds ? ` to ${dayTime(new Date(Date.parse(note.created_at) + note.seconds * 1000).toISOString())}` : ''}{labels.length ? t(' · {length} speakers', { length: labels.length }) : ''}</p>
-        {note.type === 'meeting' ? null : <p className="flex items-center gap-2"><StatusBadge kind="private" />{note.type === 'one_to_one' ? `Private to you and ${members.data?.find((member) => member.id !== me && (member.id === note.created_by || member.id === note.second_person))?.name ?? 'the other person'}` : t('Private to you')}</p>}
+        <p className="flex items-center gap-2"><VisibilityChip note={note} />{note.type === 'one_to_one' ? `Private to you and ${members.data?.find((member) => member.id !== me && (member.id === note.created_by || member.id === note.second_person))?.name ?? 'the other person'}` : null}</p>
         <PrivacyLine className="px-0" {...privacy} />
+          {note.can_name ? <Button variant="ghost" className="self-start text-destructive" onClick={() => setConfirmDelete(true)}>{t('Delete note')}</Button> : null}
           {drafts.length && !note.names_confirmed ? <p className="font-medium">{drafts.length} {drafts.length === 1 ? t('draft') : t('drafts')}, {labels.filter((label) => !note.voices[label]).length} {t('voices to name')}</p> : null}
       </header>
       {note.state === 'queued' || note.state === 'running' || note.state === 'uploading' ? <ProcessingSteps states={[note.state === 'running' ? 'running' : 'waiting', 'waiting', 'waiting']} /> : null}
@@ -150,11 +166,11 @@ export function NotePage() {
         {waiting.length ? <Items title={t('Waits for a decision')} items={waiting} noteId={note.id} clip={clip} onOwner={onOwner} /> : null}
         {applied.length ? <details className="group max-w-3xl"><summary className="flex min-h-row cursor-pointer list-none items-center gap-2 py-2"><ChevronRightIcon className="group-open:rotate-90" />{t('{length} applied', { length: applied.length })}</summary><Items title={t('Applied')} items={applied} noteId={note.id} clip={clip} onOwner={onOwner} /></details> : null}
         {note.summary ? <section className="flex max-w-3xl flex-col gap-1"><h2 className={SECTION_TITLE}>{t('Summary')}</h2><RichField framed={false} id={`note-summary-${note.id}`} value={note.summary} label={t('Summary')} readOnly /></section> : null}
-      {!note.lines.length && note.state !== 'uploading' ? <audio controls preload="none" aria-label={t('Recording')} src={`/ai/workspaces/${workspace.id}/notes/${note.id}/audio`} className="w-full max-w-3xl" /> : null}
+      {!note.lines.length && note.state !== 'uploading' ? <audio controls preload="metadata" aria-label={t('Recording')} src={`/ai/workspaces/${workspace.id}/notes/${note.id}/audio`} className="w-full max-w-3xl" /> : null}
       {note.lines.length ? (
         <section className="flex max-w-3xl flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2"><h2 className={SECTION_TITLE}>{t('Transcript')} <span className="text-sm font-normal text-muted-foreground">{last ? t('{n1} long', { n1: clock(last.end) }) : ''}</span></h2><Button variant="link" className="ml-auto" aria-expanded={open} onClick={() => setTranscript(!open)}>{open ? t('Close transcript') : t('Open transcript')}</Button>{touch ? null : <span data-key-hint className="text-sm font-normal text-muted-foreground"><Kbd>J</Kbd> <Kbd>K</Kbd> {t('to move,')} <Kbd>Enter</Kbd> {t('to play')}</span>}</div>
-          <audio controls preload="none" aria-label={t('Recording')} src={`/ai/workspaces/${workspace.id}/notes/${note.id}/audio`} className="w-full max-w-3xl" />
+          <audio controls preload="metadata" aria-label={t('Recording')} src={`/ai/workspaces/${workspace.id}/notes/${note.id}/audio`} className="w-full max-w-3xl" />
           {(open ? note.lines : []).map((line, index) => (
             <div key={line.seq} data-line={index}><TranscriptLine backs={focus === index} at={clock(line.start)} text={line.text} onPlay={() => clip.toggle(note.id, line.start)} playing={clip.second(note.id, line.start) !== undefined} speaker={note.lines[index - 1]?.speaker === line.speaker ? undefined : canName ? <Button variant="ghost" className="h-auto justify-start px-0 text-muted-foreground hover:bg-transparent hover:underline focus-visible:underline touch:min-h-control" onClick={() => setShown(true)}>{nameOf(line.speaker)}</Button> : nameOf(line.speaker)}>
             {note.can_name ? (
@@ -166,7 +182,7 @@ export function NotePage() {
             </TranscriptLine></div>
           ))}
         </section>
-      ) : note.state === 'failed' ? (
+      ) : note.state === 'failed' || note.state === 'not_transcribed' ? (
         <section className="flex flex-col gap-1">
           <h2 className={SECTION_TITLE}>{t('Transcript')}</h2>
           <p className="text-muted-foreground">{t('No transcript yet. The audio stays on this server.')}</p>
@@ -174,7 +190,18 @@ export function NotePage() {
       ) : null}
       </div>
     </main>
-    {panelOpen ? <SpeakerPanel note={note} run={run} clip={clip} labels={labels} phone={phone} onClose={() => setShown(false)} /> : null}
+    <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>{t('Delete this note?')}</DialogTitle></DialogHeader>
+          <p className="text-sm">{t('This deletes the audio and transcript. It cannot be undone.')}</p>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setConfirmDelete(false)}>{t('Cancel')}</Button>
+            <Button autoFocus disabled={remove.isPending} onClick={() => remove.mutate()}>{t('Delete note')}</Button>
+          </div>
+          {remove.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(remove.error)}</p> : null}
+        </DialogContent>
+      </Dialog>
+      {panelOpen ? <SpeakerPanel note={note} run={run} clip={clip} labels={labels} phone={phone} onClose={() => setShown(false)} /> : null}
     </div>
   )
 }

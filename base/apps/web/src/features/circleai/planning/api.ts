@@ -7,13 +7,13 @@ import { retryBusy, retryDelay } from '@/lib/connection'
 import { t } from '@/features/circleai/i18n'
 
 export interface Named { id: string; name: string | null }
-export interface CheckIn { confidence?: 'on_track' | 'at_risk' | 'off_track' | null; id: number; value: number; note: string | null; note_json?: unknown[] | null; by_name: string; by_id?: string | null; at: string }
+export interface CheckIn { confidence?: 'on_track' | 'at_risk' | 'off_track' | null; id: number; value: number; note: string | null; note_json?: unknown[] | null; by_name: string; by_id?: string | null; at: string; text?: string }
 export interface Move { kind: 'project' | 'milestone' | 'feature'; ref_id: string; project_id: string; name: string; done: number; total: number; tasks?: { id: string; title: string | null; due: string | null; done: boolean; assignee_ids: string[] }[] }
 
 export interface KeyResult {
   id: string; name: string; unit: 'number' | 'percent' | 'money' | 'done'; how: 'typed' | 'project' | 'milestone' | 'on_time' | 'bugs' | 'sum'
   project_id: string | null; milestone_id: string | null; start: number; due?: string | null; direction?: 'up' | 'down'; target: number | null; actual: number | null; percent: number | null; expected: number | null
-  state: 'not_started' | 'no_value' | 'done' | 'on_track' | 'at_risk' | 'achieved' | 'missed' | 'no_target'; reason: string | null; source: string | null; owner: Named; can_type: boolean; tag?: 'committed' | 'stretch' | null; suggestion?: { value: number; by: string; at: string; quote: string } | null; history: CheckIn[]; moves: Move[]; confidence?: CheckIn['confidence']; gap?: boolean; quiet_days?: number | null
+  state: 'not_started' | 'no_value' | 'done' | 'on_track' | 'at_risk' | 'achieved' | 'missed' | 'no_target'; reason: string | null; source: string | null; owner: Named; can_type: boolean; tag?: 'committed' | 'stretch' | null; suggestion?: { value: number; by: string; at: string; quote: string } | null; history: CheckIn[]; moves: Move[]; confidence?: CheckIn['confidence']; gap?: boolean; quiet_days?: number | null; admins_only?: boolean; counted?: boolean; pace?: number | null; last_check_in?: string | null; text?: { actual: string; target: string; start: string; expected: string }; parts?: { id: string; period: string; target: number | null; target_text: string }[] | null
 }
 export interface Team { id: string; name: string; member_ids: string[] }
 
@@ -22,11 +22,30 @@ export interface MyYear { year: string; quarters: { period: string; score: numbe
 export interface Objective {
   period?: string; risk_reason?: string | null
   level: 'company' | 'team' | 'person'; team_id: string | null; parent_id: string | null; score: number | null; state: 'at_risk' | 'on_track' | null; people: number
-  id: string; name: string; visible: 'everyone' | 'admins'; owner: Named; project_ids: string[]; key_results: KeyResult[]; on_track: number }
+  id: string; name: string; visible: 'everyone' | 'admins'; owner: Named; project_ids: string[]; key_results: KeyResult[]; on_track: number; rank?: number; hidden_results?: number }
 export interface Coverage { projects_total: number; projects_serving: number; team_total: number; team_with_parent: number; with_key_result: number; not_aligned: { objectives: number; projects: { id: string; name: string }[]; projects_count?: number } }
+export interface ClosePreview {
+  ends: string
+  reopen_days: number
+  achieved: number
+  missed: number
+  open: number
+  key_results: { id: string; name: string; objective_id: string; objective: string; owner: string | null; actual: number | null; target: number | null; percent: number | null; text: string; outcome: 'achieved' | 'missed' | 'open' }[]
+}
+export interface Preset {
+  name: string
+  title: string
+  key_results: { name: string; unit: string; how: string; target: number | null; needs: 'project' | 'milestone' | null }[]
+}
 export interface Objectives {
-  period: string; start: string; end: string; days_left: number; starts_in: number; gone: number; ended: boolean; closed: { by_name: string; at: string } | null
-  can_edit: boolean; can_reopen: boolean; projects: { id: string; name: string; score?: number; due?: string | null; lead?: Named | null }[]; members: Named[]; objectives: Objective[]; teams: Team[]; coverage?: Coverage; within?: string | null
+  period: string; start: string; end: string; days_left: number; starts_in: number; gone: number; ended: boolean; closed: { by_name: string; at: string; achieved?: number; missed?: number; reopen_days?: number; reopen_until?: string | null } | null
+  can_edit: boolean; can_reopen: boolean; projects: { id: string; name: string; score?: number; due?: string | null; lead?: Named | null; ai_off?: boolean }[]; members: Named[]; objectives: Objective[]; teams: Team[]; coverage?: Coverage; within?: string | null
+  scope?: 'quarter' | 'year' | 'month'
+  period_label?: string
+  summary?: { objectives: number; key_results: number; mine: number; on_track: number; at_risk: { id: string; name: string; objective_id: string }[] }
+  viewer?: { id: string; role: string; admin: boolean }
+  close_preview?: ClosePreview | null
+  presets?: Preset[]
 }
 
 export interface FindingResult { checked_at?: string | null; objective: string; objective_id: string; id: string; name: string; unit: string; verdict: 'met' | 'partly' | 'missed'; actual: number | null; target: number | null; due: string | null; why: string }

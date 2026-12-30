@@ -10,6 +10,7 @@ import { useProjects } from '@/features/tasks/api/projects'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { Answer, AskInput, HowMade } from '../components/more'
 import { ProofBlock } from '../components/proof'
+import { ChevronRightIcon } from '../shell/icons'
 import { Banner, EmptyState, LoadFailure, PageLoading, isMissing, MissingProject } from '../components/states'
 import { PageTitle } from '../components/PageTitle'
 import { dayTime, shortDay } from '../inbox/words'
@@ -69,8 +70,11 @@ export function AskPage() {
             <SuggestedQuestions onAsk={setTyped} words={(kinds.data?.rows ?? []).filter((row) => row.count > 0).map((row) => row.kind).slice(0, 3)} />
             <SearchHits query={typed} hits={hits.data?.hits} loading={hits.isFetching} error={hits.error} onRetry={() => void hits.refetch()} />
           </div>
-          <details className="shrink-0 border-t border-border px-6">
-            <summary className="flex min-h-control cursor-pointer items-center text-sm font-medium text-muted-foreground">{t('What search covers')}</summary>
+          <details className="group shrink-0 border-t border-border px-6" open={Boolean(typed) && !hits.isFetching && hits.data?.hits.length === 0}>
+            <summary className="flex min-h-control cursor-pointer list-none items-center gap-2 text-sm font-medium text-muted-foreground">
+              <ChevronRightIcon className="group-open:rotate-90" />
+              {t('What search covers')}
+            </summary>
             <MemoryPage bare saved={found.data.questions} />
           </details>
         </div>

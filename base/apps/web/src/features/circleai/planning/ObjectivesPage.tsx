@@ -7,11 +7,10 @@ import { Link, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { cn } from 'cn'
 import { Input } from '@/components/ui/input'
-import { Switch } from '@/components/ui/switch'
 
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useCurrentUser } from '@/features/auth/api'
@@ -19,7 +18,7 @@ import { Avatar, StatusBadge } from '../components/labels'
 import { followNote } from './confidence'
 import { GroupHeader } from '../components/lists'
 import { KR_COLS, KeyResultRow } from '../components/okr'
-import { EmptyState, ListSkeleton, LoadFailure, PageLoading } from '../components/states'
+import { ListSkeleton, LoadFailure } from '../components/states'
 import { useOptimisticRemove } from '../home/optimisticRemove'
 import { PanelSkeleton, ResultPanel } from './KeyResultPanel'
 import { PanelPending } from './PanelPending'
@@ -31,13 +30,20 @@ import { PANEL } from '../work/work'
 import { usePlanning, useSave, type CheckIn, type InsightList, type KeyResult, type Objective, type Objectives, type Portfolio } from './api'
 import { distinctKeyResults } from './myKeyResults'
 import { Choose } from './common'
-import { PlanningHeader } from './PlanningHeader'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { LeadStack } from './LeadStack'
+import { narrowObjectives, leadsOf, shownRange } from './narrowObjectives'
+import { CountLine, ObjectivePick, PickedChips } from './ObjectivesFilters'
+import { useMedia } from './useMedia'
+import { ObjectiveForm, type NewObjective } from './ObjectiveForm'
+import { NoAccess, NoObjectives, NoResult } from './ObjectivesStates'
+import { PlanningHeader, StickyBlock } from './PlanningHeader'
 import { LevelChip } from './LevelChip'
 
 import { PeriodRing } from './PeriodRing'
 import { popupOpen } from './popups'
 import { BADGE, TAG } from './resultConstants'
-import { amount, currentPeriod, day, headline, nextPeriod, periodName, periods } from './words'
+import { amount, count, currentPeriod, day, headline, nextPeriod, periodName, periods } from './words'
 import { t, lazy } from '@/features/circleai/i18n'
 import { writeClipboard } from '@/lib/clipboard'
 import { parseNumber, plain, typed } from './parseNumber'
@@ -46,13 +52,16 @@ import { useRevealNew } from './useRevealNew'
 const PRESETS: [string, string][] = lazy(() => ([['deliver', t('Deliver on time')], ['income', t('Grow income')], ['hire', t('Hire')], ['ship', t('Ship a release')], ['keep', t('Keep clients')]]))
 
 const unsourced = (result: KeyResult) => (result.how === 'project' || result.how === 'milestone' || result.how === 'on_time' || result.how === 'bugs') && !result.project_id
-const setBy = (result: KeyResult) => result.source ?? (result.history[0] ? t('Typed {n1}', { n1: day(result.history[0].at) }) : t('Typed'))
+const setBy = (result: KeyResult) => {
+  const last = result.last_check_in ?? result.history[0]?.at
+  return [result.source ?? (last ? t('Typed {n1}', { n1: day(last) }) : t('Typed')), result.admins_only ? t('Owners and admins') : null].filter(Boolean).join(' · ')
+}
 
-function More({ name, items }: { name: string; items: [string, () => void, boolean?, string?][] }) {
+function More({ name, items }: { name: string; items: [string, () => void, boolean?, string?, boolean?][] }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 aria-expanded:opacity-100 touch:opacity-100" aria-label={t('More for {name}', { name })} />}><MoreIcon /></DropdownMenuTrigger>
-      <DropdownMenuContent>{items.map(([label, run, danger, hint]) => <DropdownMenuItem key={label} variant={danger ? 'destructive' : undefined} onClick={run}>{danger ? <TrashIcon /> : null}{t(label)}{hint ? <kbd aria-hidden className="ml-auto pl-3 text-xs text-muted-foreground">{hint}</kbd> : null}</DropdownMenuItem>)}</DropdownMenuContent>
+      <DropdownMenuContent>{items.map(([label, run, danger, hint, off]) => <DropdownMenuItem key={label} variant={danger ? 'destructive' : undefined} onClick={run} disabled={off}>{danger ? <TrashIcon /> : null}{t(label)}{hint ? <kbd aria-hidden className="ml-auto pl-3 text-xs text-muted-foreground">{hint}</kbd> : null}</DropdownMenuItem>)}</DropdownMenuContent>
     </DropdownMenu>
   )
 }
@@ -73,11 +82,15 @@ export function ObjectivesPage() {
   // Gap-9: a key result fed by a project at risk gets a quiet mark
   const portfolio = usePlanning<Portfolio>(workspace.id, `portfolio?period=${period}`).data
   const atRisk = new Set(portfolio?.projects?.filter((project) => project.state === 'at_risk').map((project) => project.id))
-  // C411 and C88: the filter and Mine switch live in the URL, collapsed groups in storage
+  // C411 and C88: the filter, leads, objectives and team live in the URL, collapsed groups in storage
   const view = params.get('filter') === 'at-risk' ? 'risk' : 'all'
-  const mine = params.get('mine') === '1'
+  const people = (params.get('lead') ?? '').split(',').filter(Boolean)
+  const chosen = (params.get('objectives') ?? '').split(',').filter(Boolean)
+  const team = params.get('team') ?? 'all'
+  const setParam = (key: string, value: string) => setParams((old) => { if (value && value !== 'all') old.set(key, value); else old.delete(key); return old })
+  const phone = useMedia('(max-width: 639px)')
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const setView = (next: string) => setParams((old) => { if (next === 'risk') old.set('filter', 'at-risk'); else old.delete('filter'); return old })
-  const setMine = (next: boolean) => setParams((old) => { if (next) old.set('mine', '1'); else old.delete('mine'); return old })
   const [closedRows, setClosedRows] = useState<string[]>(() => {
     try { return JSON.parse(localStorage.getItem('circleai.objectives.closed') ?? '[]') as string[] } catch { return [] }
   })
@@ -110,13 +123,15 @@ export function ObjectivesPage() {
   }
   const [typingTarget, setTypingTarget] = useState<string>()
   const [adding, setAdding] = useState(params.get('new') === '1')
+  const [startPreset, setStartPreset] = useState<string>()
+  const [archiving, setArchiving] = useState<Objective>()
   const [closing, setClosing] = useState(false)
   const { remove, hidden, ghosts } = useOptimisticRemove<Objective>()
   const krDelete = useDeferredDelete()
   const reveal = useRevealNew()
-  const del = (kind: 'objectives' | 'key-results', item: { id: string; name: string }) => {
+  const del = (kind: 'objectives' | 'key-results', item: { id: string; name: string }, archive = false) => {
     if (item.id.startsWith('pending-')) return // the create has not answered yet, so the row has no real id
-    const message = kind === 'objectives' ? t('Deleted objective "{n1}"', { n1: item.name }) : t('Deleted key result "{n1}"', { n1: item.name })
+    const message = kind === 'objectives' ? (archive ? t('Archived objective "{n1}"', { n1: item.name }) : t('Deleted objective "{n1}"', { n1: item.name })) : t('Deleted key result "{n1}"', { n1: item.name })
     const call = {
       id: item.id,
       message,
@@ -161,7 +176,6 @@ export function ObjectivesPage() {
   useCommand('objective.select', cursor ? () => setTicked((ids) => (ids.includes(cursor) ? ids.filter((id) => id !== cursor) : [...ids, cursor])) : null)
   useCommand('objective.filter', () => document.querySelector<HTMLElement>('[data-filter-bar] button, [data-filter-bar] input')?.focus())
   useCommand('objective.new', found.data?.can_edit && !picked.result ? () => setAdding(true) : null)
-  if (found.isError) return <LoadFailure error={found.error as Error} onRetry={() => void found.refetch()} />
   // the data can hold the same key result twice: show it once
   const live = found.data
     ? [...found.data.objectives.filter((objective) => !hidden.has(objective.id)), ...ghosts.values()].map((objective) => ({
@@ -171,37 +185,86 @@ export function ObjectivesPage() {
     : []
   const data = found.data && { ...found.data, objectives: live.map((objective) => ({ ...objective, key_results: uniqueResults(objective.key_results) })) }
   if (!data) return (
-    // a linked panel keeps its column from the first paint, so the list does not reflow when the panel arrives
-    <div className="flex min-h-0 min-w-0 flex-1">
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-    <PageLoading title={t('Objectives')}>
-      <div className="flex flex-col gap-4">
-        <div aria-hidden className="h-control w-1/3 rounded-md bg-sunken" />
-        {[0, 1, 2].map((group) => <ListSkeleton key={group} rows={3} bar="h-control w-1/2 rounded-md bg-sunken" />)}
+      <div className="flex min-h-0 min-w-0 flex-1">
+        <div className="@container flex min-h-0 min-w-0 flex-1 flex-col">
+          <PlanningHeader page="objectives" title={t('Objectives')} />
+          <StickyBlock>
+            <div className="flex items-center justify-between gap-3">
+              <CountLine shown={0} total={0} loading />
+              <span aria-hidden="true" className="inline-block h-control w-28 animate-pulse rounded-full bg-sunken" />
+            </div>
+          </StickyBlock>
+          {found.isError ? (
+            <div className="px-6 pt-4">
+              {(found.error as { status?: number }).status === 403 ? <NoAccess /> : <LoadFailure error={found.error as Error} onRetry={() => void found.refetch()} lead={t('Could not load objectives')} />}
+            </div>
+          ) : (
+            // a linked panel keeps its column from the first paint, so the list does not reflow when the panel arrives
+            <div className="flex flex-col gap-4 px-6 pt-4">
+              <div aria-hidden className="h-control w-1/3 rounded-md bg-sunken" />
+              {[0, 1, 2].map((group) => (
+                <ListSkeleton key={group} rows={3} bar="h-control w-1/2 rounded-md bg-sunken" />
+              ))}
+            </div>
+          )}
+        </div>
+        {urlResult || urlObjective ? (
+          <div data-panel className={cn('flex min-h-0 min-w-0 flex-col bg-surface max-panel:hidden', PANEL)}>
+            <PanelSkeleton />
+          </div>
+        ) : null}
       </div>
-    </PageLoading>
-    </div>
-    {urlResult || urlObjective ? (
-      <div data-panel className={cn('flex min-h-0 min-w-0 flex-col bg-surface max-panel:hidden', PANEL)}>
-        <PanelSkeleton />
-      </div>
-    ) : null}
-    </div>
-  )
+    )
 
   const results = data.objectives.flatMap((objective) => objective.key_results)
-  const shown = (result: KeyResult) => (view === 'all' || result.state === 'at_risk') && (!mine || result.owner.id === me)
-  const objectives = data.objectives.filter((objective) => (view === 'all' && !mine) || objective.key_results.some(shown) || (mine && objective.owner.id === me))
+  const shown = (result: KeyResult) => view === 'all' || result.state === 'at_risk'
+  const objectives = narrowObjectives(data.objectives, { leads: people, picked: chosen, team }).filter((objective) => view === 'all' || objective.key_results.some(shown))
   // every count on this page is by id, so a key result listed under two objectives counts once
   const everyResult = distinctKeyResults(live)
   const said = headline({ ...data, objectives: live })
+  const leads = leadsOf(live)
+  const total = live.length
+  const leadName = people.length === 1 ? leads.find((lead) => lead.id === people[0])?.name : undefined
+  const activeFilters = people.length + chosen.length + (team !== 'all' ? 1 : 0) + (view !== 'all' ? 1 : 0)
+  const clearFilters = () => setParams((old) => { for (const key of ['lead', 'objectives', 'team', 'filter']) old.delete(key); return old })
+  const toggleLead = (id: string) => setParam('lead', (people.includes(id) ? people.filter((item) => item !== id) : [...people, id]).join(','))
+  const presetList: [string, string][] = data.presets?.length ? data.presets.map((item) => [item.name, item.title]) : PRESETS
+  const create = ({ name, project_ids, preset }: NewObjective) => {
+    const pending = `pending-${Date.now()}`
+    const rowFor = (id: string, members: Objectives['members']) => ({ id, name, visible: 'everyone', on_track: 0, project_ids, owner: { id: me ?? '', name: members.find((member) => member.id === me)?.name ?? '' }, key_results: [], level: 'company', team_id: null, parent_id: null, score: null, state: null, people: 1 }) as Objective
+    // the row shows now, before the save answers, and takes its real id after
+    queryClient.setQueryData<Objectives>(planningKey, (old) => old && { ...old, objectives: [...old.objectives, rowFor(pending, old.members)] })
+    setAdding(false)
+    save.mutate(
+      { path: 'objectives', body: { period, name, ...(project_ids.length ? { project_ids } : {}) } },
+      {
+        onSuccess: (made) => {
+          queryClient.setQueryData<Objectives>(planningKey, (old) => old && { ...old, objectives: old.objectives.map((row) => (row.id === pending ? rowFor(String(made.id), old.members) : row)) })
+          setPicked({ objective: String(made.id) })
+          reveal(String(made.id))
+          if (preset) save.mutate({ path: `objectives/${made.id}/key-results`, body: { preset } }, { onSuccess: () => void found.refetch() })
+        },
+        onError: () => queryClient.setQueryData<Objectives>(planningKey, (old) => old && { ...old, objectives: old.objectives.filter((row) => row.id !== pending) }),
+      },
+    )
+  }
+  const controls = (
+    <>
+      <Choose label={t('View')} value={view} onChange={setView} options={[['all', t('All key results {length}', { length: everyResult.length })], ['risk', t('At risk {length}', { length: everyResult.filter((result) => result.state === 'at_risk').length })]]} />
+      <ObjectivePick objectives={data.objectives} picked={chosen} onChange={(ids) => setParam('objectives', ids.join(','))} />
+      {ticked.length ? <span className="text-sm text-muted-foreground">{t('{n1} selected', { n1: ticked.length })}</span> : null}
+      <Choose icon={<CalendarIcon className="size-4" aria-hidden />} title={said.note || undefined} label={t('Period')} value={period} onChange={(next) => { setParams({ period: next }); setPicked({}) }} options={periods(new Date()).map((item) => [item, periodName(item)])} />
+      {data.teams?.length ? <Choose label={t('Teams')} value={team} onChange={(next) => setParam('team', next)} options={[['all', t('All teams')], ...data.teams.map((item): [string, string] => [item.id, item.name])]} /> : null}
+      <PeriodRing period={period} />
+    </>
+  )
   const selected = results.find((result) => result.id === picked.result)
   const objective = data.objectives.find((item) => item.id === picked.objective)
 
   const sendCheckIn = (result: KeyResult, value: string, note?: string, confidence?: string, noteJson?: string) => save.mutateAsync({ path: `key-results/${result.id}/check-ins`, body: { value: plain(value), note, note_json: noteJson || undefined, confidence: confidence || undefined } }, {
     onSuccess: (made) => {
       setTyping(undefined)
-      toast(`${result.name} is now ${value}${result.target === null ? '' : ` of ${amount(result.target, result.unit)}`}.`, { action: { label: t('Undo'), onClick: () => save.mutate({ path: `check-ins/${made.id}`, method: 'DELETE' }) } })
+      toast(`${result.name} is now ${(made as { text?: string }).text ?? value}${result.target === null ? '' : ` of ${(made as { target_text?: string }).target_text ?? amount(result.target, result.unit)}`}.`, { action: { label: t('Undo'), onClick: () => save.mutate({ path: `check-ins/${made.id}`, method: 'DELETE' }) } })
     },
   })
 
@@ -229,47 +292,66 @@ export function ObjectivesPage() {
         <PlanningHeader page="objectives" title={said.line} subtitle={said.risk.length ? (<p className="line-clamp-1 @3xl:line-clamp-2 min-w-0 text-sm text-muted-foreground" title={`${t('At risk:')} ${said.risk.map((result) => result.name).join(', ')}`}>
               {t('At risk:')}{' '}
               {said.risk.slice(0, 1).map((result, index) => <span key={result.id}>{index ? ', ' : ''}<button type="button" className="inline text-left font-semibold text-foreground underline-offset-2 hover:underline touch:inline-flex touch:min-h-11 touch:items-center" onClick={() => setPicked({ result: result.id })}>{result.name}</button></span>)}
-              {said.risk.length > 1 ? <span className="text-muted-foreground"> {t('and {more} more', { more: said.risk.length - 1 })}</span> : null}
+              {said.risk.length > 1 ? <Popover>
+                    <PopoverTrigger render={<button type="button" className="text-muted-foreground underline-offset-2 hover:underline touch:inline-flex touch:min-h-11 touch:items-center" />}>{t('and {more} more', { more: said.risk.length - 1 })}</PopoverTrigger>
+                    <PopoverContent align="start" className="w-72 p-1">
+                      <ul>
+                        {said.risk.map((result) => (
+                          <li key={result.id}>
+                            <button type="button" className="flex min-h-control w-full items-center rounded-md px-2 text-left text-sm hover:bg-hover touch:min-h-11" onClick={() => setPicked({ result: result.id })}>
+                              {result.name}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </PopoverContent>
+                  </Popover> : null}
             </p>) : undefined} insights={insights?.problems.length} action={data.can_edit
-          ? data.ended ? <Button onClick={() => setClosing(true)}>{t('Close')} {period.includes('-Q') ? t('quarter') : t('year')}</Button> : <Button onClick={() => setAdding(true)}><PlusIcon />{t('New objective')}</Button>
+          ? data.ended ? data.close_preview === null ? null : <Button onClick={() => setClosing(true)}>{t('Close')} {period.includes('-Q') ? t('quarter') : t('year')}</Button> : <Button onClick={() => setAdding(true)}><PlusIcon />{t('New objective')}</Button>
           : data.can_reopen ? <Button variant="ghost" onClick={() => save.mutate({ path: `periods/${period}/reopen` })}>{t('Reopen')}</Button> : null} />
-        <div data-objectives-main className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden px-6 pb-3">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <div data-filter-bar className="flex flex-wrap items-center gap-2">
-            <Choose label={t('View')} value={view} onChange={setView} options={[['all', t('All key results {length}', { length: everyResult.length })], ['risk', t('At risk {length}', { length: everyResult.filter((result) => result.state === 'at_risk').length })]]} />
-            <label className="flex min-h-control items-center gap-2 text-sm touch:min-h-11"><Switch checked={mine} onCheckedChange={setMine} />{t('Mine')}</label>
-            {ticked.length ? <span className="text-sm text-muted-foreground">{t('{n1} selected', { n1: ticked.length })}</span> : null}
-            <Choose icon={<CalendarIcon />} title={said.note || undefined} label={t('Period')} value={period} onChange={(next) => { setParams({ period: next }); setPicked({}) }} options={periods(new Date()).map((item) => [item, periodName(item)])} />
-          <PeriodRing period={period} />
-          </div>
-          </div>
-              {adding ? (
-                <form className="flex flex-wrap items-end gap-2 py-2" onSubmit={(event) => {
-                  event.preventDefault()
-                  const name = String(new FormData(event.currentTarget).get('name'))
-                  const pending = `pending-${Date.now()}`
-            const rowFor = (id: string, members: Objectives['members']) => ({ id, name, visible: 'everyone', on_track: 0, project_ids: [], owner: { id: me ?? '', name: members.find((member) => member.id === me)?.name ?? '' }, key_results: [], level: 'company', team_id: null, parent_id: null, score: null, state: null, people: 1 }) as Objective
-            // the row shows now, before the save answers, and takes its real id after
-            queryClient.setQueryData<Objectives>(planningKey, (old) => old && { ...old, objectives: [...old.objectives, rowFor(pending, old.members)] })
-            setAdding(false)
-            save.mutate({ path: 'objectives', body: { period, name } }, {
-              onSuccess: (made) => {
-                queryClient.setQueryData<Objectives>(planningKey, (old) => old && { ...old, objectives: old.objectives.map((row) => (row.id === pending ? rowFor(String(made.id), old.members) : row)) })
-                setPicked({ objective: String(made.id) })
-                reveal(String(made.id))
-              },
-              onError: () => queryClient.setQueryData<Objectives>(planningKey, (old) => old && { ...old, objectives: old.objectives.filter((row) => row.id !== pending) }),
-            })
-                }}>
-                  <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-medium">{t('Objective name')}<Input name="name" required autoFocus onKeyDown={(event) => { if (event.key === 'Escape') setAdding(false) }} /></label>
-                  <Button type="submit" disabled={save.isPending}>{t('Add')}</Button>
-              <Button type="button" variant="ghost" onClick={() => setAdding(false)}>{t('Cancel')}</Button>
-                </form>
-              ) : null}
-          {!data.objectives.length && !adding ? (
-            <EmptyState title={t('No objectives for {n1}', { n1: periodName(period) })} sentence={t('An objective says what you want to reach. Its key results are the numbers that show it.')}
-              action={data.can_edit ? <Button onClick={() => setAdding(true)}>{t('New objective')}</Button> : undefined} />
-          ) : (
+          <StickyBlock>
+            <div className="flex items-center justify-between gap-3">
+              <CountLine shown={objectives.length} total={total} lead={leadName} loading={false} />
+              <div className="shrink-0">
+                <LeadStack leads={leads} selected={people} viewerId={me ?? ''} onToggle={toggleLead} onClear={() => setParam('lead', '')} max={phone ? 3 : 5} hint={(lead) => count(lead.objectives, 'objective')} />
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <div data-filter-bar className="flex flex-wrap items-center gap-2">
+                {phone ? (
+                  <>
+                    <Button variant="outline" aria-haspopup="dialog" aria-expanded={filtersOpen} className="touch:min-h-11" onClick={() => setFiltersOpen(true)}>
+                      {t('Filters')}
+                      {activeFilters ? <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{activeFilters}</span> : null}
+                    </Button>
+                    <Dialog open={filtersOpen} onOpenChange={setFiltersOpen}>
+                      <DialogContent className="phone-sheet">
+                        <DialogHeader>
+                          <DialogTitle>{t('Filters')}</DialogTitle>
+                        </DialogHeader>
+                        <div className="flex flex-col gap-3 [&_button]:min-h-11">{controls}</div>
+                        <DialogFooter>
+                          <Button className="w-full" onClick={() => setFiltersOpen(false)}>
+                            {t('Show {n} objectives', { n: objectives.length })}
+                          </Button>
+                        </DialogFooter>
+                      </DialogContent>
+                    </Dialog>
+                  </>
+                ) : (
+                  controls
+                )}
+              </div>
+            </div>
+          </StickyBlock>
+          <div data-objectives-main className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden px-6 pb-3">
+            <PickedChips objectives={data.objectives} picked={chosen} onChange={(ids) => setParam('objectives', ids.join(','))} />
+            {adding ? <ObjectiveForm data={data} presets={presetList} start={startPreset} busy={save.isPending} onSubmit={create} onCancel={() => setAdding(false)} /> : null}
+            {!data.objectives.length && !adding ? (
+              <NoObjectives period={periodName(period)} canEdit={data.can_edit} presets={presetList} onNew={(preset) => { setStartPreset(preset); setAdding(true) }} />
+            ) : !objectives.length && !adding ? (
+              <NoResult who={leadName ? t('{name} owns nothing in these filters.', { name: leadName }) : undefined} onClear={clearFilters} />
+            ) : (
             <div className="flex flex-col">
               <div aria-hidden className="flex items-center gap-2 bg-sunken @max-2xl:hidden">
               <div data-head className={cn(KR_COLS, 'min-w-0 flex-1 px-2 py-1 text-sm font-medium text-muted-foreground')}>
@@ -291,7 +373,7 @@ export function ObjectivesPage() {
                     icon={<TargetIcon className="@max-md:hidden" />}
                     meta={<span className="flex min-w-0 flex-wrap items-center gap-x-3 text-sm text-muted-foreground">{data.objectives.some((other) => other.level !== item.level) ? <LevelChip level={item.level} /> : null}
                       {item.visible === 'admins' ? <StatusBadge kind="private">{t('Owners and admins')}</StatusBadge> : null}
-                      <span className="whitespace-nowrap">{item.key_results.length ? `${item.on_track} of ${item.key_results.length} ${data.closed ? 'achieved' : 'on track'}` : t('No key results yet')}</span>
+                      <span className="whitespace-nowrap">{item.key_results.length ? `${item.on_track} of ${item.key_results.length} ${data.closed ? 'achieved' : 'on track'}` : (item.hidden_results ? t('{n} key results are for owners and admins', { n: item.hidden_results }) : t('No key results yet'))}</span>
                       <span className="truncate @max-md:hidden">{item.project_ids.map((id) => data.projects.find((project) => project.id === id)?.name).join(', ')}</span>
                     </span>} /></h2></div>
                   <span data-col="owner" className="w-14 shrink-0"><Avatar name={item.owner.name ?? 'Former member'} /></span>
@@ -300,18 +382,20 @@ export function ObjectivesPage() {
                     setPicked({ result: String(made.id), fresh: true })
                   } })}><PlusIcon /></Button> : <span className="w-control" />}
                   <More name={item.name} items={[['Details', () => setPicked({ objective: item.id })], ...(data.can_edit && !item.id.startsWith('pending-') ? [
-                    ['Move up', () => save.mutate({ path: `objectives/${item.id}/move`, body: { direction: 'up' } })],
-                    ['Move down', () => save.mutate({ path: `objectives/${item.id}/move`, body: { direction: 'down' } })],
-                    [t('Copy to {n1}', { n1: periodName(nextPeriod(period)) }), () => save.mutate({ path: `objectives/${item.id}/copy` })],
-                    ['Delete objective', () => del('objectives', item), true],
-                  ] as [string, () => void][] : data.closed && admin ? [[t('Copy to {n1}', { n1: periodName(nextPeriod(period)) }), () => save.mutate({ path: `objectives/${item.id}/copy` })] as [string, () => void]] : [])]} />
+                    ['Move up', () => save.mutate({ path: `objectives/${item.id}/move`, body: { direction: 'up' } }), false, undefined, !shownRange(objectives.indexOf(item), objectives.length).up],
+                      ['Move down', () => save.mutate({ path: `objectives/${item.id}/move`, body: { direction: 'down' } }), false, undefined, !shownRange(objectives.indexOf(item), objectives.length).down],
+                      ['Move to top', () => save.mutate({ path: `objectives/${item.id}/move`, body: { direction: 'top' } }), false, undefined, !shownRange(objectives.indexOf(item), objectives.length).up],
+                      ['Edit', () => setPicked({ objective: item.id, fresh: true })],
+                      [t('Copy to {n1}', { n1: periodName(nextPeriod(period)) }), () => save.mutate({ path: `objectives/${item.id}/copy` })],
+                      ['Archive', () => setArchiving(item), true],
+                    ] as [string, () => void][] : data.closed && admin ? [[t('Copy to {n1}', { n1: periodName(nextPeriod(period)) }), () => save.mutate({ path: `objectives/${item.id}/copy` })] as [string, () => void]] : [])]} />
                   </div>
                   {closedRows.includes(item.id) ? null : (expanded.includes(item.id) ? item.key_results.filter(shown) : item.key_results.filter(shown).slice(0, ROWS_SHOWN)).map((result) => (
                     <div key={result.id} data-result={result.id} data-cursor={cursor === result.id ? '' : undefined} className={`group flex items-center gap-2 border-b border-border hover:bg-sunken text-sm [--row-h:35px] touch:[--row-h:47px]${cursor === result.id || picked.result === result.id || ticked.includes(result.id) ? ' bg-selected shadow-bar' : ''}`}>
                     <KeyResultRow className="min-w-0 flex-1 border-b-0" name={result.name} tag={result.tag ? TAG[result.tag] : undefined}
                       actual={unsourced(result) ? t('Pick source') : result.actual === null ? '' : amount(result.actual, result.unit)}
                       target={result.target === null ? undefined : amount(result.target, result.unit)}
-                      percent={result.percent ?? undefined} pace={data.gone} badge={BADGE[keyResultStatus(result, todayIso())]?.[0]} badgeText={BADGE[keyResultStatus(result, todayIso())]?.[1]}
+                      percent={result.percent ?? undefined} pace={result.pace ?? data.gone} badge={BADGE[keyResultStatus(result, todayIso())]?.[0]} badgeText={BADGE[keyResultStatus(result, todayIso())]?.[1]}
                       source={unsourced(result) ? t('No source yet') : result.how !== 'typed' && result.project_id ? <><Link to={`/projects/${result.project_id}/home`} className="text-muted-foreground underline-offset-2 hover:text-foreground hover:underline touch:inline-flex touch:min-h-11 touch:items-center">{setBy(result)}</Link>{atRisk.has(result.project_id) ? <span className="text-xs text-muted-foreground">{' '}{t('Project at risk')}</span> : null}</> : setBy(result)} owner={result.owner.name ?? 'Former member'} note={unsourced(result) ? t('Counted. Asks for the project{word}.', { word: (result.how === 'milestone' ? t(', then the milestone') : '') }) : [result.reason, followNote(result)].filter(Boolean).join(' · ') || undefined}
                       editing={typing === result.id}
                       editingTarget={typingTarget === result.id}
@@ -353,12 +437,13 @@ export function ObjectivesPage() {
         </div>
       </div>
       {!selected && !objective && (picked.result || picked.objective) ? (
-<div data-panel className={`flex min-h-0 min-w-0 flex-col bg-surface ${PANEL}`}>
+<div data-panel className={cn('flex min-h-0 min-w-0 flex-col bg-surface', PANEL, OVERLAY)}>
 <PanelPending settled={!found.isFetching} onClose={closePanel} />
 </div>
 ) : null}
+{selected || objective ? <div aria-hidden="true" className="fixed inset-0 z-20 bg-black/35 panel:hidden" onClick={closePanel} /> : null}
 {selected || objective ? (
-        <div data-panel className={`flex min-h-0 min-w-0 flex-col bg-surface ${PANEL}`}>
+        <div data-panel className={cn('flex min-h-0 min-w-0 flex-col bg-surface', PANEL, OVERLAY)}>
           <EscapeCloses onClose={closePanel} />
           {selected ? <ResultPanel key={selected.id} fresh={picked.fresh} result={selected} data={data} onClose={closePanel} onCheckIn={checkIn} onDelete={() => del('key-results', selected)} />
             : <ObjectivePanel key={objective?.id} objective={objective!} data={data} onClose={closePanel} onDelete={() => del('objectives', objective!)}
@@ -396,12 +481,29 @@ export function ObjectivesPage() {
             save.mutate({ path: `periods/${period}/close`, body: { values } }, { onSuccess: () => setClosing(false) })
           }}>
             <p className="text-sm text-muted-foreground">{t('Each key result ends as Achieved when it is at or past its target, and as Missed when it is not. Check the final values first. You can reopen the')} {period.includes('-Q') ? t('quarter') : t('year')} {t('for 14 days.')}</p>
+            {data.close_preview ? <p className="text-sm font-medium">{t('{n1} to close: {n2} achieved, {n3} missed.', { n1: count(data.close_preview.key_results.length, 'key result'), n2: data.close_preview.achieved, n3: data.close_preview.missed })}</p> : null}
             <div>{results.map((result) => <CloseRow key={result.id} result={result} />)}</div>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setClosing(false)}>{t('Cancel')}</Button>
               <Button type="submit" disabled={save.isPending}>{t('Close')} {periodName(period)}</Button>
             </div>
           </form>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={Boolean(archiving)} onOpenChange={(open) => { if (!open) setArchiving(undefined) }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t('Archive {name}?', { name: archiving?.name ?? '' })}</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">{t('Its key results and check-ins are kept. You can undo this for 10 seconds, or restore it later.')}</p>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setArchiving(undefined)}>
+              {t('Cancel')}
+            </Button>
+            <Button variant="destructive" onClick={() => { if (archiving) del('objectives', archiving, true); setArchiving(undefined) }}>
+              {t('Archive')}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
@@ -437,5 +539,8 @@ function EscapeCloses({ onClose }: { onClose: () => void }) {
   })
   return null
 }
+
+/** Below 1100 px the panel is a 24 rem sheet on the right with a scrim, so the list keeps its columns behind it. */
+const OVERLAY = 'max-panel:left-auto max-panel:w-96 max-panel:max-w-full max-panel:shadow-lg'
 
 const ROWS_SHOWN = 5

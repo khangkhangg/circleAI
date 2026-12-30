@@ -844,6 +844,9 @@ class Handler(BaseHTTPRequestHandler):
             action = match[2]
             if method == "GET" and not action:
                 return {**notes.view(db, reader, note), "items": inbox.of_note(db, reader, note["id"], is_open)}
+            if method == "DELETE" and not action:
+                notes.delete(db, files, reader, note)
+                return {"ok": True}
             if method == "GET" and action == "audio":
                 if reader.role == "guest":  # D149: guests get no audio, even of a 1:1 they were in
                     raise Refused(404, "Not found")
@@ -1067,8 +1070,10 @@ def server(orbit_url, port, db_path=None, files=None, transcriber=None, inline=F
         httpd.memory = connect(db_path)
     httpd.db_path = db_path
     httpd.files = files or f"{db_path}.files"
-    # no speech model is installed: every recording gets the sample transcript
-    httpd.transcriber = transcriber or FakeTranscriber(load(json.loads(SAMPLE.read_text(encoding="utf-8"))["segments"]))
+    # no speech model is installed: a note keeps its audio and says so; CIRCLEAI_DEMO_SPEECH=1 gives the sample transcript
+    httpd.transcriber = transcriber or (
+        FakeTranscriber(load(json.loads(SAMPLE.read_text(encoding="utf-8"))["segments"]))
+        if os.environ.get("CIRCLEAI_DEMO_SPEECH") == "1" else providers.NoSpeech())
     # no language model is installed either
     httpd.extractor = extractor or sample_extractor(load(json.loads(SAMPLE.read_text(encoding="utf-8"))["segments"]),
                                                     SAMPLE.with_name("proposals.json").read_text(encoding="utf-8"))

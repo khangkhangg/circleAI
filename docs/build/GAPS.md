@@ -9859,3 +9859,237 @@ Pictures: docs/build/shots-pi/2026-12-31-pw-b70046c/
 2. tailscale serve on the Pi points at a dead port (8090), so the tailnet URL gives 502 until it is pointed at 127.0.0.1:5281.
 3. Alignment map shows 4 columns at 1280 where the planning table says 3 (check passes at 3 or more).
 4. Level 4 (team objectives) of the Alignment tree is not checked: the data has no team objectives.
+
+
+## Neo voice flow (31 Dec)
+
+Build 3258568 on the Pi (bundle index-ByXWdW77.js), Neo for pictures and clicks, 1440, 1024 and 390 wide. Pictures: `docs/build/shots-pi/2026-12-31-neo-voice/`. Test file: a 56 s English text-to-speech meeting (3 action items, a deadline change from 14 to 28 January, a decision, one private sentence) made with Windows Zira. No Vietnamese voice is installed on this PC, so Vietnamese is not tested. No provider or key was set (rule). Playwright was not used for pictures: it hit the 429 limiter, so those pictures were dropped.
+
+### What worked
+
+| Step | Result |
+| --- | --- |
+| Upload a wav on /notes/upload | Works. Title fills from the file name, progress, then the note opens. Reload keeps it. |
+| Wrong file type (.txt) | Plain message: "is not a recording. Choose audio or video, such as m4a, mp3, wav, mp4, mov or webm." Upload stays off. |
+| Empty file | Plain message "The file is empty" with Try again. |
+| Double click on Upload | One note only. |
+| Project choice | Hint changes: "Only you will see the note..." for no project, "Everyone who can open the project will see the note. Guests will not." for a project. |
+| 1024 and 390 | No sideways scroll, every control 44 px high, picture upload-390 and upload-1024. |
+| Keyboard | A "Skip to content" link exists (there are 2,071 tab stops before the form on this test data, so the link matters). |
+
+### Findings, ranked
+
+1. High. Without a speech model the app makes up a transcript and real-looking drafts. A real recording gives "Send the revised quote to the client", "Fix the login bug" with owners and due dates, none of which was said. One yellow line says "Sample transcript", but the 4 draft rows, the summary and the quote chips look real, and the audio file is the user's own. Fix: with no model, do not make drafts. Show "Not transcribed yet" with a button to set up a model, and keep the sample only behind a "Try with sample" choice. Picture: note-sample-transcript-1440.png.
+2. High. Nothing proposed from my recording. The deadline change (14 to 28 January), the decision and the private sentence were never found, because no real model ran. Fix needs a real speech model (see the Walbox proposals and the report). Not judged: quote with timestamp from a real transcript, whether a "private" sentence is kept out.
+3. High. The permission is chosen with one dropdown among about 600 projects and no search (picture upload-project-picker-1440.png). The only two outcomes are "private to you" or "everyone in the project, guests not". There is no "only people in this meeting", no "guests too", no per-note level.
+4. High. The note page shows no visibility label. After upload, the note says nothing about who can see it, and the project Notes list has no Visibility column (project-notes-list-1440.png). The tag a person chose cannot be checked after the upload. Fix: a chip "Private to you" or "Project, guests not" beside the date, and a column in the list.
+5. High. No way to delete a recording, change its visibility or move it. The note page has only the browser's audio menu (note-bottom-no-delete-1440.png). The command palette has no note action. "Delete audio after" on /settings/privacy is workspace wide. Two of my test notes stay: `5911977d-6960-4723-8f59-4cd90183ee90` (private) and `5e3e7b91-d52f-4730-96db-60dbda94d59b` (project PW sim Construction renovation, visible to that project). Owner: please remove them.
+6. Medium. The consent box "Everyone in this meeting agreed to be recorded" is required but the disabled Upload button gives no reason, and the box has no help text (when is it needed, what is stored). The same box shows for a 1:1 and a voice memo. Fix: show a one-line reason under the button, and show the box only when the note type is Meeting or 1:1.
+7. Medium. The page says "Local models, no data leaves this server" even with no model set. It is true only because nothing runs. When a cloud provider is chosen, the line must change per recording ("Sent to Gemini for transcription"). Today the Privacy table has one fixed text "No" in "Leaves this server" for the speech model row.
+8. Medium. Ask page on a project. "Who is fixing the login bug and what did the team say about the quote?", "login bug" and "kickoff" (an existing note title in that project) all answered "Nothing recorded matches". With no model, search finds nothing, even for words in existing notes. So citations (timestamp, source) and the leak test (private recording, asked from the project page) could not be tested. Not tested, not judged.
+9. Medium. Ask has no microphone or attach-audio control (the brief asked to try). "What search covers" is an empty heading with nothing under it (ask-no-match-1440.png), and the two buttons Tasks and Milestones have no explanation.
+10. Medium. The sample drafts disagree with their own quotes: the row "Book the meeting room" has a quote from Speaker 1 but owner Speaker 3, and "Update the privacy page" quotes Speaker 2 but is owned by Speaker 1. The due date for "before December 30" is Thu 30 Dec, already past on 31 Dec, with no warning.
+11. Low. The audio player shows 0:00 / 0:00 until Play (preload none) while the page says "00:52 long". Fix: show the known length.
+12. Low. After the empty-file error the page has two actions, Try again and a blue Upload and process, and moves the form 31 px down.
+13. Low. Settings, AI models: the Speech to text list is "None (sample text)", "Local or self-hosted address", OpenAI, Gemini, Groq. There is no language field (Vietnamese vs English), no "Test with a 10 s clip" button, no model size, no download. Picture: ai-models-providers-1440.png.
+14. Low. The Privacy table row "Unsent audio on a member's device ... Not on this server yet" is clear, but the row "Speech model" says "None set. Sample text stands in." without a link to AI models (only a radio further down).
+
+Counts (not the 93 rubric, a voice flow pass): worked 7, failed or gap 14, not tested 6 (real transcription, quote source and timestamp, Vietnamese voice, cancel in the middle of an upload because the 1.8 MB file finished before Cancel could be clicked, file over the limit because the page states no limit, answers that cite sources).
+
+Walbox rules used: 7 (nothing only on hover: ok), 8 (truth over decoration: broken by finding 1), 15 (empty states: broken for Ask), 24 (loading and failed look: upload ok), proposed 25 (limits shown before failing: the upload page states no size limit).
+
+## Neo Walbox voice audit (31 Dec)
+
+Build: Pi through the tunnel at http://localhost:5275, signed in as the owner test account. Read only: no data made, no setting changed, nothing deleted. The note `UX test 2026-12-31 voice-1` was only read. Pictures: `docs/build/shots-pi/2026-12-31-neo-voice-audit/` (`<page>-1440.png`, `-1024.png`, `-390.png`). **Tool:** every picture and every measurement came from Playwright (`e2e/playwright/zz-voice-audit.spec.js`, `zz-voice-audit2.spec.js`, boards by `zz-voice-boards.spec.js`), because Neo cannot save files. Neo opened the first page and one transcript click that timed out. The Pi load was 0.83 before the run. The rate limiter answered 429 five times on `/settings/privacy` (side calls: audit, notes, inbox, tasks/query), and the page still loaded. The full-page pictures show only the first screen, because the app scrolls inside `main`, so `note-scroll1/2`, `note-end` and `privacy-end` hold the lower parts.
+
+Not tested: the Vietnamese switch (the language lives in account settings, and I may not change settings), the Provider list on `/settings/ai` (not opened), 1024 for every page except the numbers (scroll and weights only, picture taken but not judged row by row), the Notes list at 390 (the Notes tab link was hidden at 390 and the run stopped), and a separate transcript page (the `Open transcript` control timed out in Neo, so I could not reach it). `/recordings` does not exist. "Proposal" in a rule column means a proposed rule, not a rule yet (Proposed 30 Dec items are written `P30-n`, 31 Dec 3ee03b0 items `P3-n`, 31 Dec voice items `PV-n`).
+
+Look and feel in one line per page: Upload is a plain form, Notion-like in calm but with no Linear-style preview or audience control. Note page is a good Linear-style list with quotes, but a side panel opens by default and hides the real list. Notes list is a clean table, Notion-like, but silent about audience. Ask is Linear-quiet, but its empty section looks broken. Privacy is a strong honest table, Notion-like, but its two titles and 20 px section titles do not match the rest. AI models is a small calm card page, Linear-like, but has no way to test a model.
+
+### Page 1. Upload a recording, `/notes/upload` and `/notes/upload?project=...`
+
+Pictures: `notes_upload-1440.png`, `notes_upload-390.png`, `notes_upload_project_01a27ded_333f_78c3_855d_30a406122983-1440.png`, `upload-project-menu-1440.png`. Board: `board-voice-upload-1440.png` (rendered by Playwright, no board jpg exists).
+
+| Rule | Result | Measured | Fix |
+| --- | --- | --- | --- |
+| C26 one title size, 56 px header | FAIL | h1 28 px 600 here, 20 px on Notes, Ask, Privacy, Settings. No header element at 1440 and 390 (header 56 px only at 1024 with project tabs) | Use the 20 px title in a 56 px header with the crumb `Notes / Upload a recording`, as the board does |
+| C27 type scale | PASS | 28, 14, 13 px only | none |
+| C28 radius and spacing | PASS | radius 6 and 3 px, gaps on the 4 px grid | none |
+| C82 weights | PASS | 400, 500, 600 only | none |
+| C83 no shadow at rest | PASS | no box-shadow | none |
+| C03 durations are tokens | PASS | 0.17 s only | none |
+| C37 touch 44 px at 390 | FAIL | selects and button 44 px, but the checkbox is 16 x 16 px | Make the whole label row 44 px tall |
+| C37 control height at 1440 | PASS | inputs, selects, button 32 px | none |
+| C32 names | PASS | 0 unnamed controls (hidden file input is 1 px) | none |
+| C29 no emoji, sentence case | PASS | 0 emoji, 0 title case buttons | none |
+| C30 contrast | PASS | only the disabled button is under 4.5 (2.83), and disabled is allowed | none |
+| C31 focus ring | Not tested | the ring shadow is cut off in my read (80 characters) | measure `:focus-visible` in a follow up |
+| C23 empty and one action | PASS | one drop area, one primary button | none |
+| C60 opens ready | Not tested | not typed into | none |
+| C02 loading | PASS | shell then form, no blank page | none |
+| P-V3 audience at the file choice | FAIL (proposal PV-3) | audience is a Project dropdown with a sentence under it. With `?project=` the project is pre-chosen, so the default is the wide audience, not "Only me" | Radio rows "Only me / This project's members / Whole workspace", default narrowest, as the board draws |
+| P-V5 consent says why | FAIL (proposal PV-5) | the checkbox "Everyone in this meeting agreed to be recorded" has no reason line and the disabled button gives no reason | One line why, and a reason under the disabled button |
+| P-V6 provider named where the file is chosen | FAIL (proposal PV-6) | static line "Local models, no data leaves this server"; no provider name, no language choice | Compute the line from the chosen provider |
+| P-V1 sample never drawn like real | N/A | no result on this page | none |
+| Board gap | FAIL | board has a crumb, language spoken, "Who can see this", Suggest a project, a progress panel with 5 states. Live has none of them | build the board |
+| C91 / C39 at 390 | PASS | no sideways scroll (390 / 390), bottom bar present | none |
+
+Counts: pass 12, fail 7, not tested 2, n/a 1.
+
+### Page 2. Note page, `/notes/5e3e7b91-...?project=...` (the earlier tester's note)
+
+Pictures: `notes_5e3e7b91_d52f_4730_96db_60dbda94d59b_project_01a27ded_-1440.png`, `-390.png`, `note-scroll1-1440.png`, `note-end-1440.png`, `note-end-390.png`. Board: `board-Note-default-1440.png`. This covers the transcript block, the proposals (draft tasks) and the audio player. There are no deadline-change proposals in this note, so that part is not tested.
+
+| Rule | Result | Measured | Fix |
+| --- | --- | --- | --- |
+| C26 title and 56 px header | PASS | h1 20 px 600, header 56 px at 1440 and 1024 (board draws 28 px: board and code differ, code value used) | none |
+| C61 heading ladder | PASS | title 20, section titles 16 px 600, rows 14 px | none |
+| C27 / C82 / C83 | PASS | sizes 11 to 20 only, weights 400/500/600, no shadow, 0.17 s | none |
+| C37 touch 44 px at 390 | PASS | all 15 controls 44 px | none |
+| C37 `Edit`, `Speaker n` links at 390 | Not tested | links are text and sit in 44 px rows | measure the link boxes |
+| C32 names | PASS | 0 unnamed controls | none |
+| C29 no emoji | PASS | 0 emoji | none |
+| C84 status is quiet | PASS | chip "Draft, waiting for names" has icon and word, no tint | none |
+| C63 one accent, no column of links | FAIL | 4 underlined blue `Speaker n` links in the Owner column plus `Open transcript` | Owner is plain text with a picker on click |
+| C46 one fact, one place | FAIL | each row shows the due date twice: "by Friday: Fri 1 Jan" under the title and "Fri 1 Jan" in the Due column | Keep the quote as proof and drop the second sentence |
+| C46 list against page | FAIL | the project Notes list says "No tasks" for this note, which has 4 drafts | Result column reads "4 drafts" |
+| P3-5 panel does not shrink the table below 700 px | FAIL (proposal) | speaker panel opens by default, table is 692 px wide (284 to 976) at 1440 | Open the panel on click only, or make it an overlay |
+| C86 side peek | PASS | panel 440 px, list stays visible, X has a name | none |
+| P-V1 sample never drawn like real | FAIL (proposal PV-1) | one banner "Sample transcript..." but the draft rows, quotes and summary carry no "Sample" chip | Add a "Sample" chip on each row |
+| P-V2 audience chip | FAIL (proposal PV-2) | no "Private to you / Project" chip beside the date | Add the chip |
+| P-V4 delete, private or move from the page | FAIL (proposal PV-4) | no "..." menu in the header (board draws `Change names` and `...`) | Add the menu with Undo |
+| P-V6 provider on the page | FAIL (proposal PV-6) | static "Local models, no data leaves this server"; board adds the 30 day audio delete line | Computed line plus audio retention |
+| C91 table at 390 | FAIL | header "Task or change / Owner / Due" stacks over nothing, and the cells have no labels | Stacked card with `Owner:` and `Due:` labels |
+| Audio player (native `<audio controls>`) | FAIL (low) | grey system bar with a system menu, not the Walbox control look; no 10 s proof clip play beside the quote on the main list | Use the same 32 px `Play 10 s` button |
+| C55 / P2 keys shown | PASS | "J K to move, Enter to play" shown | none |
+| C30 contrast | PASS | only the disabled `Confirm names` is under 4.5 (2.83) | none |
+| C31 focus ring | Not tested | ring shadow cut off in my read | follow up |
+| C25 error states | Not tested | no failed note reached | none |
+| C34 Vietnamese | Not tested | needs a setting change | none |
+| Board gap | FAIL | board shows "Waits for a decision" with `Proposed` chips and the quote proof, then Decisions. Live shows only "Draft, waiting for names" until names are confirmed | show proposals before names are fixed, with the quote |
+
+Counts: pass 11, fail 12, not tested 4, n/a 0 (the two Not tested rows for focus and the 390 links are counted).
+
+### Page 3. Project Notes list, `/projects/01a27ded-.../` then the Notes tab
+
+Pictures: `projnotes-1440.png`. 390 not tested (the Notes tab link was hidden at 390).
+
+| Rule | Result | Measured | Fix |
+| --- | --- | --- | --- |
+| C26 title and header | PASS | h1 "Notes" 20 px, tab bar 56 px | none |
+| C27 / C82 / C83 | PASS | sizes 12 to 20 px, weights 400/500/600, no shadow | none |
+| C37 control height 1440 | PASS | buttons 40 px, chips 32 px | none |
+| C70 chips and boxes | FAIL (low) | three bordered filter chips with counts ("All 2 / Meetings 2 / Docs 0") look like buttons | Quiet text tabs with counts |
+| C46 one fact | FAIL | Result says "No tasks" while the note has 4 drafts | Show "4 drafts" |
+| C49 no empty column | FAIL | Result column is "No tasks" in both rows | Hide until a note has results |
+| P-V2 audience column | FAIL (proposal PV-2) | no audience chip or column | Add "Private to you / Project, guests not" |
+| P-V4 row menu | FAIL (proposal PV-4) | no "..." menu on the rows | Add the menu with Delete audio, Make private, Move |
+| C23 empty state | Not tested | list has 2 rows | none |
+| C29 no emoji, sentence case | PASS | 0 emoji | none |
+| C33 state has icon and word | PASS | Type column has icon and word | none |
+| C39 phone 390 | Not tested | see above | none |
+
+Counts: pass 6, fail 5, not tested 2, n/a 0 (one Not tested row for the empty state is counted in 2).
+
+### Page 4. Ask, `/projects/01a27ded-.../ask`
+
+Pictures: `projects_01a27ded_333f_78c3_855d_30a406122983_ask-1440.png`, `-390.png`.
+
+| Rule | Result | Measured | Fix |
+| --- | --- | --- | --- |
+| C26 title and header | PASS | h1 20 px, header 56 px | none |
+| C27 / C82 / C83 / C03 | PASS | sizes 13 to 20 px, weights 400/500/600, no shadow, 0.17 s | none |
+| C32 names | FAIL (low) | the question box has a placeholder and no `aria-label` (1 unnamed control) | Add `aria-label="Ask a question"` |
+| C29 colour is not the meaning | FAIL | the setup notice "No AI model set up" starts with a red dot, the danger colour, for a hint, not an error | Neutral icon, `Open AI models` as a link |
+| C24 every area has content | FAIL | heading "What search covers" has nothing under it (empty section) | Show the list or hide the heading |
+| C37 touch 44 px at 390 | PASS | Ask button 44 px, chips 44 px | none |
+| C39 phone 390 | PASS | scroll 390 / 390, composer sits above the bottom bar | none |
+| C58 suggestion chips lead somewhere | Not tested | not clicked | none |
+| P-V4 voice audio deleted once it is text | FAIL (gap) | no microphone or voice control on this page at all (board `voice-ask-1440` has one) | Build the control, then check the audio rule |
+| P25 limits shown | FAIL (proposal P30-25) | no limit shown near the question box | Show the length limit |
+| C30 contrast | PASS | no text under 4.5 | none |
+| C31 focus ring | Not tested | ring cut off in my read | follow up |
+
+Counts: pass 6, fail 5, not tested 2 (focus ring and chips), n/a 0.
+
+### Page 5. Privacy and data, `/settings/privacy`
+
+Pictures: `settings_privacy-1440.png`, `settings_privacy-390.png`, `privacy-end-1440.png`, `privacy-end-390.png`.
+
+| Rule | Result | Measured | Fix |
+| --- | --- | --- | --- |
+| C26 title once | FAIL | the title "Privacy and data" shows in the header and again as a 20 px h1 under it | One title |
+| C61 section titles match other pages | FAIL | section titles are 20 px 600 here, 16 px 600 on the note page and 14 px on AI models | Use one section size (16 px) |
+| C27 / C82 / C83 | PASS | sizes in the scale, weights 400/500/600, no shadow | none |
+| C33 state has icon and word | PASS | table "Leaves this server" uses check, circle and triangle with words | none |
+| C37 touch 44 px at 390 | FAIL | 8 controls under 44 px: radio 16 px, checkbox 16 px | 44 px label rows |
+| C32 names | PASS | 0 unnamed | none |
+| C39 phone 390 | PASS | scroll 390 / 390 | none |
+| P-V6 computed truth | Not tested | the line follows "None set", which is true today, but I did not set a provider | test with a provider set |
+| P-V4 audio deletion | PASS | "Delete audio after" with "Delete clips too" exists | none |
+| Default of audio deletion | FAIL (low) | "Delete audio after: Never" is the default, the board suggests 30 days | Default 30 days |
+| C25 errors and rate limit | FAIL | five side requests returned 429 on load, the page held but the banner was not shown; no wait time text | Say "Busy, retrying in 60 s" (P3-3) |
+| C85 settings save | PASS | one explicit blue `Save` for a group of settings | none |
+| C13 one control for one setting (PV-13) | FAIL (proposal P30-13) | "AI models" uses radio rows here, a select on `/settings/ai` for the same choice | One control |
+
+Counts: pass 7, fail 6, not tested 1, n/a 0.
+
+### Page 6. AI models, `/settings/ai` (Speech to text)
+
+Pictures: `settings_ai-1440.png`, `settings_ai-390.png`.
+
+| Rule | Result | Measured | Fix |
+| --- | --- | --- | --- |
+| C15 / C26 header 56 px | FAIL | header measured 48 px at 1440, 1024 and 390 | 56 px |
+| C27 / C82 | PASS | sizes 12 to 20 px, weights in range, card titles 14 px 600 | none |
+| C83 no shadow | PASS | only transparent shadows | none |
+| C37 control heights | PASS | selects 32 px at 1440, 44 px at 390 | none |
+| C28 radius | PASS | cards 10 px, controls 6 px | none |
+| C29 / C32 | PASS | 0 emoji, 0 unnamed | none |
+| P-V1 sample is labelled | PASS (proposal PV-1) | text says "Meetings get a fixed sample transcript so you can try the app without a model" | none |
+| P-V7 Test button | FAIL (proposal PV-7) | no `Test` action, no time and no place shown | Add a Test button |
+| Provider list shows local and cloud with the audience effect | Not tested | the list was not opened | open and read it |
+| C85 Save disabled shows reason | FAIL (low) | grey disabled `Save`, no reason | Reason under it, or hide it until a change |
+| C39 phone 390 | PASS | scroll 390 / 390 | none |
+| C31 focus | Not tested | ring cut off in my read | follow up |
+
+Counts: pass 8, fail 3, not tested 2, n/a 0.
+
+### Page 7. Recordings list, `/recordings`
+
+Pictures: `recordings-1440.png`. The sidebar has no Recordings entry either.
+
+| Rule | Result | Measured | Fix |
+| --- | --- | --- | --- |
+| P-V2 / P-V4 list of recordings with audience | FAIL (proposal) | the address returns the 404 page, "There is no page at /recordings" | Decide: build a recordings list, or say in the Notes list where audio is kept |
+| C25 error page | PASS | 404 has an icon, one sentence and one button `Go to home` | none |
+| C26 title size | FAIL (low) | 404 title is 13 px 500, not the 20 px page title | Use the page title size |
+
+Counts: pass 1, fail 2, not tested 0, n/a 0.
+
+### Totals
+
+| Page | Pass | Fail | Not tested | N/A |
+| --- | --- | --- | --- | --- |
+| Upload | 12 | 7 | 2 | 1 |
+| Note page, transcript, proposals, player | 11 | 12 | 4 | 0 |
+| Project Notes list | 6 | 5 | 2 | 0 |
+| Ask | 6 | 5 | 2 | 0 |
+| Privacy | 7 | 6 | 1 | 0 |
+| AI models | 8 | 3 | 2 | 0 |
+| Recordings | 1 | 2 | 0 | 0 |
+
+### Ten most important failures
+
+1. Note page: the speaker panel opens by default, so the table is 692 px wide and the real task list sits under a panel (P3-5, C86).
+2. Note page: before names are confirmed, the page shows only "Draft, waiting for names" and never the quote proposals the board shows first.
+3. No page shows who can see a note or recording (PV-2), and there is no recordings list at all (`/recordings` is 404).
+4. Upload: the audience is a Project dropdown with a sentence under it, not the narrowest-first radio rows, and the project default widens the audience (PV-3).
+5. Notes list says "No tasks" for a note with 4 drafts (C46, C49).
+6. Sample text is marked only by one banner, not on each row (PV-1).
+7. No delete, make private or move control on the note page or the list row (PV-4).
+8. Upload page title is 28 px with no 56 px header, other pages use 20 px (C26); AI models header is 48 px (C15).
+9. At 390 the proposals table stacks without labels and header cells float over nothing (C91), and radios and checkboxes are 16 px (C37).
+10. No model Test button on AI models (PV-7), and no voice control on the Ask page (board gap).
+
+Cleanup: nothing to delete, no data was made. The three spec files stay in `e2e/playwright/`. Not committed.

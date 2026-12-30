@@ -14,6 +14,7 @@ from .work import audit
 
 CHUNK = 1024 * 1024
 MAX_CHUNK = 8 * CHUNK
+NO_SPEECH = "No speech model is set up"
 MAX_SIZE = 1024 * CHUNK  # 1 GB, so one upload cannot fill the disk
 VIDEO = (".mp4", ".mov", ".webm", ".mkv")
 
@@ -167,6 +168,30 @@ def notices(db, reader):
                 reader.workspace_id, reader.user_id, reader.user_id)
 
 
+def delete(db, files, reader, note):
+    """The recorder or an admin removes a note, its audio and its words. A task it made stays."""
+    if not may_name(reader, note):
+        raise Refused(403, "Only the recorder or an admin deletes a note")
+    note_id = note["id"]
+    recordings = [row[0] for row in db.execute("SELECT id FROM recordings WHERE note_id = ?", (note_id,))]
+    for recording_id in recordings:
+        shutil.rmtree(Path(files) / recording_id, ignore_errors=True)
+    gone = "SELECT id FROM proposals WHERE note_id = ? AND state NOT IN ('applied', 'accepted')"
+    db.execute("BEGIN")
+    for table, key in (("proofs", "proposal_id"), ("changes", "proposal_id")):
+        db.execute(f"DELETE FROM {table} WHERE {key} IN ({gone})", (note_id,))
+    for sql in ("DELETE FROM proposals WHERE note_id = ? AND state NOT IN ('applied', 'accepted')",
+                "DELETE FROM transcript_lines WHERE note_id = ?", "DELETE FROM voices WHERE note_id = ?",
+                "DELETE FROM proposal_notices WHERE note_id = ?", "DELETE FROM jobs WHERE note_id = ?",
+                "DELETE FROM memory_passages WHERE source_id = ?",
+                "DELETE FROM recording_people WHERE recording_id IN (SELECT id FROM recordings WHERE note_id = ?)",
+                "DELETE FROM recording_chunks WHERE recording_id IN (SELECT id FROM recordings WHERE note_id = ?)",
+                "DELETE FROM recordings WHERE note_id = ?", "DELETE FROM notes WHERE id = ?"):
+        db.execute(sql, (note_id,))
+    db.execute("COMMIT")
+    audit(db, reader.workspace_id, reader.user_id, "note.delete", note_id)
+
+
 def retry(db, note_id):
     if db.execute("UPDATE jobs SET state = 'queued', error = NULL WHERE note_id = ? AND state = 'failed'", (note_id,)).rowcount != 1:
         raise Refused(409, "Only a failed job can run again")
@@ -223,7 +248,7 @@ def view(db, reader, note):
                                               (note["workspace_id"], note["project_id"] or "", note["title"].casefold()))]
     gone = db.execute("SELECT audio_deleted_at FROM recordings WHERE note_id = ?", (note["id"],)).fetchone()
     return {**note, "audio_deleted": bool(gone and gone[0]), "names_confirmed": bool(note["names_confirmed"]), "held": bool(note["held"]),
-            "state": job[0] if job else "uploading", "error": job[1] if job else None,
+            "state": "not_transcribed" if job and job[1] == NO_SPEECH else job[0] if job else "uploading", "error": job[1] if job else None,
             "lines": [{"seq": r["seq"], "speaker": r["speaker"], "start": r["start_s"], "end": r["end_s"], "text": r["text"]}
                       for r in rows(db, "SELECT * FROM transcript_lines WHERE note_id = ? ORDER BY seq", note["id"])
                       if reader.role != "guest"],  # D149: guests read no transcript lines
@@ -243,7 +268,8 @@ def minutes_left(db, note_id):
 
 
 def listing(db, reader, project_id, project_open):
-    found = rows(db, "SELECT n.*, COALESCE(j.state, 'uploading') AS state, (SELECT COUNT(DISTINCT speaker) FROM transcript_lines t WHERE t.note_id = n.id) AS people, "
+    found = rows(db, "SELECT n.*, CASE WHEN j.error = '" + NO_SPEECH + "' THEN 'not_transcribed' "
+                "ELSE COALESCE(j.state, 'uploading') END AS state, (SELECT COUNT(DISTINCT speaker) FROM transcript_lines t WHERE t.note_id = n.id) AS people, "
                      "(SELECT COUNT(*) FROM proposals p WHERE p.note_id = n.id AND p.state IN ('applied', 'accepted')) AS tasks, "
                      "(SELECT COUNT(*) FROM proposals p WHERE p.note_id = n.id AND p.state = 'proposed') AS to_decide, "
                      "(SELECT MAX(end_s) FROM transcript_lines t WHERE t.note_id = n.id) AS seconds "

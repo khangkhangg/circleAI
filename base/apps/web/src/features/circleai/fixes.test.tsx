@@ -485,9 +485,9 @@ test('an empty feature says how to add a task and an empty project shows a pictu
   expect(container.querySelector('svg[aria-hidden]')).toBeTruthy()
 })
 
-test('on touch the Mine switch and the rank box reach 44 px', async () => {
+test('on touch the Filters button and the rank box reach 44 px', async () => {
   const dir = new URL('./', import.meta.url)
-  expect(await Bun.file(new URL('planning/ObjectivesPage.tsx', dir)).text()).toContain('text-sm touch:min-h-11')
+  expect(await Bun.file(new URL('planning/ObjectivesPage.tsx', dir)).text()).toContain('touch:min-h-11')
   expect(await Bun.file(new URL('components/okr.tsx', dir)).text()).toContain('touch:min-h-control touch:min-w-control')
 })
 

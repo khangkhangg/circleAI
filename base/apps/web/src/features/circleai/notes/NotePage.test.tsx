@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from 'bun:test'
-import { cleanup, screen } from '@testing-library/react'
+import { cleanup, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { SECTION_TITLE } from '../components/SectionTitle'
@@ -27,4 +28,54 @@ test('section titles use the 16 px section style and the due cell keeps Edit in 
   renderWithWorkspace(<Routes><Route path="/notes/:noteId" element={<NotePage />} /></Routes>, { path: '/notes/n1' })
   expect((await screen.findByRole('heading', { name: 'Summary' })).className).toBe(SECTION_TITLE)
   expect(screen.getByRole('heading', { name: /Transcript/ }).className).toBe(SECTION_TITLE)
+})
+
+function open(extra: object, calls: string[] = []) {
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(input, init)
+    const path = new URL(request.url).pathname
+    if (request.method !== 'GET') calls.push(`${request.method} ${path}`)
+    if (path.endsWith('/notes/n1')) return Response.json({ ...note, ...extra })
+    return Response.json({ items: [], next_cursor: null })
+  }) as unknown as typeof fetch
+  renderWithWorkspace(<Routes><Route path="/notes/:noteId" element={<NotePage />} /></Routes>, { path: '/notes/n1' })
+}
+
+test('a recording with no speech model says it is not transcribed and links to the model settings', async () => {
+  open({ state: 'not_transcribed', lines: [], summary: null, items: [], error: 'No speech model is set up' })
+  expect(await screen.findByText(/Not transcribed. No speech model is set up/)).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Set up a model' }).getAttribute('href')).toBe('/settings/ai')
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+})
+
+test('the header says who can see the note, from its project', async () => {
+  open({ project_id: 'p1' })
+  expect(await screen.findByText('Project members')).toBeTruthy()
+  cleanup()
+  open({ project_id: null })
+  expect(await screen.findByText('Only you')).toBeTruthy()
+})
+
+test('the recording player reads its length before Play', async () => {
+  open({})
+  await screen.findByText('Weekly sync')
+  expect(document.querySelector('audio')?.getAttribute('preload')).toBe('metadata')
+})
+
+test('deleting asks first, in plain words, then removes the note', async () => {
+  const calls: string[] = []
+  open({}, calls)
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'Delete note' }))
+  expect(await screen.findByText('This deletes the audio and transcript. It cannot be undone.')).toBeTruthy()
+  expect(calls).toEqual([])
+  const buttons = screen.getAllByRole('button', { name: 'Delete note' })
+  await user.click(buttons[buttons.length - 1])
+  await waitFor(() => expect(calls).toEqual(['DELETE /ai/workspaces/workspace-1/notes/n1']))
+})
+
+test('a person who cannot name voices is not offered Delete', async () => {
+  open({ can_name: false })
+  await screen.findByText('Weekly sync')
+  expect(screen.queryByRole('button', { name: 'Delete note' })).toBeNull()
 })

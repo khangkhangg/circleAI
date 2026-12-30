@@ -2,7 +2,7 @@
 const path = require('path'), fs = require('fs');
 const { test, signInAs } = require('./helpers');
 const BASE = process.env.PW_BASE || 'http://localhost:5275';
-const OUT = path.resolve(__dirname, '../../docs/build/shots-pi/2026-12-31-pw-b70046c');
+const OUT = path.resolve(__dirname, '../../docs/build/shots-pi/2026-12-31-pw-29532dc');
 fs.mkdirSync(OUT, { recursive: true });
 const P = 'PW test 2026-12-31 ';
 const rec = (id, r, note) => console.log('EA', id, r, typeof note === 'string' ? note : JSON.stringify(note).slice(0, 900));
@@ -320,4 +320,33 @@ run('insights-load', async (c) => {
   const more = await c.page.getByRole('button', { name: /Show more/ }).count();
   const txt = await c.page.evaluate(() => (document.body.innerText.match(/\d+ of \d+ projects serve an objective/i) || [])[0]);
   c.rec(c.T(!!txt && secs <= 25 && rows <= 50), { seconds: secs, summary: txt, rows, showMore: more });
+});
+
+// 15 Board add form lines up with the cards (creates nothing, closes with Esc)
+run('work-board-add-form', async (c) => {
+  const res = [];
+  for (const w of [1440, 390]) {
+    await c.W(w, 900);
+    await c.go('/projects/01a2701f-b15d-7290-bedb-e53ebc9fc08b/work?view=board', 3500);
+    await c.page.locator('[data-board-column]').first().waitFor({ timeout: 30000 }).catch(() => {});
+    await c.page.locator('[data-board-column]').first().getByRole('button', { name: /^New task in/ }).click().catch(() => {});
+    await c.page.waitForTimeout(800);
+    const r = await c.page.evaluate(() => {
+      const col = document.querySelector('[data-board-column]');
+      const form = col && col.querySelector('form');
+      if (!form) return null;
+      const L = (e) => e && Math.round(e.getBoundingClientRect().left);
+      const Wd = (e) => e && Math.round(e.getBoundingClientRect().width);
+      const input = form.querySelector('input[name=title]');
+      const tpl = [...form.querySelectorAll('button')].find((b) => /Template/.test(b.getAttribute('aria-label') || b.textContent));
+      const add = [...form.querySelectorAll('button')].find((b) => /^Add$/.test(b.textContent.trim()));
+      const card = col.querySelector('[data-board-card]') || form;
+      return { cardLeft: L(card), cardW: Wd(card), colW: Wd(col.querySelector('[data-board-list]')), formLeft: L(form), inputLeft: L(input), inputW: Wd(input), tplLeft: L(tpl), addLeft: L(add), hasCard: !!col.querySelector('[data-board-card]') };
+    });
+    await c.shot('w' + w);
+    await c.page.keyboard.press('Escape');
+    await c.page.waitForTimeout(400);
+    res.push({ w, r });
+  }
+  c.rec(c.T(res.every((x) => x.r && [x.r.inputLeft, x.r.tplLeft, x.r.addLeft].every((l) => Math.abs(l - x.r.cardLeft) <= 2) && Math.abs(x.r.inputW - x.r.cardW) <= 2)), res);
 });

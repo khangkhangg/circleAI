@@ -6,7 +6,7 @@ import { t, lazy } from '@/features/circleai/i18n'
 
 export type NoteType = 'meeting' | 'one_to_one' | 'voice_memo'
 export const TYPE_LABEL: Record<NoteType, string> = lazy(() => ({ meeting: t('Meeting'), one_to_one: '1:1', voice_memo: 'Voice memo' }))
-export type NoteState = 'uploading' | 'queued' | 'running' | 'done' | 'failed'
+export type NoteState = 'uploading' | 'queued' | 'running' | 'done' | 'failed' | 'not_transcribed'
 
 export interface NoteSummary { id: string; title: string; type: NoteType; project_id: string | null; created_at: string; state: NoteState; created_by: string; people: number; tasks?: number; to_decide?: number; seconds?: number | null; names?: string[]; minutes_left?: number }
 export interface Line { seq: number; speaker: string; start: number; end: number; text: string }

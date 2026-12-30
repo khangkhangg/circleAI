@@ -278,7 +278,7 @@ function Entry({ entry, unit, who, change, fresh }: { entry: CheckIn; unit: stri
           <CheckIcon className="size-3.5" />
         </span>
         <p className="shrink-0 whitespace-nowrap">
-          {who}: {amount(entry.value, unit)}
+          {who}: {entry.text ?? amount(entry.value, unit)}
         </p>
         {change === null ? null : <span className={CHIP}>{sign(change)}</span>}
         {entry.confidence ? (
@@ -636,7 +636,24 @@ export function ResultPanel({
               <ChoiceRow label={t('Milestone')} value={draft.milestone_id} onChange={(milestone_id) => apply({ milestone_id })} readOnly={!canEdit} options={[['', t('Pick the milestone')], ...milestones.map((milestone): [string, string] => [milestone.id, milestone.name])]} />
             ) : null}
           </div>
-          {result.how === 'typed' || !result.source ? null : <p className="text-sm text-muted-foreground">{t('{source}. This number is counted. Open the project to change it.', { source: result.source })}</p>}
+          {result.text ? (
+                <p className="pl-28 text-xs text-muted-foreground">{t('Expected by today {n1}. Pace today {n2}%.', { n1: result.text.expected, n2: Math.round(result.pace ?? 0) })}</p>
+              ) : null}
+              {result.parts?.length ? (
+                <div className="flex flex-col gap-1 pl-28 text-sm">
+                  <b className="font-medium">{t('Sum of quarters')}</b>
+                  <ul>
+                    {result.parts.map((part) => (
+                      <li key={part.id} className="flex justify-between gap-3 text-muted-foreground">
+                        <span>{periodName(part.period)}</span>
+                        <span className="tabular-nums">{part.target_text}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              {result.admins_only ? <p className="pl-28 text-sm text-muted-foreground">{t('Only owners and admins can see this key result.')}</p> : null}
+              {result.how === 'typed' || !result.source ? null : <p className="text-sm text-muted-foreground">{t('{source}. This number is counted. Open the project to change it.', { source: result.source })}</p>}
         </Section>
 
         <WorkList result={result} canEdit={canEdit} />

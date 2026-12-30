@@ -62,9 +62,9 @@ class Orbit:
         return next(page for page in self.pages if path.endswith(page["id"]))
 
 
-def note(db, note_id, lines, kind="meeting", project="p1", second=None, named=1):
+def note(db, note_id, lines, kind="meeting", project="p1", second=None, named=1, title=None):
     db.execute("INSERT INTO notes (id, workspace_id, project_id, title, type, created_by, second_person, names_confirmed) "
-               "VALUES (?, 'w1', ?, ?, ?, 'maya', ?, ?)", (note_id, project, f"Note {note_id}", kind, second, named))
+               "VALUES (?, 'w1', ?, ?, ?, 'maya', ?, ?)", (note_id, project, title or f"Note {note_id}", kind, second, named))
     db.execute("INSERT INTO jobs (note_id, state) VALUES (?, 'done')", (note_id,))
     db.executemany("INSERT INTO transcript_lines VALUES (?, ?, 'Speaker 1', ?, ?, ?)",
                    [(note_id, seq, seq * 10, seq * 10 + 5, text) for seq, text in enumerate(lines)])
@@ -132,7 +132,7 @@ class Search(Case):
         self.assertEqual(len(self.find("reminder")), 2)
         seen = memory.view(self.db, MAYA, "p1", self.orbit, "/base", OPEN)
         counts = {row["kind"]: row["count"] for row in seen["rows"]}
-        self.assertEqual((counts["Tasks"], counts["Docs"], counts["Meeting notes"], seen["waiting"]), (1, 1, 0, ["n1"]))
+        self.assertEqual((counts["Tasks"], counts["Docs"], counts["Meeting notes"], seen["waiting"]), (1, 1, 1, ["n1"]))
 
     def test_the_panel_lists_every_source_and_a_recording_shows_when_it_was_read(self):
         note(self.db, "n1", ["Reminders wait"])
@@ -156,7 +156,7 @@ class Search(Case):
         note(self.db, "n1", ["Budget line"])
         self.find("budget")
         kept = lambda: self.db.execute("SELECT COUNT(*) FROM memory_passages").fetchone()[0]
-        self.assertEqual(kept(), 1)
+        self.assertEqual(kept(), 2)  # the line and the title
         self.db.execute("DELETE FROM transcript_lines WHERE note_id = 'n1'")
         self.assertEqual(kept(), 0)
 
@@ -241,6 +241,7 @@ class Ask(Case):
         Model.reply = {"sentences": [{"text": "Staff test late.", "sources": [1]}]}
         made = self.ask("Can staff test?")
         self.db.execute("DELETE FROM transcript_lines")
+        self.db.execute("DELETE FROM notes")
         seen = self.answer(made["id"])
         self.assertEqual((seen["sentences"], seen["deleted"]), ([], 1))
 

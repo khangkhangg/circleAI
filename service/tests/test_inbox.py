@@ -1,4 +1,5 @@
 import json
+import os
 import shutil
 import tempfile
 import time
@@ -96,6 +97,9 @@ class Inbox(unittest.TestCase):
     """The sample transcript: Linh and Marco have their own item, and 2 items land on someone else."""
 
     def setUp(self):
+        demo = mock.patch.dict(os.environ, {"CIRCLEAI_DEMO_SPEECH": "1"})
+        demo.start()
+        self.addCleanup(demo.stop)
         orbit = ThreadingHTTPServer(("127.0.0.1", 0), FakeOrbit)
         orbit.store = self.orbit = {"tasks": {}, "milestones": {}}
         files = tempfile.mkdtemp()

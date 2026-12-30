@@ -91,6 +91,9 @@ def run(test, httpd):
 
 class Settings(unittest.TestCase):
     def setUp(self):
+        demo = mock.patch.dict(os.environ, {"CIRCLEAI_DEMO_SPEECH": "1"})
+        demo.start()
+        self.addCleanup(demo.stop)
         self.orbit = ThreadingHTTPServer(("127.0.0.1", 0), FakeOrbit)
         self.cloud = ThreadingHTTPServer(("127.0.0.1", 0), FakeCloud)
         self.orbit.smtp, self.cloud.seen = [], []
@@ -181,10 +184,49 @@ class Settings(unittest.TestCase):
         self.assertIn("AI is off", note["error"])
 
     def test_the_privacy_line_names_the_cloud_provider(self):
-        self.assertIn("no data leaves", self.call("GET", "/privacy")[1]["line"])
+        self.assertIn("stays on this server", self.call("GET", "/privacy")[1]["line"])
         self.use("language", provider="deepseek", model="")
         summary = self.call("GET", "/privacy", who="priya")[1]
         self.assertEqual((summary["remote"], "DeepSeek" in summary["line"]), (True, True))
+
+    def test_the_privacy_line_follows_the_speech_provider(self):
+        line = lambda: self.call("GET", "/privacy")[1]["line"]
+        self.assertEqual(line(), "No speech model is set. Audio stays on this server")
+        self.use("speech")
+        self.assertIn("Audio goes to your own model at 127.0.0.1", line())
+        self.use("speech", provider="openai", model="")
+        self.assertEqual(line(), "Audio is sent to OpenAI")
+
+    def test_with_no_speech_model_nothing_is_invented(self):
+        with mock.patch.dict(os.environ):
+            os.environ.pop("CIRCLEAI_DEMO_SPEECH")
+            httpd = server(run(self, self.orbit), 0, files=self.files, inline=True)
+        self.url = run(self, httpd)
+        self.db = connect(httpd.db_path)
+        self.addCleanup(self.db.close)
+        note_id = self.meeting()
+        note = self.call("GET", f"/notes/{note_id}")[1]
+        self.assertEqual((note["state"], note["lines"], note["items"]), ("not_transcribed", [], []))
+        self.assertEqual(self.call("GET", "/notes")[1]["notes"][0]["state"], "not_transcribed")
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM proposals").fetchone()[0], 0)
+        self.use("speech")  # once a model is set the same audio can be read
+        self.assertEqual(self.call("POST", f"/notes/{note_id}/retry", {})[0], 200)
+        self.assertEqual(self.call("GET", f"/notes/{note_id}")[1]["state"], "done")
+
+    def test_the_recorder_or_an_admin_deletes_a_note_and_its_audio(self):
+        note_id = self.meeting()
+        self.assertTrue(list(Path(self.files).rglob("0")))
+        self.db.execute("UPDATE proposals SET state = 'applied' WHERE rowid = (SELECT MIN(rowid) FROM proposals)")
+        self.db.commit()
+        self.assertIn(self.call("DELETE", f"/notes/{note_id}", who="priya")[0], (403, 404))
+        self.assertEqual(self.call("DELETE", f"/notes/{note_id}", who="daniel")[0], 200)
+        self.assertEqual(self.call("GET", f"/notes/{note_id}")[0], 404)
+        self.assertEqual(list(Path(self.files).rglob("0")), [])
+        counts = [self.db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+                  for table in ("transcript_lines", "jobs", "recordings")]
+        self.assertEqual(counts, [0, 0, 0])
+        self.assertEqual([row[0] for row in self.db.execute("SELECT state FROM proposals")], ["applied"])  # its task stays
+        self.assertEqual(self.call("DELETE", f"/notes/{note_id}")[0], 404)
 
     def test_the_email_key_also_sets_the_base_apps_mail_server(self):
         body = {"key": "re_secret", "from": "CircleAI <a@x.example>"}

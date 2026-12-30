@@ -49,3 +49,17 @@ test('the sticky block stays on screen while rows scroll', () => {
   renderWithWorkspace(<StickyBlock>Showing 3 of 12</StickyBlock>)
   expect(screen.getByText('Showing 3 of 12').className).toContain('sticky top-0')
 })
+
+test('the old tabs row is gone and the other planning pages stay one link away', () => {
+  renderWithWorkspace(<PlanningHeader page="objectives" title="12 objectives" insights={3} />)
+  expect(screen.queryByRole('navigation', { name: 'Workspace pages' })).toBeNull()
+  expect(screen.getAllByRole('link', { name: 'Objectives' })).toHaveLength(1)
+  const related = within(screen.getByRole('navigation', { name: 'Related pages' }))
+  expect(related.getByRole('link', { name: 'Projects' }).getAttribute('href')).toBe('/projects')
+  expect(related.getByRole('link', { name: 'Insights 3' }).getAttribute('href')).toBe('/insights')
+})
+
+test('Alignment and My OKRs get New objective unless the page brings its own button', () => {
+  renderWithWorkspace(<PlanningHeader page="my-okrs" title="Mine" />)
+  expect(screen.getByRole('button', { name: 'New objective' }).getAttribute('href')).toBe('/objectives?new=1')
+})

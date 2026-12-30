@@ -25,9 +25,11 @@ const counts = (lead: Lead) => t('{p} projects, {o} objectives', { p: lead.proje
 const person = (lead: Lead) => ({ name: lead.name, color: tileColor(lead.id), avatarUrl: lead.avatar_url ?? null })
 
 /** The leads filter: overlapping avatars that toggle, a +N list for the rest, and one button with a sheet on a phone. */
-export function LeadStack({ leads, selected, viewerId, onToggle, onClear, max }: {
+export function LeadStack({ leads, selected, viewerId, onToggle, onClear, max, hint }: {
   leads: Lead[]; selected: string[]; viewerId: string; onToggle(id: string): void; onClear(): void; max?: number
+  hint?: (lead: Lead) => string
 }) {
+  const text = hint ?? counts
   const phone = useSyncExternalStore(subscribe, isPhone, () => false)
   const root = useRef<HTMLDivElement>(null)
   const [wide, setWide] = useState(false)
@@ -46,7 +48,7 @@ export function LeadStack({ leads, selected, viewerId, onToggle, onClear, max }:
   const shown = ordered.slice(0, limit)
   const rest = ordered.length - shown.length
   const any = selected.length > 0
-  const options: SearchPickerOption[] = ordered.map((lead) => ({ value: lead.id, label: lead.name, icon: <UserAvatar user={person(lead)} size={24} />, hint: counts(lead) }))
+  const options: SearchPickerOption[] = ordered.map((lead) => ({ value: lead.id, label: lead.name, icon: <UserAvatar user={person(lead)} size={24} />, hint: text(lead) }))
   const picker = (trigger: React.ReactElement, footer?: React.ComponentProps<typeof SearchPicker>['footer']) => (
     <SearchPicker multiple label={t('Leads')} placeholder={t('Search leads')} emptyText={t('No leads match.')} options={options} selected={selected} onSelect={onToggle} trigger={trigger} footer={footer} />
   )
@@ -79,8 +81,8 @@ export function LeadStack({ leads, selected, viewerId, onToggle, onClear, max }:
         {shown.map((lead, index) => {
           const on = selected.includes(lead.id)
           return (
-            <Tip key={lead.id} label={<span className="grid"><span className="font-medium">{lead.name}</span><span>{counts(lead)}</span></span>}>
-              <button type="button" aria-pressed={on} aria-label={`${lead.name}: ${count(lead.projects, 'project')}, ${count(lead.objectives, 'objective')}`} onClick={() => onToggle(lead.id)}
+            <Tip key={lead.id} label={<span className="grid"><span className="font-medium">{lead.name}</span><span>{text(lead)}</span></span>}>
+              <button type="button" aria-pressed={on} aria-label={hint ? `${lead.name}: ${hint(lead)}` : `${lead.name}: ${count(lead.projects, 'project')}, ${count(lead.objectives, 'objective')}`} onClick={() => onToggle(lead.id)}
                 className={cn('relative rounded-full ring-2 ring-background transition-transform after:absolute touch:after:-inset-2', focusRing, index > 0 && '-ml-1.5', on ? 'z-10 -translate-y-0.5 ring-2 ring-primary' : any && 'saturate-50')}>
                 <UserAvatar user={person(lead)} size={30} />
               </button>

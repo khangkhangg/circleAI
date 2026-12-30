@@ -13,7 +13,7 @@ from .work import audit
 WORDS = {
     "settings.ai": "Changed the AI models", "settings.mail": "Changed the email settings",
     "settings.workspace": "Changed the workspace settings",
-    "note.create": "Added the recording of {}", "note.names": "Names confirmed in {}", "note.this_is_me": "Named their own voice in {}",
+    "note.create": "Added the recording of {}", "note.delete": "Deleted {}", "note.names": "Names confirmed in {}", "note.this_is_me": "Named their own voice in {}",
     "note.type": "Changed the type of {}", "note.line": "Corrected a speaker in {}",
     "proposal.accept": "Accepted a proposal from {}", "proposal.applied": "A change from {} was applied by AI", "proposal.decline": "Declined a proposal from {}",
     "proposal.restore": "Restored a proposal from {}",

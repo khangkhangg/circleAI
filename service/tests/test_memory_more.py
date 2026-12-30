@@ -42,6 +42,15 @@ class More(Case):
             hits = memory.find(self.db, MAYA, "p1", words, orbit, "/base", OPEN)["hits"]
             self.assertIn(kind, [hit["kind"] for hit in hits], words)
 
+    def test_a_note_is_found_by_its_title_and_private_ones_only_by_their_reader(self):
+        note(self.db, "n1", ["Linh sends the quote"], title="Project kickoff")
+        note(self.db, "n2", ["Budget talk"], named=0, title="Kickoff prep")
+        note(self.db, "n3", ["Notes to self"], kind="voice_memo", title="Kickoff nerves")
+        titles = lambda reader: sorted({hit["title"] for hit in memory.find(
+            self.db, reader, "p1", "kickoff", Orbit(), "/base", OPEN)["hits"]})
+        self.assertEqual(titles(MAYA), ["Kickoff nerves", "Kickoff prep", "Project kickoff"])
+        self.assertEqual(titles(DANIEL), ["Kickoff prep", "Project kickoff"])
+
     def test_questions_are_counted_by_kind_for_admins(self):
         note(self.db, "n1", ["The budget is five"])
         self.use()

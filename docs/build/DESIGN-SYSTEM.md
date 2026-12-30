@@ -438,3 +438,28 @@ Added by neo-y after the ad7ee7b re-check (30 Dec, build ad7ee7b and ea6e142). S
 6. Pick lists with many near-equal names show a second line (parent, period or date) and never repeat one name with the same second line.
 7. After Link or Move, the toast names both items and gives the new total ("Linked A to B. 14 of 417 projects serve an objective") with Undo for at least 8 seconds.
 8. A quiet title field with no outline still needs a caret and a 1 px underline on focus for keyboard users.
+
+## Proposed Walbox additions (31 Dec 2026, Neo voice)
+
+1. A sample or fake result is never drawn like a real one. With no model set, a recording shows "Not transcribed yet" and a Set up button. A sample is opt in and every row of it carries a "Sample" chip, not only one banner.
+2. Every recording and every note shows who can see it, as a chip beside the date ("Private to you", "Project, guests not", "Project and guests"), and the list has the same column. Test: upload private and into a project, both pages name the audience.
+3. The audience choice is made where the file is chosen, as radio rows with one line each, not as a project dropdown with an explanation underneath. The default is the narrowest. A project picker with more than 12 options has search.
+4. A recording can be deleted, made private or moved from its own page and from the list row menu, with Undo. Deleting the audio and deleting the note are two choices.
+5. A required consent box says why in one line, shows only for note types that need it, and a disabled primary button shows the reason under it.
+6. A line that says "no data leaves this server" must be computed from the chosen provider for that action. When a cloud provider is set, the upload page says which one, before upload, in the same place.
+7. A model setting page has a "Test" button that runs a 10 second clip and shows the text, the time taken and where it ran (this device, this server, a cloud provider).
+
+## Proposed Walbox additions (31 Dec 2026, voice audit)
+
+Proposed by the Neo voice audit. None of these change an existing rule. The owner approves them.
+
+1. A record that shows a draft task or change shows the due date once. The quote is proof of what was said, so a relative phrase ("by Friday") is not repeated as a second due line. Test: count the due dates in one row, it is 1.
+2. A list that summarises a record (the Notes list column Result) reads the same number as the record page ("4 drafts" in both). Test: open a note with drafts, the list does not say "No tasks".
+3. A table that becomes stacked rows at 390 keeps a label in each cell ("Owner Speaker 1", "Due Fri 1 Jan"). A header row that has no cells under it is hidden. Test: at 390, no header text sits over blank space.
+4. The speaker panel and other side panels open on request, not by default, when the page is a list. Test: open a note, the list column is 700 px or wider and the panel is closed.
+5. A media player on a note uses a Walbox control: 32 px play button, time, 10 second proof clip button and the J K Enter keys. The system audio bar is not used. Test: the player height is 32 to 44 px and uses token colours.
+6. A settings page shows its title once, in the 56 px header, and its sections use one title size (16 px 600) on every settings page. Test: `/settings/privacy` and `/settings/ai` have 1 h1 each and the same section size.
+7. A setup hint that is not an error ("No AI model set up") uses a neutral icon, not a red dot. Red is for failure or overdue. Test: no `--danger` dot beside a hint.
+8. A disclosure section that has no content is hidden, or shows its empty message. Test: no heading has a blank area under it ("What search covers").
+9. A checkbox or radio is 16 px to the eye with a label row of 44 px on touch and at 390 on a mouse. Test: at 390 the label row is at least 44 px tall.
+10. A default that keeps sensitive data longer ("Delete audio after: Never") needs a reason line, and the quiet default is a finite time (30 days). Test: the default of a retention setting is not "Never".

@@ -42,8 +42,8 @@ export function headline(data: Objectives) {
   const results = distinctKeyResults(data.objectives)
   const quiet = { risk: [], note: '' }
   if (data.closed) {
-    const achieved = results.filter((result) => result.state === 'achieved').length
-    return { line: t('{name}: {achieved} achieved, {n3} missed. Closed by {by_name} on {n5}.', { name, achieved, n3: results.length - achieved, by_name: data.closed.by_name, n5: day(data.closed.at, true) }), ...quiet, note: data.can_reopen ? t('Read only. This {word} can be reopened for 14 days.', { word: (data.period.includes('-Q') ? t('quarter') : t('year')) }) : 'Read only.' }
+    const achieved = data.closed.achieved ?? results.filter((result) => result.state === 'achieved').length
+    return { line: t('{name}: {achieved} achieved, {n3} missed. Closed by {by_name} on {n5}.', { name, achieved, n3: data.closed.missed ?? results.length - achieved, by_name: data.closed.by_name, n5: day(data.closed.at, true) }), ...quiet, note: data.can_reopen ? (data.closed.reopen_until ? t('Read only. You can reopen this {word} until {date}.', { word: data.period.includes('-Q') ? t('quarter') : t('year'), date: day(data.closed.reopen_until, true) }) : t('Read only. This {word} can be reopened for 14 days.', { word: (data.period.includes('-Q') ? t('quarter') : t('year')) })) : 'Read only.' }
   }
   if (data.starts_in) return { line: t('{name} starts on {n2}, in {n3}. {n4}, {n5}.', { name, n2: day(data.start), n3: count(data.starts_in, 'day'), n4: count(data.objectives.length, 'objective'), n5: count(results.length, 'key result') }), ...quiet }
   if (data.ended) return { line: t('{name} ended on {n2}. {n3} to close.', { name, n2: day(data.end), n3: count(results.length, 'key result') }), ...quiet }

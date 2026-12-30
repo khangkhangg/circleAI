@@ -1,0 +1,65 @@
+import { afterEach, expect, test } from 'bun:test'
+import { cleanup, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Route, Routes } from 'react-router'
+import { renderWithWorkspace } from '@/test/renderWithWorkspace'
+import { UploadPage } from './UploadPage'
+
+const original = globalThis.fetch
+afterEach(() => {
+  globalThis.fetch = original
+  cleanup()
+})
+
+const PROJECTS = [
+  { id: 'p1', name: 'Meridian portal', key: 'MER', updated_at: '2026-12-01T00:00:00Z' },
+  { id: 'p2', name: 'Lumen brand', key: 'LUM', updated_at: '2026-12-20T00:00:00Z' },
+]
+
+function serve() {
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const path = new URL(new Request(input).url).pathname
+    if (path.endsWith('/projects')) return Response.json({ items: PROJECTS, next_cursor: null })
+    if (path.endsWith('/privacy')) return Response.json({ line: 'Audio is sent to Gemini', remote: true })
+    return Response.json({ items: [], next_cursor: null })
+  }) as unknown as typeof fetch
+}
+
+function mount() {
+  serve()
+  renderWithWorkspace(<Routes><Route path="/notes/upload" element={<UploadPage />} /></Routes>, { path: '/notes/upload' })
+}
+
+test('the project picker has a search, the recent project first and No project (only you) before them', async () => {
+  mount()
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: /No project \(only you\)/ }))
+  const names = (await screen.findAllByRole('option')).map((option) => option.textContent)
+  expect(names).toEqual(['No project (only you)', 'Lumen brand', 'Meridian portal'])
+  await user.type(screen.getByPlaceholderText('Search projects'), 'mer')
+  await waitFor(() => expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Meridian portal']))
+})
+
+test('the upload says why it waits for the consent box, and the box is not asked for a voice memo', async () => {
+  mount()
+  const user = userEvent.setup()
+  const input = document.querySelector('input[type=file]') as HTMLInputElement
+  await user.upload(input, new File(['abc'], 'sync.m4a', { type: 'audio/mp4' }))
+  expect(await screen.findByText('Tick the box to upload')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Upload and process' }).hasAttribute('disabled')).toBe(true)
+  await user.click(screen.getByRole('checkbox'))
+  expect(screen.queryByText('Tick the box to upload')).toBeNull()
+  await user.click(screen.getByRole('combobox', { name: 'Note type' }))
+  await user.click(await screen.findByRole('option', { name: 'Voice memo' }))
+  await waitFor(() => expect(screen.queryByRole('checkbox')).toBeNull())
+  expect(screen.getByRole('button', { name: 'Upload and process' }).hasAttribute('disabled')).toBe(false)
+})
+
+test('the visibility choice names who sees the note, and project members wait for a project', async () => {
+  mount()
+  expect(await screen.findByText('Only me')).toBeTruthy()
+  const members = screen.getByRole('radio', { name: /This project's members/ })
+  expect(members.hasAttribute('disabled') || members.getAttribute('aria-disabled') === 'true').toBe(true)
+  expect(screen.getByText('Pick a project first.')).toBeTruthy()
+  expect(await screen.findByText('Audio is sent to Gemini')).toBeTruthy()
+})

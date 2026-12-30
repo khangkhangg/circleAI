@@ -25,3 +25,10 @@ export const typedKeyResults = (mine: Mine[]) => mine.filter(({ result }) => res
 export const distinctKeyResults = (objectives: Objective[]): KeyResult[] => [
   ...new Map(objectives.flatMap((objective) => objective.key_results).map((result) => [result.id, result])).values(),
 ]
+
+/** The average of the percents. No value counts 0, a key result with no target is left out (the rule of the server's scored()). */
+export function averagePercent(results: KeyResult[]): number | null {
+  const counted = results.filter((result) => result.target !== null)
+  return counted.length === 0 ? null
+    : Math.round(counted.reduce((sum, result) => sum + (result.percent ?? 0), 0) / counted.length)
+}

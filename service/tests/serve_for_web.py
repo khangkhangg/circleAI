@@ -8,6 +8,7 @@ from circleai.api import server
 from circleai.db import connect
 from tests.test_inbox import FakeOrbit
 
+os.environ["CIRCLEAI_DEMO_SPEECH"] = "1"  # the end-to-end test reads the sample transcript
 orbit = ThreadingHTTPServer(("127.0.0.1", 0), FakeOrbit)
 orbit.store = {"tasks": {}, "milestones": {}}
 threading.Thread(target=orbit.serve_forever, daemon=True).start()

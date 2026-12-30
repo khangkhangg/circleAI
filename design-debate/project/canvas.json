@@ -25,6 +25,10 @@
   {
    "id": "screens",
    "name": "Screens vs Orbit and Paca"
+  },
+  {
+   "id": "voice",
+   "name": "Voice recording"
   }
  ],
  "boards": {
@@ -3205,38 +3209,165 @@
    "page": "screens"
   },
   "Projects-header-1440.dc.html": {
-    "x": 0,
-    "y": 82300,
-    "w": 1440,
-    "h": 2006,
-    "title": "Projects header, today and proposed",
-    "page": "screens"
+   "x": 0,
+   "y": 82300,
+   "w": 1440,
+   "h": 2006,
+   "title": "Projects header, today and proposed",
+   "page": "screens"
   },
   "Projects-header-states-1440.dc.html": {
-    "x": 1540,
-    "y": 82300,
-    "w": 1440,
-    "h": 1056,
-    "title": "Projects header states",
-    "page": "screens"
+   "x": 1540,
+   "y": 82300,
+   "w": 1440,
+   "h": 1056,
+   "title": "Projects header states",
+   "page": "screens"
   },
   "Projects-header-390.dc.html": {
-    "x": 3080,
-    "y": 82300,
-    "w": 390,
-    "h": 1814,
-    "title": "Projects header, phone",
-    "page": "screens"
+   "x": 3080,
+   "y": 82300,
+   "w": 390,
+   "h": 1814,
+   "title": "Projects header, phone",
+   "page": "screens"
   },
-    "Projects-panel-1440.dc.html": { "x": 0, "y": 83000, "w": 1440, "h": 1560, "title": "Projects panel, today and proposed", "page": "screens" },
-    "Projects-panel-states-1440.dc.html": { "x": 1540, "y": 83000, "w": 1440, "h": 1420, "title": "Projects panel states", "page": "screens" },
-    "Projects-panel-390.dc.html": { "x": 3080, "y": 83000, "w": 390, "h": 1240, "title": "Projects panel, phone", "page": "screens" },
-    "Projects-header-simple-1440.dc.html": { "x": 0, "y": 85000, "w": 1440, "h": 1780, "title": "Projects header, simplified", "page": "screens" },
-    "Projects-header-simple-390.dc.html": { "x": 1540, "y": 85000, "w": 390, "h": 1000, "title": "Projects header, simplified, phone", "page": "screens" },
-    "projects-header-v2.dc.html": { "x": 0, "y": 87000, "w": 1440, "h": 5927, "title": "Projects header v2, mockup", "page": "screens" },
-    "objectives-v2.dc.html": { "x": 0, "y": 93200, "w": 1440, "h": 6523, "title": "Objectives v2, mockup", "page": "screens" },
-    "alignment-v2.dc.html": { "x": 0, "y": 100003, "w": 1440, "h": 8349, "title": "Alignment v2, mockup", "page": "screens" },
-    "my-okrs-v2.dc.html": { "x": 0, "y": 108632, "w": 1440, "h": 7267, "title": "My OKRs v2, mockup", "page": "screens" }
+  "Projects-panel-1440.dc.html": {
+   "x": 0,
+   "y": 83000,
+   "w": 1440,
+   "h": 1560,
+   "title": "Projects panel, today and proposed",
+   "page": "screens"
+  },
+  "Projects-panel-states-1440.dc.html": {
+   "x": 1540,
+   "y": 83000,
+   "w": 1440,
+   "h": 1420,
+   "title": "Projects panel states",
+   "page": "screens"
+  },
+  "Projects-panel-390.dc.html": {
+   "x": 3080,
+   "y": 83000,
+   "w": 390,
+   "h": 1240,
+   "title": "Projects panel, phone",
+   "page": "screens"
+  },
+  "Projects-header-simple-1440.dc.html": {
+   "x": 0,
+   "y": 85000,
+   "w": 1440,
+   "h": 1780,
+   "title": "Projects header, simplified",
+   "page": "screens"
+  },
+  "Projects-header-simple-390.dc.html": {
+   "x": 1540,
+   "y": 85000,
+   "w": 390,
+   "h": 1000,
+   "title": "Projects header, simplified, phone",
+   "page": "screens"
+  },
+  "projects-header-v2.dc.html": {
+   "x": 0,
+   "y": 87000,
+   "w": 1440,
+   "h": 5927,
+   "title": "Projects header v2, mockup",
+   "page": "screens"
+  },
+  "objectives-v2.dc.html": {
+   "x": 0,
+   "y": 93200,
+   "w": 1440,
+   "h": 6523,
+   "title": "Objectives v2, mockup",
+   "page": "screens"
+  },
+  "alignment-v2.dc.html": {
+   "x": 0,
+   "y": 100003,
+   "w": 1440,
+   "h": 8349,
+   "title": "Alignment v2, mockup",
+   "page": "screens"
+  },
+  "my-okrs-v2.dc.html": {
+   "x": 0,
+   "y": 108632,
+   "w": 1440,
+   "h": 7267,
+   "title": "My OKRs v2, mockup",
+   "page": "screens"
+  },
+  "voice-upload-1440.dc.html": {
+   "x": 0,
+   "y": 117000,
+   "w": 1440,
+   "h": 1269,
+   "title": "Voice upload, desktop 1440",
+   "page": "voice"
+  },
+  "voice-upload-390.dc.html": {
+   "x": 1520,
+   "y": 117000,
+   "w": 390,
+   "h": 2826,
+   "title": "Voice upload, phone 390",
+   "page": "voice"
+  },
+  "voice-settings-1440.dc.html": {
+   "x": 3040,
+   "y": 117000,
+   "w": 1440,
+   "h": 1619,
+   "title": "Voice to text settings, desktop 1440",
+   "page": "voice"
+  },
+  "voice-ask-1440.dc.html": {
+   "x": 4560,
+   "y": 117000,
+   "w": 1440,
+   "h": 2044,
+   "title": "Voice in Ask, desktop 1440",
+   "page": "voice"
+  },
+  "voice-permission-tag-1440.dc.html": {
+   "x": 6080,
+   "y": 117000,
+   "w": 1440,
+   "h": 1066,
+   "title": "Permission tag and share dialog, desktop 1440",
+   "page": "voice"
+  },
+  "voice-states-1440.dc.html": {
+   "x": 7600,
+   "y": 117000,
+   "w": 1440,
+   "h": 1173,
+   "title": "Voice to text, errors and empty states, desktop 1440",
+   "page": "voice"
+  },
+  "voice-settings-390.dc.html": {
+    "x": 9120,
+    "y": 117000,
+    "w": 390,
+    "h": 2857,
+    "title": "Voice to text settings, phone 390",
+    "page": "voice"
+  },
+  "voice-settings-states-1440.dc.html": {
+    "x": 9610,
+    "y": 117000,
+    "w": 1440,
+    "h": 2229,
+    "title": "Voice to text settings, states, desktop 1440",
+    "page": "voice"
+  }
  },
  "order": [
   "Main.dc.html",
@@ -3631,16 +3762,24 @@
   "Projects-header-states-1440.dc.html",
   "Projects-header-390.dc.html",
   "t-projects-private",
-    "Projects-panel-1440.dc.html",
-    "Projects-panel-states-1440.dc.html",
-    "Projects-panel-390.dc.html",
-    "Projects-header-simple-1440.dc.html",
-    "Projects-header-simple-390.dc.html",
-    "projects-header-v2.dc.html",
-    "alignment-v2.dc.html",
-    "my-okrs-v2.dc.html",
-    "t-projects-simple"
-  ],
+  "Projects-panel-1440.dc.html",
+  "Projects-panel-states-1440.dc.html",
+  "Projects-panel-390.dc.html",
+  "Projects-header-simple-1440.dc.html",
+  "Projects-header-simple-390.dc.html",
+  "projects-header-v2.dc.html",
+  "alignment-v2.dc.html",
+  "my-okrs-v2.dc.html",
+  "t-projects-simple",
+  "voice-upload-1440.dc.html",
+  "voice-upload-390.dc.html",
+  "voice-settings-1440.dc.html",
+  "voice-ask-1440.dc.html",
+  "voice-permission-tag-1440.dc.html",
+  "voice-states-1440.dc.html",
+  "voice-settings-390.dc.html",
+  "voice-settings-states-1440.dc.html"
+ ],
  "notes": {
   "t-personas": {
    "x": 0,
@@ -3858,21 +3997,78 @@
    "maxW": 6000,
    "page": "screens"
   },
-  "t-projects-simple": { "x": 0, "y": 82900, "text": "Projects: panel rebuild and simple header (owner rulings 26 Dec)", "kind": "title1", "maxW": 6000, "page": "screens" },
-    "t-projects-header": {
-    "x": 0,
-    "y": 82000,
-    "text": "REPLACED 26 Dec by Projects-header-simple. Projects page header: summary, health, tabs",
-    "kind": "title1",
-    "maxW": 6000,
-    "page": "screens"
+  "t-projects-simple": {
+   "x": 0,
+   "y": 82900,
+   "text": "Projects: panel rebuild and simple header (owner rulings 26 Dec)",
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "screens"
   },
-"t-board-assign": { "x": 0, "y": 83700, "text": "Work board: who has what, re-assign, load", "kind": "title1", "maxW": 6000, "page": "screens" },
-"Board-assign-1440.dc.html": { "x": 0, "y": 84000, "w": 1440, "h": 900, "title": "Board assign, default, desktop 1440", "page": "screens" },
-"Board-assign-lanes-1440.dc.html": { "x": 1520, "y": 84000, "w": 1440, "h": 900, "title": "Board assign, lanes by person, desktop 1440", "page": "screens" },
-"Board-assign-picker-1440.dc.html": { "x": 3040, "y": 84000, "w": 1440, "h": 900, "title": "Board assign, picker, bulk bar and Undo, desktop 1440", "page": "screens" },
-"Board-assign-states-1440.dc.html": { "x": 4560, "y": 84000, "w": 1440, "h": 1100, "title": "Board assign, states, desktop 1440", "page": "screens" },
-"Board-assign-390.dc.html": { "x": 0, "y": 85200, "w": 1310, "h": 960, "title": "Board assign, phone 390 (3 states)", "page": "screens" }
-},
+  "t-projects-header": {
+   "x": 0,
+   "y": 82000,
+   "text": "REPLACED 26 Dec by Projects-header-simple. Projects page header: summary, health, tabs",
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "screens"
+  },
+  "t-board-assign": {
+   "x": 0,
+   "y": 83700,
+   "text": "Work board: who has what, re-assign, load",
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "screens"
+  },
+  "Board-assign-1440.dc.html": {
+   "x": 0,
+   "y": 84000,
+   "w": 1440,
+   "h": 900,
+   "title": "Board assign, default, desktop 1440",
+   "page": "screens"
+  },
+  "Board-assign-lanes-1440.dc.html": {
+   "x": 1520,
+   "y": 84000,
+   "w": 1440,
+   "h": 900,
+   "title": "Board assign, lanes by person, desktop 1440",
+   "page": "screens"
+  },
+  "Board-assign-picker-1440.dc.html": {
+   "x": 3040,
+   "y": 84000,
+   "w": 1440,
+   "h": 900,
+   "title": "Board assign, picker, bulk bar and Undo, desktop 1440",
+   "page": "screens"
+  },
+  "Board-assign-states-1440.dc.html": {
+   "x": 4560,
+   "y": 84000,
+   "w": 1440,
+   "h": 1100,
+   "title": "Board assign, states, desktop 1440",
+   "page": "screens"
+  },
+  "Board-assign-390.dc.html": {
+   "x": 0,
+   "y": 85200,
+   "w": 1310,
+   "h": 960,
+   "title": "Board assign, phone 390 (3 states)",
+   "page": "screens"
+  },
+  "t-voice": {
+   "x": 0,
+   "y": 116400,
+   "text": "Voice recording: upload, settings, Ask and permission tag",
+   "kind": "title1",
+   "maxW": 9000,
+   "page": "voice"
+  }
+ },
  "designSystems": []
 }

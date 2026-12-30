@@ -59,8 +59,8 @@ export function UploadArea({ onFile, over, className, file, percent, error, onCa
     return (
       <div className="flex w-full flex-col items-start gap-2">
         <span>{file}</span>
-        {error ? <><span role="alert" className="flex items-center gap-2 text-destructive"><WarnIcon />{error}</span><Button variant="outline" onClick={onRetry}>{t('Try again')}</Button></> : (
-          <span className="flex items-center gap-3"><ProgressBar done={percent ?? 0} total={100} count={false} className="w-60" /><span className="tabular-nums">{percent ?? 0}%</span><Button variant="ghost" onClick={onCancel}>{t('Cancel')}</Button></span>
+        {error ? <span className="flex min-h-control w-full flex-wrap items-center gap-2"><span role="alert" className="flex items-center gap-2 text-destructive"><WarnIcon />{error}</span><Button variant="outline" onClick={onRetry}>{t('Try again')}</Button></span> : (
+          <span className="flex min-h-control items-center gap-3"><ProgressBar done={percent ?? 0} total={100} count={false} className="w-60" /><span className="tabular-nums">{percent ?? 0}%</span><Button variant="ghost" onClick={onCancel}>{t('Cancel')}</Button></span>
         )}
       </div>
     )
