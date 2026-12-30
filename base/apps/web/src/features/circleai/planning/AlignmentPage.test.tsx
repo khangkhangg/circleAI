@@ -11,15 +11,17 @@ const hana = { id: 'u', name: 'Hana Kimura' }
 const maya = { id: 'm', name: 'Maya Okafor' }
 const kr = { id: 'k1', name: 'Tasks done', how: 'typed', unit: 'number', start: 0, target: 22, actual: 14, state: 'at_risk', percent: 64, expected: null, due: null, direction: 'up', project_id: 'p2', milestone_id: null, reason: null, history: [], owner: maya, source: null, can_type: true }
 const objective = (id: string, name: string, level: string, owner: object, extra: object = {}) => ({ id, name, level, team_id: null, parent_id: null, score: 50, state: 'on_track', people: 1, visible: 'everyone', on_track: 0, project_ids: [], owner, key_results: [], risk_reason: null, ...extra })
-const projects = ['Alpha', 'Beta', 'Gamma', 'Delta'].map((name, i) => ({ id: `p${i + 1}`, name }))
+const projects = ['Alpha', 'Beta', 'Gamma', 'Delta'].map((name, i) => ({ id: `p${i + 1}`, name, ...(i === 0 ? { score: 40, due: '2026-12-20', lead: hana } : {}) }))
+const more = Array.from({ length: 7 }, (_, i) => ({ id: `m${i + 1}`, name: `More ${i + 1}` }))
 
 /** A tiny server: it keeps what a PATCH changes, so the page can refetch the truth. */
-function serve(withCoverage = true) {
+function serve(withCoverage = true, big = false) {
   const objectives: Record<string, unknown>[] = [
     objective('c1', 'Reduce churn', 'company', hana, { project_ids: ['p1'] }),
-    objective('t1', 'Deliver on time', 'team', maya, { parent_id: 'c1', project_ids: ['p2'], key_results: [kr] }),
-    objective('t2', 'Hire a fourth', 'team', maya),
+    objective('t1', 'Deliver on time', 'team', maya, { parent_id: 'c1', project_ids: ['p2'], key_results: [kr], team_id: 'tm1' }),
+    objective('t2', 'Hire a fourth', 'team', maya, { team_id: 'tm2' }),
     objective('c2', 'Grow income', 'company', hana),
+    ...(big ? [objective('c3', 'Big goal', 'company', hana, { project_ids: more.map((p) => p.id) })] : []),
   ]
   const patches: string[] = []
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -36,7 +38,7 @@ function serve(withCoverage = true) {
       const teams = objectives.filter((o) => o.level === 'team')
       return Response.json({
         period: '2026-Q4', start: '2026-10-01', end: '2026-12-31', days_left: 5, starts_in: 0, gone: 0, ended: false, closed: null, can_edit: true, can_reopen: false,
-        projects, members: [], objectives, teams: [], within: null,
+        projects: big ? [...projects, ...more] : projects, members: [], objectives, teams: [{ id: 'tm1', name: 'Product', member_ids: [] }, { id: 'tm2', name: 'Client', member_ids: [] }], within: null,
         coverage: withCoverage ? { projects_total: 4, projects_serving: 4 - loose.length, team_total: 2, team_with_parent: teams.filter((o) => o.parent_id).length, with_key_result: 1, not_aligned: { objectives: teams.filter((o) => !o.parent_id).length, projects: loose } } : undefined,
       })
     }
@@ -65,7 +67,9 @@ test('Link to objective moves the project out of the group, coverage goes up, Un
   await screen.findByText('2 of 4 projects serve an objective')
   await userEvent.click(screen.getAllByRole('button', { name: 'Link to objective' })[0]!)
   await userEvent.click(await screen.findByRole('option', { name: /Grow income/ }))
-  await screen.findByText('3 of 4 projects serve an objective')
+  expect(patches).toHaveLength(0)
+    await userEvent.click(screen.getByRole('button', { name: 'Link project' }))
+    await screen.findByText('3 of 4 projects serve an objective')
   expect(within(screen.getByRole('region', { name: 'Not aligned' })).queryByText('Gamma')).toBeNull()
   expect(patches).toEqual(['c2 {"project_ids":["p3"]}'])
   await userEvent.click(await screen.findByRole('button', { name: 'Undo' }))
@@ -116,4 +120,62 @@ test('without coverage from the server the cards hide and the page still works',
   await screen.findByRole('tree')
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Alignment, Q4 2026')
   expect(screen.queryByText('Projects serving an objective')).toBeNull()
+})
+
+test('an objective filter keeps that objective and what is under it', async () => {
+  serve()
+  renderWithWorkspace(<AlignmentPage />, { path: '/alignment?period=2026-Q4&objective=c1' })
+  await screen.findByRole('tree')
+  expect(screen.getByRole('treeitem', { name: /Reduce churn/ })).toBeTruthy()
+  expect(screen.getByRole('treeitem', { name: /Deliver on time/ })).toBeTruthy()
+  expect(screen.queryByRole('treeitem', { name: /Grow income/ })).toBeNull()
+  expect(screen.queryByRole('region', { name: 'Not aligned' })).toBeNull()
+})
+
+test('a team filter keeps that team and its parent, and the menu counts the team objectives', async () => {
+  serve()
+  renderWithWorkspace(<AlignmentPage />, { path: '/alignment?period=2026-Q4&team=tm1' })
+  await screen.findByRole('tree')
+  expect(screen.getByRole('treeitem', { name: /Deliver on time/ })).toBeTruthy()
+  expect(screen.queryByRole('treeitem', { name: /Grow income/ })).toBeNull()
+  await userEvent.click(screen.getByRole('combobox', { name: 'Team' }))
+  expect(screen.getByRole('option', { name: 'Client 1' })).toBeTruthy()
+})
+
+test('project rows show their own score, due date and lead', async () => {
+  serve()
+  show()
+  const row = await screen.findByRole('treeitem', { name: /Alpha/ })
+  expect(within(row).getByText('40%')).toBeTruthy()
+  expect(within(row).getByText(/^Due /)).toBeTruthy()
+  expect(row.querySelectorAll('[data-guide]')).toHaveLength(1)
+})
+
+test('an objective shows 5 projects, then a button for the rest', async () => {
+  serve(true, true)
+  show()
+  await screen.findByRole('tree')
+  expect(screen.getAllByRole('treeitem', { name: /^More / })).toHaveLength(5)
+  await userEvent.click(screen.getByRole('button', { name: 'Show 2 more projects' }))
+  expect(screen.getAllByRole('treeitem', { name: /^More / })).toHaveLength(7)
+  expect(screen.queryByRole('button', { name: /more projects/ })).toBeNull()
+})
+
+test('the Map toggle shows from 768 px, switches the tree to the map and is gone on a phone', async () => {
+  const media = window.matchMedia
+  const at = (wide: boolean) => {
+    window.matchMedia = ((query: string) => ({ matches: wide, media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
+  }
+  at(false)
+  serve()
+  show()
+  await screen.findByRole('tree')
+  expect(screen.queryByRole('button', { name: 'Map' })).toBeNull()
+  cleanup()
+  at(true)
+  show()
+  await userEvent.click(await screen.findByRole('button', { name: 'Map' }))
+  expect(await screen.findByRole('region', { name: /^Company objectives/ })).toBeTruthy()
+  expect(screen.queryByRole('tree')).toBeNull()
+  window.matchMedia = media
 })

@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { cn } from 'cn'
-import { t } from '@/features/circleai/i18n'
+import { t, tn } from '@/features/circleai/i18n'
+import { Button } from '@/components/ui/button'
 import { Avatar, StatusBadge } from '../components/labels'
 import { ChevronDownIcon, ChevronRightIcon } from '../shell/icons'
 import { LevelChip } from './LevelChip'
@@ -8,6 +9,8 @@ import { ProgressRing } from './ProgressRing'
 import { ringTone, type TreeNode } from './alignmentNodes'
 import { BADGE } from './resultConstants'
 
+/** Projects shown under one objective before the Show more button (the board's default). */
+const PROJECT_CAP = 5
 const COLS = 'w-20 shrink-0 text-sm text-muted-foreground'
 
 function Row({ node, closed, onToggle, selected, onSelect, children }: { node: TreeNode; closed: boolean; onToggle: () => void; selected: boolean; onSelect: () => void; children: ReactNode }) {
@@ -17,9 +20,12 @@ function Row({ node, closed, onToggle, selected, onSelect, children }: { node: T
     <>
       <div
         role="treeitem" aria-level={node.depth} aria-expanded={parent ? !closed : undefined} aria-selected={selected}
-        className={cn('flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 border-b border-border py-2 pr-4', selected && 'bg-selected')}
+        className={cn('relative flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 border-b border-border py-2 pr-4', selected && 'bg-selected')}
         style={{ paddingLeft: `${(node.depth - 1) * 1.5 + 0.5}rem` }}
       >
+        {Array.from({ length: node.depth - 1 }, (_, i) => (
+          <span key={i} data-guide aria-hidden className="pointer-events-none absolute inset-y-0 w-px bg-border" style={{ left: `${i * 1.5 + 1.25}rem` }} />
+        ))}
         <span className="flex min-w-0 flex-1 basis-64 items-center gap-2">
           {parent ? (
             <button type="button" aria-label={closed ? t('Expand {name}', { name: node.name }) : t('Collapse {name}', { name: node.name })} onClick={onToggle} className="flex size-6 shrink-0 items-center justify-center rounded-md hover:bg-hover touch:size-11">
@@ -43,9 +49,25 @@ function Row({ node, closed, onToggle, selected, onSelect, children }: { node: T
 }
 
 export function AlignmentTree({ roots, collapsed, onToggle, picked, onPick }: { roots: TreeNode[]; collapsed: Set<string>; onToggle: (key: string) => void; picked: string | null; onPick: (node: TreeNode) => void }) {
-  const rows = (nodes: TreeNode[]): ReactNode => nodes.map((n) => (
-    <Row key={n.key} node={n} closed={collapsed.has(n.key)} onToggle={() => onToggle(n.key)} selected={picked === n.key} onSelect={() => onPick(n)}>{rows(n.children)}</Row>
-  ))
+  const [more, setMore] = useState<Set<string>>(new Set())
+  const rows = (nodes: TreeNode[]): ReactNode =>
+    nodes.map((n) => {
+      let seen = 0
+      const shown = more.has(n.key) ? n.children : n.children.filter((c) => c.kind !== 'project' || ++seen <= PROJECT_CAP)
+      const hidden = n.children.length - shown.length
+      return (
+        <Row key={n.key} node={n} closed={collapsed.has(n.key)} onToggle={() => onToggle(n.key)} selected={picked === n.key} onSelect={() => onPick(n)}>
+          {rows(shown)}
+          {hidden ? (
+            <div role="treeitem" aria-level={n.depth + 1} className="flex min-h-12 items-center border-b border-border py-2 pr-4" style={{ paddingLeft: `${n.depth * 1.5 + 0.5}rem` }}>
+              <Button variant="ghost" size="sm" onClick={() => setMore((prev) => new Set(prev).add(n.key))}>
+                {tn(hidden, 'Show {count} more project', 'Show {count} more projects')}
+              </Button>
+            </div>
+          ) : null}
+        </Row>
+      )
+    })
   return (
     <div role="tree" aria-label={t('Alignment')}>
       <div aria-hidden className="flex items-center gap-x-4 border-b border-border px-2 py-1 text-xs text-muted-foreground">

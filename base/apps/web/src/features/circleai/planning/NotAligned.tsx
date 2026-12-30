@@ -20,12 +20,19 @@ export function NotAligned({ objectives, projects, parents, targets, onSetParent
   onLink: (project: { id: string; name: string }, objective: Objective) => void
 }) {
   const [open, setOpen] = useState<string | null>(null)
-  const pick = (id: string, label: string, options: Objective[], onPick: (o: Objective) => void) => (
+  const [chosen, setChosen] = useState('')
+  const pick = (id: string, label: string, options: Objective[], onPick: (o: Objective) => void, confirm?: string) => (
     <SearchPicker
       label={label} placeholder={t('Search objectives')} emptyText={t('No objectives match.')} className="w-80"
-      open={open === id} onOpenChange={(next) => setOpen(next ? id : null)}
+      open={open === id} onOpenChange={(next) => { setOpen(next ? id : null); setChosen('') }}
       options={options.map((o) => ({ value: o.id, label: o.name, hint: `${o.level === 'company' ? t('Company') : t('Team')}${o.score == null ? '' : `, ${Math.round(o.score)}%`}` }))}
-      selected={[]} onSelect={(value) => onPick(options.find((o) => o.id === value)!)}
+      selected={confirm ? [chosen] : []}
+      closeOnSelect={!confirm}
+      footer={confirm ? (close) => (
+        <div className="flex justify-end border-t p-1">
+          <Button size="sm" disabled={!chosen} onClick={() => { close(); onPick(options.find((o) => o.id === chosen)!) }}>{confirm}</Button>
+        </div>
+      ) : undefined} onSelect={(value) => (confirm ? setChosen(value) : onPick(options.find((o) => o.id === value)!))}
       trigger={<Button variant="outline" size="sm">{label}</Button>}
     />
   )
@@ -51,7 +58,7 @@ export function NotAligned({ objectives, projects, parents, targets, onSetParent
         <div key={p.id} className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 border-b border-border px-4 py-2 last:border-b-0">
           <span className="min-w-0 flex-1 basis-64 font-semibold wrap-break-word">{p.name}</span>
           <span className="rounded-md bg-sunken px-2 text-xs">{t('Project')}</span>
-          {pick(`p:${p.id}`, t('Link to objective'), targets, (o) => onLink(p, o))}
+          {pick(`p:${p.id}`, t('Link to objective'), targets, (o) => onLink(p, o), t('Link project'))}
         </div>
       ))}
     </section>

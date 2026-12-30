@@ -11,7 +11,8 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import quote
 
-from .dates import now as _dates_now, local_date, today as local_today
+from . import dates
+from .dates import local_date, today as local_today
 from . import teams
 from . import rich
 from .notes import Refused, rows
@@ -32,7 +33,7 @@ PRESETS = {  # D188: name, unit, how, target
 
 
 def now():
-    return _dates_now().strftime("%Y-%m-%dT%H:%M:%SZ")
+    return dates.now().strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def period_range(period):
@@ -597,6 +598,26 @@ def move_link(base, reader, body):
     return {"id": ref}
 
 
+def project_rows(base, found):
+    """The projects this reader may open, with progress, due date and lead for those that serve an objective."""
+    from .portfolio import ranked, stored  # shortcut: portfolio imports this module, so the import waits until the call
+
+    kept, serving = stored(base), {p for o in found for p in o["project_ids"]}
+    rows = []
+    for p in ranked(base, kept, False):
+        row = {"id": p["id"], "name": p["name"]}
+        if p["id"] in serving:
+            tasks, milestones = base.work(p["id"])
+            lead = kept.get(p["id"], {}).get("lead_id")
+            row.update(
+                score=round(sum(t["done"] for t in tasks) / len(tasks) * 100) if tasks else 0,
+                due=max((m["target_at"][:10] for m in milestones if m.get("target_at")), default=None),
+                lead=base.person(lead) if lead else None,
+            )
+        rows.append(row)
+    return rows
+
+
 def view(base, period, today=None, with_tasks=False):
     started = time.perf_counter()
     today, reader, db = today or local_today(), base.reader, base.db
@@ -633,7 +654,7 @@ def view(base, period, today=None, with_tasks=False):
             "closed": closed, "can_edit": is_admin(reader) and not closed,
             "can_reopen": bool(closed and is_admin(reader) and
                                (today - local_date(closed["at"])).days <= REOPEN_DAYS),
-            "projects": [{"id": p["id"], "name": p["name"]} for p in base.projects.values()],
+            "projects": project_rows(base, found),
             "members": [{"id": i, "name": n} for i, n in base.members.items()], "within": quarter_of(period) if re.fullmatch(r"\d{4}-\d\d", str(period)) else None,
             "objectives": scored(found), "teams": teams.listing(db, reader)}
     if os.environ.get("CIRCLEAI_TIMING"):

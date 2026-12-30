@@ -5200,4 +5200,11 @@ export const vi: Record<string, string> = {
   '{period}, {days}. Company objectives down to team objectives, projects and key results.': '{period}, {days}. Từ mục tiêu công ty đến mục tiêu nhóm, dự án và kết quả chính.',
   'Type @ in a doc or chat to mention someone.': 'Gõ @ trong tài liệu hoặc cuộc trò chuyện để nhắc ai đó.',
   'Still counting {skipped} projects. Numbers update on refresh.': 'Đang đếm {skipped} dự án. Số liệu cập nhật khi tải lại.',
+  'Show {count} more project': 'Xem thêm {count} dự án',
+  'Show {count} more projects': 'Xem thêm {count} dự án',
+  'Map': 'Sơ đồ',
+  'Alignment map': 'Sơ đồ liên kết mục tiêu',
+  'Nothing to draw yet': 'Chưa có gì để vẽ',
+  'Add an objective, then link projects to it.': 'Thêm một mục tiêu, rồi gắn dự án vào đó.',
+  'Hover a node to light its path. Click opens the panel.': 'Rê chuột vào một ô để làm sáng đường liên kết. Bấm để mở bảng chi tiết.',
 }

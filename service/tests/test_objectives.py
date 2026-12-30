@@ -1,9 +1,10 @@
 import threading
 import time
 import unittest
-from datetime import date
+from unittest import mock
+from datetime import date, datetime, timezone
 
-from circleai import objectives, teams
+from circleai import dates, objectives, teams
 from circleai.db import connect
 from circleai.notes import Refused
 from circleai.work import mark
@@ -133,6 +134,10 @@ class Objectives(unittest.TestCase):
         self.assertEqual(found["state"], "no_target")
 
     def test_closing_keeps_achieved_and_missed_and_reopens_for_14_days(self):
+        # the close is stamped by the service clock, so pin it
+        clock = mock.patch.object(dates, "now", lambda: datetime(2027, 1, 4, 12, tzinfo=timezone.utc))
+        clock.start()
+        self.addCleanup(clock.stop)
         _, kr = self.make()
         objectives.check_in(self.db, HANA, kr, {"value": 176400}, "Hana Kimura")
         with self.assertRaises(Refused):

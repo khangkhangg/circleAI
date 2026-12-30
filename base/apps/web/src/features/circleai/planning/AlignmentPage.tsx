@@ -9,10 +9,14 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { t, tn } from '@/features/circleai/i18n'
 import { CalendarIcon } from '../shell/icons'
 import { EmptyState, LoadFailure, PageLoading } from '../components/states'
+import { ViewSwitch } from '../components/labels'
 import { Choose, PageHeader } from './common'
 import { usePlanning, useSave, type Lead, type Objective, type Objectives } from './api'
 import { AlignmentPanel } from './AlignmentPanel'
 import { AlignmentTree } from './AlignmentTree'
+import { ObjectiveChips, ObjectivePicker } from './ObjectiveChips'
+import { AlignmentMap } from './AlignmentMap'
+import { useMapAllowed } from './useMapAllowed'
 import { buildTree, walk, type Scope, type TreeNode } from './alignmentNodes'
 import { CoverageCards } from './CoverageCards'
 import { LeadStack } from './LeadStack'
@@ -39,13 +43,23 @@ export function AlignmentPage() {
 
 function Body({ data, period }: { data: Objectives; period: string }) {
   const { workspace } = useWorkspace()
-  const [, setParams] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const viewer = useCurrentUser().data?.id ?? ''
   const save = useSave(workspace.id)
   const mode = usePanelMode()
   const [scope, setScope] = useState<Scope>('all')
   const [leads, setLeads] = useState<string[]>([])
   const [onlyLoose, setOnlyLoose] = useState(false)
+  const byObjective = (params.get('objective') ?? '').split(',').filter((id) => data.objectives.some((o) => o.id === id))
+  const teams = data.teams ?? []
+  const team = teams.find((x) => x.id === params.get('team'))?.id ?? 'all'
+  const narrowed = byObjective.length > 0 || team !== 'all'
+  const setParam = (key: string, value: string) =>
+    setParams((prev) => { const next = new URLSearchParams(prev); if (value && value !== 'all') next.set(key, value); else next.delete(key); return next }, { replace: true })
+  const pickable = data.objectives.map((o) => ({ ...o, projects: o.project_ids.length }))
+  const [view, setView] = useState('tree')
+  const canMap = useMapAllowed()
+  const showMap = canMap && view === 'map'
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const [picked, setPicked] = useState<{ key: string; id: string } | null>(null)
   const [over, setOver] = useState<Over>(NONE)
@@ -61,11 +75,11 @@ function Body({ data, period }: { data: Objectives; period: string }) {
   })), [data.objectives, over])
   const ids = new Set(objectives.map((o) => o.id))
   const mine = scope === 'mine' ? [viewer] : leads
-  const roots = buildTree(data, objectives, scope, mine)
-  const loose = objectives.filter((o) => o.level !== 'company' && !(o.parent_id && ids.has(o.parent_id)) && (!mine.length || mine.includes(o.owner.id)))
+  const roots = buildTree(data, objectives, scope, mine, byObjective, team)
+  const loose = objectives.filter((o) => o.level !== 'company' && !(o.parent_id && ids.has(o.parent_id)) && (!mine.length || mine.includes(o.owner.id)) && (!byObjective.length || byObjective.includes(o.id)) && (team === 'all' || o.team_id === team))
   const cov = data.coverage
   const linked = Object.values(over.link).flat()
-  const looseProjects = mine.length ? [] : (cov?.not_aligned.projects ?? []).filter((p) => !linked.includes(p.id))
+  const looseProjects = mine.length || narrowed ? [] : (cov?.not_aligned.projects ?? []).filter((p) => !linked.includes(p.id))
   const coverage = cov && {
     ...cov,
     projects_serving: cov.projects_serving + cov.not_aligned.projects.filter((p) => linked.includes(p.id)).length,
@@ -108,7 +122,7 @@ function Body({ data, period }: { data: Objectives; period: string }) {
     } } })
   }
 
-  const clear = () => { setLeads([]); setScope('all'); setOnlyLoose(false) }
+  const clear = () => { setLeads([]); setScope('all'); setOnlyLoose(false); setParam('objective', ''); setParam('team', '') }
   const quiet = data.objectives.filter((o) => o.key_results.some((kr) => (kr.quiet_days ?? 0) >= QUIET_DAYS)).length
   const toggle = (key: string) => setCollapsed((prev) => { const next = new Set(prev); if (!next.delete(key)) next.add(key); return next })
   const onPick = (n: TreeNode) => setPicked({ key: n.key, id: n.objective.id })
@@ -138,8 +152,12 @@ function Body({ data, period }: { data: Objectives; period: string }) {
                 ['all', t('All levels {n}', { n: objectives.length })], ['company', t('Company objectives {n}', { n: objectives.filter((o) => o.level === 'company').length })],
                 ['team', t('Team objectives {n}', { n: objectives.filter((o) => o.level === 'team').length })], ['mine', t('Objectives I lead {n}', { n: objectives.filter((o) => o.owner.id === viewer).length })],
               ]} />
-              <Choose label={t('Period')} icon={<CalendarIcon className="size-4" aria-hidden />} value={period} onChange={(next) => setParams({ period: next })} options={periodOptions} />
-              <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={onlyLoose} onCheckedChange={setOnlyLoose} />{t('Not aligned only')}</label>
+              <ObjectivePicker objectives={pickable} rows={[]} none={null} picked={byObjective} onChange={(ids) => setParam('objective', ids.join(','))} />
+          {teams.length ? <Choose label={t('Team')} value={team} onChange={(v) => setParam('team', v)} options={[['all', t('All teams')], ...teams.map((x) => [x.id, `${x.name} ${data.objectives.filter((o) => o.team_id === x.id).length}`] as [string, string])]} /> : null}
+          <ObjectiveChips objectives={pickable} picked={byObjective} onChange={(ids) => setParam('objective', ids.join(','))} />
+          <Choose label={t('Period')} icon={<CalendarIcon className="size-4" aria-hidden />} value={period} onChange={(next) => setParams({ period: next })} options={periodOptions} />
+              {canMap ? <ViewSwitch label={t('View')} views={[{ id: 'tree', label: t('Tree') }, { id: 'map', label: t('Map') }]} value={view} onChange={setView} /> : null}
+<label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={onlyLoose} onCheckedChange={setOnlyLoose} />{t('Not aligned only')}</label>
             </div>
           </div>
           <div className="flex flex-col gap-4 px-6 pb-6">
@@ -150,8 +168,8 @@ function Body({ data, period }: { data: Objectives; period: string }) {
               <EmptyState title={t('Nothing matches these filters')} sentence={t('Remove a lead or widen the scope.')} action={<Button onClick={clear}>{t('Clear filters')}</Button>} />
             ) : (
               <>
-                {onlyLoose ? null : <AlignmentTree roots={roots} collapsed={collapsed} onToggle={toggle} picked={picked?.key ?? null} onPick={onPick} />}
-                {loose.length + looseProjects.length ? (
+                {showMap ? <AlignmentMap roots={onlyLoose ? [] : roots} loose={loose} looseProjects={looseProjects} picked={picked?.key ?? null} onPick={onPick} period={period} /> : onlyLoose ? null : <AlignmentTree roots={roots} collapsed={collapsed} onToggle={toggle} picked={picked?.key ?? null} onPick={onPick} />}
+                {!showMap && loose.length + looseProjects.length ? (
                   <NotAligned objectives={loose} projects={looseProjects} targets={targets} onSetParent={setParent} onLink={link}
                     parents={(o) => objectives.filter((c) => c.id !== o.id && (o.level === 'team' ? c.level === 'company' : c.level !== 'person'))} />
                 ) : null}

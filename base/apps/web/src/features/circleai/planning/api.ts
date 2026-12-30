@@ -25,7 +25,7 @@ export interface Objective {
 export interface Coverage { projects_total: number; projects_serving: number; team_total: number; team_with_parent: number; with_key_result: number; not_aligned: { objectives: number; projects: { id: string; name: string }[]; projects_count?: number } }
 export interface Objectives {
   period: string; start: string; end: string; days_left: number; starts_in: number; gone: number; ended: boolean; closed: { by_name: string; at: string } | null
-  can_edit: boolean; can_reopen: boolean; projects: { id: string; name: string }[]; members: Named[]; objectives: Objective[]; teams: Team[]; coverage?: Coverage; within?: string | null
+  can_edit: boolean; can_reopen: boolean; projects: { id: string; name: string; score?: number; due?: string | null; lead?: Named | null }[]; members: Named[]; objectives: Objective[]; teams: Team[]; coverage?: Coverage; within?: string | null
 }
 
 export interface FindingResult { checked_at?: string | null; objective: string; objective_id: string; id: string; name: string; unit: string; verdict: 'met' | 'partly' | 'missed'; actual: number | null; target: number | null; due: string | null; why: string }

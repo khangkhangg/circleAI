@@ -9,11 +9,12 @@ import { NO_OBJECTIVE, objectiveCounts } from './filters'
 
 type Objective = { id: string; name: string; projects?: number; level?: string; period?: string }
 
-const withNone = (objectives: Objective[], none?: number) => [...objectives, { id: NO_OBJECTIVE, name: t('No objective'), projects: none }]
+/** `none` null leaves the No objective row out (the Alignment tree has no such rows). */
+const withNone = (objectives: Objective[], none?: number | null) => none === null ? objectives : [...objectives, { id: NO_OBJECTIVE, name: t('No objective'), projects: none }]
 
 /** The Objectives menu, next to All projects. Blue with a count once one or more are chosen. */
 export function ObjectivePicker({ objectives, rows, picked, onChange, none }: {
-  objectives: Objective[]; rows: ProjectFacts[]; picked: string[]; onChange: (ids: string[]) => void; none?: number
+  objectives: Objective[]; rows: ProjectFacts[]; picked: string[]; onChange: (ids: string[]) => void; none?: number | null
 }) {
   const unique = withNone(objectives, none).filter((item, at, all) => all.findIndex((other) => other.id === item.id) === at)
   const counts = objectiveCounts(rows, unique.map((item) => item.id))

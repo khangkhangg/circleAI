@@ -1190,3 +1190,8 @@ html[lang='vi'] .rank-col { width: 3.5rem; }
 @utility team-load-box {
   min-height: 10.5rem;
 }
+
+/* Alignment map: three columns need this much room; the page scrolls inside its own box instead */
+@utility map-board {
+  min-width: 40rem;
+}

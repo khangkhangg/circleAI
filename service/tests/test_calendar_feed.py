@@ -2,10 +2,11 @@ import os
 import sqlite3
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
 
-from circleai import calendar_feed, workload
+from circleai import calendar_feed, dates, workload
 from circleai.db import connect
 from circleai.notes import Refused
 from circleai.readers import Reader
@@ -14,6 +15,9 @@ from tests.test_workload import FakeBase, task
 
 class CalendarFeedTest(unittest.TestCase):
     def setUp(self):
+        clock = mock.patch.object(dates, "now", lambda: datetime(2026, 12, 25, 12, tzinfo=timezone.utc))  # the fixtures are due around Christmas
+        clock.start()
+        self.addCleanup(clock.stop)
         self.db = connect(":memory:")
         self.reader = Reader("maya", "w1", "member")
         self.db.execute("INSERT INTO release (id, workspace_id, project_id, name, launch_date, status, created_at) "
