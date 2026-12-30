@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { ApiProblem } from '@orbit/api/problem'
-import { connectionRetryDelay, createConnectionStore, firstLoadFailed, isConnectionFailure, loadFailed, queryLostConnection, retryConnectionFailure } from './connection'
+import { retryDelay, retrySideQuery, connectionRetryDelay, createConnectionStore, firstLoadFailed, isConnectionFailure, loadFailed, queryLostConnection, retryConnectionFailure } from './connection'
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -67,10 +67,10 @@ test('retry calls the listeners and the phase stays failed until a source is bac
   expect(store.getState().phase).toBe('connected')
 })
 
-test('core queries retry network and 5xx failures with a bounded backoff, never a 4xx', () => {
+test('core queries retry network and 5xx failures with a bounded backoff, never a 4xx but a busy 429', () => {
   expect(isConnectionFailure(new TypeError('Failed to fetch'))).toBe(true)
   expect(isConnectionFailure(problem(503))).toBe(true)
-  expect(isConnectionFailure(problem(429))).toBe(false)
+  expect(isConnectionFailure(problem(429))).toBe(true)
   expect(isConnectionFailure(problem(403))).toBe(false)
   expect([0, 1, 2, 3, 4, 5, 6].map(connectionRetryDelay)).toEqual([1000, 2000, 4000, 8000, 16000, 30000, 30000])
   expect(retryConnectionFailure(0, problem(502))).toBe(true)
@@ -102,4 +102,25 @@ test('a load failed with no data, or when the server refused it; a lost connecti
   expect(firstLoadFailed({ ...ok, data: undefined, failureCount: 2 })).toBe(true)
   expect(firstLoadFailed({ ...ok, failureCount: 2 })).toBe(false)
   expect(firstLoadFailed({ ...ok, isError: true, error: problem(409) })).toBe(true)
+})
+
+test('a busy server (429) is retried 3 times and waits at least 2 s or what Retry-After says', () => {
+  const busy = { status: 429 }
+  expect([0, 1, 2, 3].map((n) => retrySideQuery(n, busy))).toEqual([true, true, true, false])
+  expect(retryDelay(0, busy)).toBe(2000)
+  expect(retryDelay(2, { status: 429, retryAfter: 1 })).toBe(2000)
+  expect(retryDelay(0, { status: 429, headers: new Headers({ 'Retry-After': '7' }) })).toBe(7000)
+  expect(retryDelay(0, { status: 429, retryAfter: 600 })).toBe(30_000)
+})
+
+test('a 5xx is retried twice with backoff, a 4xx or a bug never', () => {
+  expect([0, 1, 2].map((n) => retrySideQuery(n, { status: 503 }))).toEqual([true, true, false])
+  expect(retrySideQuery(0, { status: 404 })).toBe(false)
+  expect(retrySideQuery(0, new Error('bug'))).toBe(false)
+  expect([0, 1, 2, 9].map((n) => retryDelay(n, { status: 502 }))).toEqual([1000, 2000, 4000, 30_000])
+})
+
+test('a 429 is a lost connection for the core queries, so the gate keeps trying', () => {
+  expect(isConnectionFailure({ status: 429 })).toBe(true)
+  expect(isConnectionFailure({ status: 403 })).toBe(false)
 })

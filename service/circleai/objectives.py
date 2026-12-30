@@ -70,6 +70,34 @@ def paged(orbit, path):
 
 
 CALL_SECONDS, PREFETCH_WORKERS = 20, 8  # one slow read waits 20 s; at most 8 projects read at once
+READS_PER_MINUTE, READS_PER_PROJECT = 300, 2  # Orbit answers 429 past 600 calls a minute per client address, and the service shares it
+
+
+class ReadBudget:
+    """Token bucket: at most `rate` base reads per rolling `window` seconds in this process."""
+
+    def __init__(self, rate=READS_PER_MINUTE, window=60.0, clock=time.monotonic):
+        self.rate, self.window, self.clock = rate, window, clock
+        self.tokens, self.at, self.lock = float(rate), clock(), threading.Lock()
+
+    def _refill(self):
+        now = self.clock()
+        self.tokens = min(self.rate, self.tokens + (now - self.at) * self.rate / self.window)
+        self.at = now
+
+    def available(self):
+        with self.lock:
+            self._refill()
+            return int(self.tokens)
+
+    def spend(self, n=1):
+        """A read that must go (a page waits for it) is counted, never refused."""
+        with self.lock:
+            self._refill()
+            self.tokens = max(0.0, self.tokens - n)
+
+
+BASE_READS = ReadBudget()
 KEEP_SECONDS = 600  # statuses and milestones change rarely, so their copies live this long; other reads live 3 to 120 s
 LOADING_LOCK = threading.Lock()
 LOADING = {}
@@ -117,6 +145,7 @@ class Base:
     def timed(self, orbit):
         def call(path, *args, **kwargs):
             started = time.perf_counter()
+            BASE_READS.spend()
             try:
                 return orbit(path, *args, **kwargs)
             finally:
@@ -277,10 +306,14 @@ class Base:
             batch = self.tasks_of(wanted)
             if self.milestones and self.ttl:
                 self.milestones_of(wanted)
-            # cap: read at most this many cold milestone lists; the rest stay unread and a later call warms more
-            if cap is not None and self.milestones:
-                self.unread = set([p for p in wanted if not self.warm(p)][cap:])
-            with ThreadPoolExecutor(min(len(wanted), PREFETCH_WORKERS)) as pool:
+            # cap and the read budget: read at most this many cold milestone lists; the rest stay unread and a later call warms more
+            if self.milestones:
+                limit = BASE_READS.available() // READS_PER_PROJECT
+                self.unread = set([p for p in wanted if not self.warm(p)][limit if cap is None else min(cap, limit):])
+                # no cap means a page that has no partial flag (Projects): the skipped ones are read when its row asks, never shown without dates
+                if cap is None:
+                    wanted = [p for p in wanted if p not in self.unread]
+            with ThreadPoolExecutor(max(1, min(len(wanted), PREFETCH_WORKERS))) as pool:
                 self.raw.update(zip(wanted, pool.map(lambda p: self.fetch(p, batch.get(p), p not in self.unread), wanted)))
 
     def person(self, user_id):

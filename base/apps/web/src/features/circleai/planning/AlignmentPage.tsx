@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { cn } from 'cn'
@@ -62,6 +62,12 @@ function Body({ data, period }: { data: Objectives; period: string }) {
   const showMap = canMap && view === 'map'
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const [picked, setPicked] = useState<{ key: string; id: string } | null>(null)
+  const [flash, setFlash] = useState<string | null>(null)
+  useEffect(() => {
+    if (!flash) return
+    const id = setTimeout(() => setFlash(null), 2500)
+    return () => clearTimeout(id)
+  }, [flash])
   const [over, setOver] = useState<Over>(NONE)
   const [seen, setSeen] = useState(data)
   if (seen !== data) { setSeen(data); setOver(NONE) }
@@ -79,7 +85,10 @@ function Body({ data, period }: { data: Objectives; period: string }) {
   const loose = objectives.filter((o) => o.level !== 'company' && !(o.parent_id && ids.has(o.parent_id)) && (!mine.length || mine.includes(o.owner.id)) && (!byObjective.length || byObjective.includes(o.id)) && (team === 'all' || o.team_id === team))
   const cov = data.coverage
   const linked = Object.values(over.link).flat()
-  const looseProjects = mine.length || narrowed ? [] : (cov?.not_aligned.projects ?? []).filter((p) => !linked.includes(p.id))
+  const listed = cov?.not_aligned.projects ?? []
+  const looseProjects = mine.length || narrowed ? [] : listed.filter((p) => !linked.includes(p.id))
+  // the server sends the full total: the name list is cut at 200
+  const looseTotal = mine.length || narrowed ? 0 : (cov?.not_aligned.projects_count ?? listed.length) - (listed.length - looseProjects.length)
   const coverage = cov && {
     ...cov,
     projects_serving: cov.projects_serving + cov.not_aligned.projects.filter((p) => linked.includes(p.id)).length,
@@ -87,10 +96,11 @@ function Body({ data, period }: { data: Objectives; period: string }) {
   }
 
   const shown = { objectives: new Set<string>(), projects: new Set<string>() }
-  walk(roots, (n) => (n.kind === 'objective' ? shown.objectives.add(n.objective.id) : n.kind === 'project' ? shown.projects.add(n.name) : null))
+  // with Not aligned only the tree is gone, so it adds nothing to the count
+  if (!onlyLoose) walk(roots, (n) => (n.kind === 'objective' ? shown.objectives.add(n.objective.id) : n.kind === 'project' ? shown.projects.add(n.name) : null))
   loose.forEach((o) => shown.objectives.add(o.id))
-  looseProjects.forEach((p) => shown.projects.add(p.name))
-  const none = shown.objectives.size === 0 && shown.projects.size === 0
+  const projectsShown = shown.projects.size + looseTotal
+  const none = shown.objectives.size === 0 && projectsShown === 0
 
   const leadList: Lead[] = useMemo(() => {
     const byId = new Map<string, Lead>()
@@ -111,6 +121,9 @@ function Body({ data, period }: { data: Objectives; period: string }) {
     } } })
   }
   const link = (project: { id: string; name: string }, o: Objective) => {
+    // show where the project went: open its objective, scroll to the row, flash it
+    setFlash(`p:${o.id}:${project.id}`)
+    setCollapsed((prev) => { const next = new Set(prev); next.delete(`o:${o.id}`); return next })
     setOver((prev) => ({ ...prev, link: { ...prev.link, [o.id]: [...(prev.link[o.id] ?? []), project.id] } }))
     patch(o, { project_ids: [...o.project_ids, project.id] }, () => setOver(NONE))
     const message = coverage
@@ -140,17 +153,17 @@ function Body({ data, period }: { data: Objectives; period: string }) {
           <div className="flex flex-col gap-3 px-6 pt-4">
             <h1 className="text-xl font-semibold">{coverage ? t('{n} of {total} projects serve an objective', { n: coverage.projects_serving, total: coverage.projects_total }) : t('Alignment, {period}', { period: periodName(period) })}</h1>
             <p className="text-sm text-muted-foreground">{t('{period}, {days}. Company objectives down to team objectives, projects and key results.', { period: periodName(period), days: tn(data.days_left, '{count} day left', '{count} days left') })}</p>
-            {coverage && !empty ? <CoverageCards coverage={coverage} objectives={loose.length} projects={looseProjects.length} objectivesTotal={data.objectives.length} /> : null}
+            {coverage && !empty ? <CoverageCards coverage={coverage} objectives={loose.length} projects={looseTotal} objectivesTotal={data.objectives.length} /> : null}
           </div>
           <div className="sticky top-0 z-10 flex flex-col gap-2 border-b border-border bg-background px-6 py-2">
             <div className="flex items-center justify-between gap-4">
-              <p aria-live="polite" className="text-sm">{t('Showing {objectives} and {projects}', { objectives: count(shown.objectives.size, 'objective'), projects: count(shown.projects.size, 'project') })}</p>
+              <p aria-live="polite" className="text-sm">{t('Showing {objectives} and {projects}', { objectives: count(shown.objectives.size, 'objective'), projects: count(projectsShown, 'project') })}</p>
               <LeadStack leads={leadList} selected={leads} viewerId={viewer} onToggle={(id) => setLeads((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))} onClear={() => setLeads([])} />
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <Choose label={t('Scope')} value={scope} onChange={(v) => setScope(v as Scope)} options={[
                 ['all', t('All levels {n}', { n: objectives.length })], ['company', t('Company objectives {n}', { n: objectives.filter((o) => o.level === 'company').length })],
-                ['team', t('Team objectives {n}', { n: objectives.filter((o) => o.level === 'team').length })], ['mine', t('Objectives I lead {n}', { n: objectives.filter((o) => o.owner.id === viewer).length })],
+                ['team', t('Team objectives {n}', { n: objectives.filter((o) => o.level === 'team').length })], ['mine', t('Mine {n}', { n: objectives.filter((o) => o.owner.id === viewer).length })],
               ]} />
               <ObjectivePicker objectives={pickable} rows={[]} none={null} picked={byObjective} onChange={(ids) => setParam('objective', ids.join(','))} />
           {teams.length ? <Choose label={t('Team')} value={team} onChange={(v) => setParam('team', v)} options={[['all', t('All teams')], ...teams.map((x) => [x.id, `${x.name} ${data.objectives.filter((o) => o.team_id === x.id).length}`] as [string, string])]} /> : null}
@@ -168,9 +181,9 @@ function Body({ data, period }: { data: Objectives; period: string }) {
               <EmptyState title={t('Nothing matches these filters')} sentence={t('Remove a lead or widen the scope.')} action={<Button onClick={clear}>{t('Clear filters')}</Button>} />
             ) : (
               <>
-                {showMap ? <AlignmentMap roots={onlyLoose ? [] : roots} loose={loose} looseProjects={looseProjects} picked={picked?.key ?? null} onPick={onPick} period={period} /> : onlyLoose ? null : <AlignmentTree roots={roots} collapsed={collapsed} onToggle={toggle} picked={picked?.key ?? null} onPick={onPick} />}
-                {!showMap && loose.length + looseProjects.length ? (
-                  <NotAligned objectives={loose} projects={looseProjects} targets={targets} onSetParent={setParent} onLink={link}
+                {showMap ? <AlignmentMap roots={onlyLoose ? [] : roots} loose={loose} looseProjects={looseProjects} picked={picked?.key ?? null} onPick={onPick} period={period} /> : onlyLoose ? null : <AlignmentTree roots={roots} collapsed={collapsed} onToggle={toggle} picked={picked?.key ?? null} onPick={onPick} flashKey={flash} />}
+                {!showMap && loose.length + looseTotal ? (
+                  <NotAligned objectives={loose} projects={looseProjects} total={looseTotal} targets={targets} onSetParent={setParent} onLink={link}
                     parents={(o) => objectives.filter((c) => c.id !== o.id && (o.level === 'team' ? c.level === 'company' : c.level !== 'person'))} />
                 ) : null}
               </>
@@ -182,7 +195,7 @@ function Body({ data, period }: { data: Objectives; period: string }) {
       {panelObjective ? (
         <>
           <button type="button" tabIndex={-1} aria-hidden className={cn('fixed inset-0 z-20 bg-foreground/10', mode === 'overlay' ? '' : 'scrim-overlay-only')} onClick={() => setPicked(null)} />
-          <AlignmentPanel key={panelObjective.id} objective={panelObjective} objectives={objectives} data={data} period={period} onClose={() => setPicked(null)} />
+          <AlignmentPanel mode={mode} key={panelObjective.id} objective={panelObjective} objectives={objectives} data={data} period={period} onClose={() => setPicked(null)} />
         </>
       ) : null}
     </div>

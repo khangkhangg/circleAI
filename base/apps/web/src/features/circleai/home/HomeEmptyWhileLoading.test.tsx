@@ -16,10 +16,11 @@ const project = {
 }
 
 // The page read stays pending when `homeLate`, the way a cold load looks on a slow link
-function serve(homeLate: boolean) {
+function serve(homeLate: boolean, milestonesLate = false) {
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
-    if (url.pathname.endsWith('/home')) {
+    if (milestonesLate && url.pathname.endsWith('/milestones')) return new Promise<Response>(() => undefined)
+  if (url.pathname.endsWith('/home')) {
       return homeLate
         ? new Promise<Response>(() => undefined)
         : Response.json({ scope: [], dates: [], can_edit: true, notes: [], waiting: [], proposals: [], projects: [] })
@@ -47,4 +48,12 @@ test('once settled, the empty lines show', async () => {
   serve(false)
   open()
   expect(await screen.findByText('This project serves no objective yet')).toBeTruthy()
+})
+
+test('no empty lines are shown while the milestones are still loading', async () => {
+  serve(false, true)
+  open()
+  await new Promise((resolve) => setTimeout(resolve, 150))
+  expect(screen.queryByText(/No key results to look back on/)).toBeNull()
+  expect(screen.queryByText('This project serves no objective yet')).toBeNull()
 })

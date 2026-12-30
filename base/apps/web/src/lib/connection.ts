@@ -116,10 +116,10 @@ export function watchReconnect(reconnect: () => void): () => void {
   }
 }
 
-/** The network failed or the server answered 5xx. A 4xx is an answer, not a lost connection. */
+/** The network failed, the server answered 5xx, or it is busy (429). A 4xx is an answer, not a lost connection. */
 export function isConnectionFailure(error: unknown): boolean {
   const status = (error as { status?: unknown } | null)?.status
-  return typeof status !== 'number' || status >= 500
+  return typeof status !== 'number' || status >= 500 || status === 429
 }
 
 /** `retry` of a core query (setup status, current user, workspaces): six more tries, and none after a 4xx. */
@@ -127,10 +127,28 @@ export function retryConnectionFailure(failureCount: number, error: unknown): bo
   return failureCount < 6 && isConnectionFailure(error)
 }
 
-/** `retryDelay` of a core query: 1, 2, 4, 8, 16, then 30 seconds. */
-export function connectionRetryDelay(attempt: number): number {
+/** `retry` of a side query (inbox counts, badges, recordings): a busy server (429) gets 3 tries, a 5xx gets 2, a 4xx none. */
+export function retrySideQuery(failureCount: number, error: unknown): boolean {
+  const status = (error as { status?: unknown } | null)?.status
+  return status === 429 ? failureCount < 3 : typeof status === 'number' && status >= 500 && failureCount < 2
+}
+
+/** `retry` of a page query: only a busy server (429) is tried again, 3 times. */
+export const retryBusy = (failureCount: number, error: unknown): boolean => (error as { status?: unknown } | null)?.status === 429 && failureCount < 3
+
+/** The seconds a 429 asked us to wait, when the error carries them (`retryAfter` or a `Retry-After` header). */
+function retryAfterMs(error: unknown): number {
+  const e = error as { retryAfter?: unknown; headers?: { get?: (name: string) => string | null } } | null
+  const seconds = Number(e?.retryAfter ?? e?.headers?.get?.('Retry-After'))
+  return Number.isFinite(seconds) ? seconds * 1000 : 0
+}
+
+/** `retryDelay` of every query: a 429 waits the longer of `Retry-After` and 2 s (at most 30 s), anything else 1, 2, 4, 8, 16, then 30 seconds. */
+export function retryDelay(attempt: number, error?: unknown): number {
+  if ((error as { status?: unknown } | null)?.status === 429) return Math.min(Math.max(retryAfterMs(error), 2000), 30_000)
   return Math.min(1000 * 2 ** attempt, 30_000)
 }
+export const connectionRetryDelay = retryDelay
 
 interface QueryLike {
   data: unknown

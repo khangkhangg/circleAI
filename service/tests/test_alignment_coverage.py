@@ -47,6 +47,12 @@ class Coverage(unittest.TestCase):
             self.assertEqual("private" in [p["id"] for p in loose["projects"]], reader is OWNER)
 
 
+    def test_total_is_the_full_count_when_the_name_list_is_cut(self):
+        base = self.base(OWNER, [f"q{i:03d}" for i in range(205)])
+        loose = portfolio.coverage(base, objectives.view(base, PERIOD, DAY))["not_aligned"]
+        self.assertEqual((loose["projects_count"], len(loose["projects"])), (205, 200))
+
+
 class MoveTop(unittest.TestCase):
     def test_top_goes_first_and_unknown_direction_is_refused(self):
         db = connect(":memory:")

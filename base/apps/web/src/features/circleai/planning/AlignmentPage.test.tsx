@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { AlignmentPage } from './AlignmentPage'
+import { buildTree } from './alignmentNodes'
 
 const original = globalThis.fetch
 afterEach(() => { cleanup(); globalThis.fetch = original })
@@ -15,7 +16,7 @@ const projects = ['Alpha', 'Beta', 'Gamma', 'Delta'].map((name, i) => ({ id: `p$
 const more = Array.from({ length: 7 }, (_, i) => ({ id: `m${i + 1}`, name: `More ${i + 1}` }))
 
 /** A tiny server: it keeps what a PATCH changes, so the page can refetch the truth. */
-function serve(withCoverage = true, big = false) {
+function serve(withCoverage = true, big = false, looseCount = 0) {
   const objectives: Record<string, unknown>[] = [
     objective('c1', 'Reduce churn', 'company', hana, { project_ids: ['p1'] }),
     objective('t1', 'Deliver on time', 'team', maya, { parent_id: 'c1', project_ids: ['p2'], key_results: [kr], team_id: 'tm1' }),
@@ -34,12 +35,13 @@ function serve(withCoverage = true, big = false) {
     }
     if (/\/objectives$/.test(url.pathname)) {
       const served = new Set(objectives.flatMap((o) => o.project_ids as string[]))
-      const loose = projects.filter((p) => !served.has(p.id))
+      const all = [...projects, ...Array.from({ length: looseCount }, (_, i) => ({ id: `x${i}`, name: `Extra ${i + 1}` }))]
+    const loose = all.filter((p) => !served.has(p.id))
       const teams = objectives.filter((o) => o.level === 'team')
       return Response.json({
         period: '2026-Q4', start: '2026-10-01', end: '2026-12-31', days_left: 5, starts_in: 0, gone: 0, ended: false, closed: null, can_edit: true, can_reopen: false,
-        projects: big ? [...projects, ...more] : projects, members: [], objectives, teams: [{ id: 'tm1', name: 'Product', member_ids: [] }, { id: 'tm2', name: 'Client', member_ids: [] }], within: null,
-        coverage: withCoverage ? { projects_total: 4, projects_serving: 4 - loose.length, team_total: 2, team_with_parent: teams.filter((o) => o.parent_id).length, with_key_result: 1, not_aligned: { objectives: teams.filter((o) => !o.parent_id).length, projects: loose } } : undefined,
+        projects: big ? [...all, ...more] : all, members: [], objectives, teams: [{ id: 'tm1', name: 'Product', member_ids: [] }, { id: 'tm2', name: 'Client', member_ids: [] }], within: null,
+        coverage: withCoverage ? { projects_total: all.length, projects_serving: all.length - loose.length, team_total: 2, team_with_parent: teams.filter((o) => o.parent_id).length, with_key_result: 1, not_aligned: { objectives: teams.filter((o) => !o.parent_id).length, projects: loose.slice(0, 60), projects_count: loose.length } } : undefined,
       })
     }
     return Response.json({ ok: true, items: [] })
@@ -178,4 +180,98 @@ test('the Map toggle shows from 768 px, switches the tree to the map and is gone
   expect(await screen.findByRole('region', { name: /^Company objectives/ })).toBeTruthy()
   expect(screen.queryByRole('tree')).toBeNull()
   window.matchMedia = media
+})
+
+test('Not aligned shows the real total, 50 rows at a time, then points to Projects', async () => {
+  serve(true, false, 130)
+  show()
+  const group = await screen.findByRole('region', { name: 'Not aligned' })
+  // 1 objective + 132 projects, though the server list holds 60 names
+  expect(within(group).getByText('133')).toBeTruthy()
+  expect(within(group).getByText('Showing 50 of 132 projects')).toBeTruthy()
+  expect(within(group).getAllByRole('button', { name: 'Link to objective' })).toHaveLength(50)
+  await userEvent.click(within(group).getByRole('button', { name: 'Show more' }))
+  expect(within(group).getAllByRole('button', { name: 'Link to objective' })).toHaveLength(60)
+  expect(within(group).queryByRole('button', { name: 'Show more' })).toBeNull()
+  expect(within(group).getByText('Showing 60 of 132 projects')).toBeTruthy()
+  expect(within(group).getByRole('link', { name: 'Open Projects for the rest' })).toBeTruthy()
+})
+
+test('the tree rows have one tab stop and move with the arrow keys', async () => {
+  serve()
+  show()
+  await screen.findByRole('tree')
+  const rows = screen.getAllByRole('treeitem')
+  expect(rows.filter((r) => r.tabIndex === 0)).toHaveLength(1)
+  rows[0].focus()
+  await userEvent.keyboard('{ArrowDown}')
+  expect(document.activeElement).toBe(rows[1])
+  expect(rows[1].tabIndex).toBe(0)
+  expect(rows[0].tabIndex).toBe(-1)
+  await userEvent.keyboard('{End}')
+  expect(document.activeElement).toBe(rows[rows.length - 1])
+  await userEvent.keyboard('{Home}')
+  expect(document.activeElement).toBe(rows[0])
+  await userEvent.keyboard('{ArrowLeft}')
+  expect(rows[0].getAttribute('aria-expanded')).toBe('false')
+  await userEvent.keyboard('{ArrowRight}')
+  expect(rows[0].getAttribute('aria-expanded')).toBe('true')
+  // an open parent: Right goes to its first child, Left on a leaf goes back to the parent
+  await userEvent.keyboard('{ArrowRight}')
+  const open = screen.getAllByRole('treeitem')
+  expect(document.activeElement).toBe(open[1])
+  const leaf = open.findLast((r) => !r.hasAttribute('aria-expanded') && Number(r.getAttribute('aria-level')) > 1)
+  leaf?.focus()
+  await userEvent.keyboard('{ArrowLeft}')
+  expect(Number(document.activeElement?.getAttribute('aria-level'))).toBeLessThan(Number(leaf?.getAttribute('aria-level')))
+  open[0].focus()
+  await userEvent.keyboard('{Enter}')
+  expect(await screen.findByText('Open objective')).toBeTruthy()
+})
+
+test('the node panel is an overlay below 1100 px and a column beside the tree from 1100', async () => {
+  const width = window.innerWidth
+  for (const [w, overlay] of [[1024, true], [1280, false]] as const) {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: w })
+    serve()
+    const view = show()
+    await userEvent.click(await screen.findByRole('button', { name: /^Reduce churn/ }))
+    const panel = await screen.findByLabelText('Reduce churn', { selector: 'aside' })
+    expect(panel.classList.contains('fixed')).toBe(overlay)
+    expect(panel.classList.contains('align-panel')).toBe(true)
+    view.unmount()
+  }
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: width })
+})
+
+test('the count line says what is shown, also with Not aligned only', async () => {
+  serve()
+  show()
+  await screen.findByRole('tree')
+  await userEvent.click(screen.getByRole('switch', { name: 'Not aligned only' }))
+  expect(screen.getByText('Showing 1 objective and 2 projects')).toBeTruthy()
+})
+
+test('Scope has one name for my objectives: Mine', async () => {
+  serve()
+  show()
+  await userEvent.click(await screen.findByRole('combobox', { name: 'Scope' }))
+  expect(screen.getByRole('option', { name: /^Mine/ })).toBeTruthy()
+  expect(screen.queryByRole('option', { name: /Objectives I lead/ })).toBeNull()
+})
+
+test('a linked project row is opened and flashed', async () => {
+  serve()
+  show()
+  await screen.findByRole('tree')
+  await userEvent.click(screen.getAllByRole('button', { name: 'Link to objective' })[0])
+  await userEvent.click(await screen.findByRole('option', { name: /Grow income/ }))
+  await userEvent.click(screen.getByRole('button', { name: 'Link project' }))
+  await waitFor(() => expect(screen.getByRole('treeitem', { name: /Gamma/ }).getAttribute('data-flash')).toBe('true'))
+})
+
+test('an objective row counts key results on track the way the Objectives page does', () => {
+  const o = objective('c1', 'Reduce churn', 'company', hana, { key_results: [kr, kr], on_track: 1 })
+  const [root] = buildTree({ objectives: [o], projects: [], teams: [] } as never, [o as never], 'all', [])
+  expect(root.sub).toContain('1 of 2 key results on track')
 })

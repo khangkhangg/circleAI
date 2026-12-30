@@ -1,3 +1,4 @@
+import { retryDelay, retrySideQuery } from '@/lib/connection'
 import { useEffect, useRef } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ai } from '../work/api'
@@ -25,7 +26,7 @@ export interface Inbox { waiting: Item[]; applied: Item[]; declined: Item[]; unn
 export interface Edit { title?: string; due?: string; person_id?: string; owner_name?: string; reason?: string; project_id?: string }
 
 export function useInbox(workspaceId: string, applied = false, enabled = true) {
-  return useQuery({ queryKey: ['circleai', 'inbox', workspaceId, applied], queryFn: () => ai<Inbox>(`${workspaceId}/inbox${applied ? '?tab=applied' : ''}`), enabled, retry: false, refetchInterval: 30_000 })
+  return useQuery({ queryKey: ['circleai', 'inbox', workspaceId, applied], queryFn: () => ai<Inbox>(`${workspaceId}/inbox${applied ? '?tab=applied' : ''}`), enabled, retry: retrySideQuery, retryDelay, refetchInterval: 30_000 })
 }
 
 /** Opening To decide reads the proposal notices, once per visit; the rows stay until the next refresh. */

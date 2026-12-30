@@ -3,7 +3,7 @@ import { t } from '@/features/circleai/i18n'
 import { Button } from '@/components/ui/button'
 import { Avatar, StatusBadge } from '../components/labels'
 import { CloseIcon } from '../shell/icons'
-import { PANEL } from '../work/work'
+import { cn } from 'cn'
 import type { Objective, Objectives } from './api'
 import { LevelChip } from './LevelChip'
 import { levelName } from './levels'
@@ -12,12 +12,12 @@ import { BADGE } from './resultConstants'
 import { amount } from './words'
 
 /** A short read-only summary of one objective, beside the tree. */
-export function AlignmentPanel({ objective, objectives, data, period, onClose }: { objective: Objective; objectives: Objective[]; data: Objectives; period: string; onClose: () => void }) {
+export function AlignmentPanel({ objective, objectives, data, period, onClose, mode = 'side' }: { mode?: 'side' | 'overlay'; objective: Objective; objectives: Objective[]; data: Objectives; period: string; onClose: () => void }) {
   const parent = objectives.find((o) => o.id === objective.parent_id)
   const badge = objective.state ? BADGE[objective.state] : undefined
   const projects = data.projects.filter((p) => objective.project_ids.includes(p.id))
   return (
-    <aside data-panel aria-label={objective.name} className={`flex min-h-0 min-w-0 flex-col gap-4 overflow-y-auto bg-surface p-4 ${PANEL}`}>
+    <aside data-panel aria-label={objective.name} className={cn('flex min-h-0 min-w-0 flex-col gap-4 overflow-y-auto border-l border-border bg-surface p-4 align-panel', mode === 'overlay' ? 'fixed inset-y-0 right-0 z-30 max-w-full animate-panel-enter' : 'shrink-0')}>
       <div className="flex items-center justify-between gap-2">
         <LevelChip level={objective.level} />
         <Button variant="ghost" size="icon-sm" aria-label={t('Close panel')} onClick={onClose}><CloseIcon className="size-4" /></Button>
@@ -29,6 +29,7 @@ export function AlignmentPanel({ objective, objectives, data, period, onClose }:
         {badge ? <StatusBadge kind={badge[0]}>{badge[1]}</StatusBadge> : null}
       </div>
       {objective.risk_reason ? <p className="text-sm text-muted-foreground">{objective.risk_reason}</p> : null}
+      {objective.key_results.length ? <p className="text-sm text-muted-foreground">{t('{n1} of {n2} key results on track', { n1: objective.on_track, n2: objective.key_results.length })}</p> : null}
       <dl className="flex flex-col gap-2 text-sm">
         <div className="flex items-center gap-4"><dt className="w-16 text-muted-foreground">{t('Lead')}</dt><dd className="flex items-center gap-2"><Avatar name={objective.owner.name ?? ''} />{objective.owner.name}</dd></div>
         <div className="flex items-center gap-4"><dt className="w-16 text-muted-foreground">{t('Team')}</dt><dd>{levelName(objective, data.teams)}</dd></div>

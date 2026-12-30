@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { firstLoadFailed } from '@/lib/connection'
-import { authGateState, initialLoginValues, recoveryRequestCopy } from './authState'
+import { authGateState, unavailableDetail, initialLoginValues, recoveryRequestCopy } from './authState'
 
 test('login prefills seeded credentials only in development', () => {
   expect(initialLoginValues(true)).toEqual({ email: 'test@example.com', password: 'password' })
@@ -68,5 +68,18 @@ test('public recovery copy directs users to the installation administrator', () 
   expect(recoveryRequestCopy).toEqual({
     title: 'Contact your administrator',
     detail: 'Your installation administrator can create a one-time password recovery link for you.',
+  })
+})
+
+describe('unavailable message', () => {
+  const ok = { isError: false, error: null }
+  test('a busy server, a 5xx or a lost network says it is trying again', () => {
+    for (const error of [{ status: 429 }, { status: 503 }, new TypeError('Failed to fetch')]) {
+      expect(unavailableDetail([ok, { isError: true, error }])).toBe('The server is busy. Trying again...')
+    }
+  })
+  test('only a refusal says the session could not be verified', () => {
+    expect(unavailableDetail([ok, { isError: true, error: { status: 403 } }])).toBe('The server could not verify this session.')
+    expect(unavailableDetail([ok, ok])).toBe('The server could not verify this session.')
   })
 })

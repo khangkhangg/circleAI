@@ -427,3 +427,14 @@ Added by neo-y after the ad7ee7b re-check (30 Dec, build ad7ee7b and ea6e142). S
 66. An empty state never shows while the data is still loading (skeleton first). Test: reload Project Home, the text "No key results" must not appear before the milestones load.
 67. A list filter menu is ordered by count (high to low), then name, and does not repeat identical names without a second line (parent, date). Test: Objectives menu.
 68. A moved or reordered item shows an Undo in its toast, like delete does. Test: Move to top on Projects.
+
+## Proposed Walbox additions (31 Dec 2026, Neo 3ee03b0)
+
+1. A count that is cut off must say so. If a list shows the first N rows, the number in the heading is the real total and the list has "Show more" (found: Alignment "Not aligned 200", true 403).
+2. A failed side request (badge counts, recordings, inbox) never replaces a page whose main data has loaded. Show the banner only for the main request.
+3. A 429 or "busy" answer retries once on its own after the Retry-After time, and the banner says how long to wait.
+4. A tree view (role=tree) supports Tab into the tree, ArrowUp/Down to move, ArrowRight/Left to open and close, Enter to open the panel.
+5. A side panel is a 440 px column from 1200 px, 400 px from 1100 px, and an overlay below 1100 px. It must not shrink the main table below 700 px.
+6. Pick lists with many near-equal names show a second line (parent, period or date) and never repeat one name with the same second line.
+7. After Link or Move, the toast names both items and gives the new total ("Linked A to B. 14 of 417 projects serve an objective") with Undo for at least 8 seconds.
+8. A quiet title field with no outline still needs a caret and a 1 px underline on focus for keyboard users.

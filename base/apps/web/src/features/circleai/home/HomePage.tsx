@@ -137,7 +137,7 @@ export function HomePage() {
   const me = useCurrentUser().data?.id
   const facts = planning.data?.projects.find((item) => item.id === projectId)
   // Empty lines wait for both reads, so a cached or half-loaded page never claims 'none yet'
-  const settled = !planning.isPending && !home.isPending
+  const settled = !planning.isPending && !home.isPending && !work.loading && !milestonesRead.isPending
   useEffect(() => { if (projectId) rememberProject(projectId) }, [projectId])
   useRailWhile(Boolean(picked.milestone || picked.line || showValue))
   // Home-error board

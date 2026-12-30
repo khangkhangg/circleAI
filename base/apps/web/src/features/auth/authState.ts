@@ -1,4 +1,5 @@
 import type { AuthUserResponse } from '@orbit/api/generated/types.gen'
+import { isConnectionFailure } from '@/lib/connection'
 
 interface AuthGateInput {
   /** `undefined` until the setup status has loaded once. */
@@ -20,6 +21,11 @@ export function initialLoginValues(development: boolean) {
 export const recoveryRequestCopy = {
   title: 'Contact your administrator',
   detail: 'Your installation administrator can create a one-time password recovery link for you.',
+}
+
+/** Why the gate cannot open: a busy server, a 5xx or a lost network only needs a moment; a refusal (403, 409) could not verify the session. */
+export function unavailableDetail(queries: { isError: boolean; error: unknown }[]): string {
+  return queries.some((query) => query.isError && isConnectionFailure(query.error)) ? 'The server is busy. Trying again...' : 'The server could not verify this session.'
 }
 
 export function authGateState(input: AuthGateInput): AuthGateState {

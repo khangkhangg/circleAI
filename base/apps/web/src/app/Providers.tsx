@@ -7,6 +7,7 @@ import { createApiClient, PAYMENT_REQUIRED_EVENT, UNAUTHORIZED_EVENT } from '@/a
 import { me } from '@orbit/api/generated/sdk.gen'
 import { ThemeProvider } from '@/lib/theme'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { retryDelay, retrySideQuery } from '@/lib/connection'
 import { ErrorBoundary } from '@/components/common/ErrorBoundary'
 import { clearExpiredSession, unlessStillSignedIn } from './authSession'
 
@@ -56,7 +57,7 @@ export function Providers({ children }: { children: ReactNode }) {
       new QueryClient({
         defaultOptions: {
           // a loaded server answers a read with "database is locked" or 502 for a moment
-          queries: { retry: (failures, error) => failures < 2 && [500, 502, 503].includes((error as { status?: number }).status ?? 0), staleTime: 30_000 },
+          queries: { retry: retrySideQuery, retryDelay, staleTime: 30_000 },
           mutations: { retry: false },
         },
       }),

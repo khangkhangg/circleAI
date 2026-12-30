@@ -9737,3 +9737,88 @@ Follows: 20 first rule (Insights should cap rows: broken, see 6), 44 px touch (c
 
 ### Counts
 Plan items 20: PASS 5 (3, 7, 13, 19, 10), FAIL 3 (2, 8, 17), PARTIAL 10 (1, 4, 5, 9, 11 as PASS-ish counted pass below, 12, 14, 15, 16, 18, 20), NOT TESTED 1 (6, hover). Counts above are by the table text: rows marked PASS: 3, 7, 10, 11, 13, 16 (box), 19 = 7; PASS (partly)/PARTIAL: 1, 4, 5, 9, 12, 14, 15, 18, 20 = 9; FAIL: 2, 8, 17 = 3; NOT TESTED: 6 = 1. Rubric checks (93): not run in full; this pass covered about 30 rows by measurement (C28/C37 touch size, C45 undo, focus ring, empty/loading states, sideways scroll, responsive) and did not do the Linear and Notion verdicts (C81 to C93): not judged.
+
+## Builder batch PW (31 Dec)
+
+Wrote `e2e/playwright/zz-verify-3ee03b0.spec.js` (14 cases, `ONLY=<case>`) and `docs/build/PW-SPEC-3EE03B0-31-Dec.md`. Checked with `node --check` only: no browser was run, because Neo was testing the Pi. Selectors for Alignment (Map toggle, Period and Team comboboxes, `#not-aligned`, panel `aside`) come from the source, not from a live run, so the first run may need selector fixes. The builder sections U2, U2b, U6, HF, DX and WP were not in the main GAPS.md, so the source of the pages was read instead.
+
+## Neo verify 3ee03b0 (31 Dec)
+
+Tool: Neo (BrowserOS) on Pi build 3ee03b0, bundle index-C1Jp2FEn.js (read in /settings footer: "CircleAI v0.6.0 · 3ee03b0"). Session "CircleAI UX test neo-k". Widths 1280/1200/1100/1024/768/390 were made by Neo `page.setViewportSize` (Neo made it work; no Playwright was run this pass). Pictures: `docs/build/shots-pi/2026-12-31-neo-3ee03b0/` (a = Alignment, b = new objective, c = Projects, d = Docs, e = Project Home, f = Work, h = Inbox, i = Insights). Board pictures `board-alignment-v2-*.jpg` do not exist, so "matches the board" is not judged; I used the numbers in the task text. Hover, drag and touch not tested (Neo cannot). Vietnamese switch not tested (it changes a setting). Chat message menu not tested (rows only appear on hover). Pi load 1 to 3 during the pass.
+
+### Part A, Alignment v2 (1440 unless said)
+
+| # | Item | Result | Measured | Picture |
+|---|---|---|---|---|
+| A1 | Title with coverage fact | PASS | "14 of 417 projects serve an objective" (28 px high) | a01 |
+| A2 | 4 compact cards, ~71 px high | PARTIAL | 81 px at 1440/1280/1200/768, 97 px at 1024 and 390 (text wraps) | a08 |
+| A3 | Not aligned card amber, title and number on one line | PASS | bg rgb(251,240,220), "Not aligned" and "200" on one line | a01 |
+| A4 | Count line | PARTIAL | "Showing 28 objectives and 119 projects"; it does not change when "Not aligned only" is on | a10 |
+| A5 | Leads stack | PASS | 1 avatar "MO" | a01 |
+| A6 | Scope dropdown | PARTIAL | options: All levels 28, Company objectives 28, Team objectives 0, Objectives I lead 28 (task says Company, Team, Mine) | a09 |
+| A7 | Period dropdown quarters only | PASS | Q4 2026, Q3 2026, Q1 2027 (no Month/Year/Table). Q2 2026 is missing | a09 |
+| A8 | Not aligned only toggle | PASS | tree rows 134 to 0, group stays | a10 |
+| A9 | Tree 4 levels, aria | PARTIAL | role=tree, aria-level 1 to 3 only (27/87/18). No team objectives exist, so level 4 not seen. aria-expanded is on the item, buttons have "Collapse/Expand <name>" labels | a01 |
+| A10 | Collapse | PASS | Collapse button 134 to 129 rows, Expand brings 134 back | a11 |
+| A11 | Progress rings, Level/Score/Status/Lead columns | PASS | rings 318; 4 columns visible at every width | a08 |
+| A12 | Not aligned group below tree, visible when collapsed | PASS | group is a separate section after the tree | a02 |
+| A13 | Not aligned count true | FAIL | card and group say 200; true number is 403 (417 - 14, same as Projects "No objective" headline 403). The list is cut at 200 rows with no "show more" and no note | a02 |
+| A14 | Link to objective picker | PASS | search box, rows 32 px (52 when name wraps) at 1440; button 44 px at 1024/768/390 | a04 |
+| A15 | Link then coverage goes up, Undo | PASS | headline 13 to 14 of 417, toast "Linked UX test archive to UX test 2026-12-31 neo-k obj. 14 of 417 projects serve an objective." with Undo; second link 15, Undo back to 14, objective back to 1 project | a05 |
+| A16 | Set parent picker | NOT TESTED | no team objective exists (Team objectives 0), so no row offers it | |
+| A17 | Node panel | PARTIAL | 440 px at 1440 and 1200; 400 px at 1100 and 1024 (task: 400 at 1200 to 1100, overlay below 1100); at 1024 it is NOT an overlay (static, main shrinks to 624 px); at 768 and 390 it is fixed full width. Esc closes. Buttons: Close panel, Open objective, Add project | a06, a07 |
+| A18 | Empty state | PASS | Q1 2027: "No objectives for Q1 2027" with explanation and New objective button | a12 |
+| A19 | Loading and error states | PARTIAL | first load 4.1 s and 3.0 s warm; skeleton not caught. Twice the whole page showed "CircleAI is unavailable, The server could not verify this session" (see N1) | |
+| A20 | Keyboard | FAIL | role=tree but rows are not focusable (focus stays on body), arrows do nothing. Tab reaches the row name buttons; Enter on a name opens the panel (not verified by key, only by click) | |
+| A21 | Responsive | PARTIAL | no sideways page scroll at 1440 to 390; at 390 the column header text is squashed ("Objective, project or Level key result") and the table scrolls sideways inside | a08 (390) |
+| A22 | Vietnamese | NOT TESTED | needs a settings change | |
+| A23 | First load | PASS | 4.1 s cold, 3.0 s warm (/alignment to tree visible) | |
+
+### Part B, re-check of 60f3033 items
+
+| # | Item | Result | Measured | Picture |
+|---|---|---|---|---|
+| B1 | Objective menu order and counts | PARTIAL | now sorted by count (2,2,1...,0,0). The long "UX test 2026-12-25 shell objective..." appears 4 times and is still not told apart (all say "Company, Q4 2026"). 6 rows with 0 projects remain | c04 |
+| B2 | Sticky block height 0 chip | PASS | 82 px at 1440 and 1280, 106 px at 1024 and 768 (all <= 120) | c07 |
+| B3 | Sticky block height 1 chip | PARTIAL | 120 px at 1440 and 1280 (limit met exactly); 156 px at 1024 and 768 (over 120) | c06 |
+| B4 | Dropdown labels readable at 1024/768 | PASS | text and chevron shown, 112 to 149 px wide, 44 px high | c06, c07 |
+| B5 | "No objective" count vs headline vs menu | FAIL | headline "403 projects", count line "Showing 50 of 403 projects", menu "No objective 48 projects". Headline and line agree now; menu does not | c05 |
+| B6 | Lead column at 1280 | PASS | header Lead at x 292 | c07 |
+| B7 | First row at 768 | PASS | row 1 below the 106 px block with no chip; with a chip the block is 156 px | c07 |
+| B8 | Docs click below last block focuses editor | PASS | click at (900,650) put focus in the editor | d05 |
+| B9 | Typing "Dependencies" does not open New task | PASS | no dialog, text landed in the bullet | d05 |
+| B10 | Docs title focus | PASS | no heavy rectangle: outline none, no border, no shadow. Note: no visible focus mark at all (see N7) | d03 |
+| B11 | Work toolbar at 390 | PASS | toolbar 210 px wide, scrollWidth = clientWidth, all targets 44 px | f01 |
+| B12 | Empty feature row height vs data rows | PARTIAL | looks equal (about 48 px) in the picture; not measured by row | f01 |
+| B13 | Chat message menu rows 44 px at 390 | NOT TESTED | menu opens on hover or long press | |
+| B14 | Project Home empty text under skeleton | PARTIAL | "No key results..." text present at 1.4 s while 9 skeleton blocks still showed (last skeleton gone at 7 s). The final state is also empty, so the text may be true | e01 |
+| B15 | Inbox Mentions hint | PASS | "Nobody has mentioned you. Type @ in a doc or chat to mention someone." (text only, no button) | h01 |
+| B16 | Insights load time, Still counting, 50 rows and Show more | FAIL | never loaded: the insights request returned 429 after 13 to 19 s on 3 tries; page shows "The server is busy right now". "longer than usual" hint at 10.2 s. "Still counting" never appeared. 50-row cap not seen | i01 |
+| B17 | Projects cold load | FAIL | /projects portfolio call took 14.4 s; the page then showed the busy banner because inbox and recordings returned 429 (see N1) | c01, c02 |
+
+### New findings, ranked
+
+1. High, N1, server: under one user, calls return 429 ("The server is busy right now") for: create objective (twice, then OK after 3 min), /projects (4 tries over 6 min), /insights (3 tries). Slow calls (portfolio 14 s, recordings 8 s, insights 13 to 19 s) come first, then small calls (inbox, recordings) get 429 in 15 to 25 ms. A 429 on the small side calls replaces the whole loaded page with the busy banner. Fix: queue or cache the slow calls, give side calls their own limit, and show the banner only for the main call. Also twice "CircleAI is unavailable, The server could not verify this session" on a normal page load.
+2. High, N2, Alignment: "Not aligned 200" is wrong (403) and the list stops at 200 rows with no notice. Fix: show the real count, page the list with "Show more".
+3. Medium, N3, Alignment: 200 "Link to objective" buttons are rendered at once (page 17,000 px tall). Fix: page at 50.
+4. Medium, N4, Alignment: tree is role=tree without roving focus or arrow keys. Fix: tabindex -1/0 on items and ArrowUp/Down/Left/Right/Enter.
+5. Medium, N5, Alignment node panel at 1024: stays beside the table (main 624 px) and is 400 px; spec says overlay below 1100. At 1200 it is 440, spec says 400.
+6. Medium, N6, Alignment 390: column header text is squashed and the table has its own sideways scroll; consider a card row without headers on phones.
+7. Low, N7, Docs: the title textarea has no visible focus mark at all (a quiet look is good, but give a thin underline or caret-only note in DESIGN-SYSTEM).
+8. Low, N8, Alignment: card height 81 px, board 71 px; 97 px at 1024 because "Go to the list" and text wrap.
+9. Low, N9, Alignment: count line ignores the "Not aligned only" toggle.
+10. Low, N10, Projects 1024: the "By objective" toggle is clipped at the right edge of the sticky block ("By ob"); sticky block with a chip is 156 px at 1024 and 768.
+11. Low, N11, Objectives vs Alignment: "Verify test objective" shows "0 of 3 on track" on Objectives and score 55% "At risk" on Alignment. Explain the two measures or align them.
+12. Low, N12, Work 390: milestone name cut to "M3 B...", "Link key result" cut in feature rows, people strip cut at "+14 r".
+13. Idea: the scope list says "Objectives I lead", the task and board say "Mine"; pick one name for Alignment, Objectives and My OKRs.
+14. Idea: after Link, scroll to the linked project under its objective and flash it.
+
+### Counts
+
+Part A (23 items): PASS 12 (A1, A3, A5, A7, A8, A10, A11, A12, A14, A15, A18, A23), PARTIAL 7 (A2, A4, A6, A9, A17, A19, A21), FAIL 2 (A13, A20), NOT TESTED 2 (A16, A22).
+Part B (17 items): PASS 9 (B2, B4, B6, B7, B8, B9, B10, B11, B15), PARTIAL 4 (B1, B3, B12, B14), FAIL 3 (B5, B16, B17), NOT TESTED 1 (B13).
+Rubric checks measured with numbers this pass: about 40 of 93 (C28 and C37 touch sizes, C41 to C51 undo and menus partly, C61 to C72 sizes, layout shift not measured). The full 93 were not run, and C81 to C93 Linear/Notion verdicts: Alignment tree and cards Partly like Linear (calm rows, quiet chips; but boxed rank and 200-row flat list are loud); Docs page Looks like Notion.
+
+### Test data
+
+Objective `UX test 2026-12-31 neo-k obj` (linked to project "UX test archive") and doc `UX test 2026-12-31 neo-k doc: Portal migration plan`. Cleanup: the objective was deleted from the Objectives row menu (toast with Undo, no confirm dialog; gone after the toast). The doc was moved to Trash and is left in Trash (not deleted forever). The project "UX test archive" was linked to my objective during the test; its link was not checked after the objective was deleted.

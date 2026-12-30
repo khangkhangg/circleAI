@@ -85,6 +85,7 @@ export function ProjectsPage() {
   const listKey = `${period}${archived ? '&archived=1' : ''}${extraQuery}`
   const phone = useMedia('(max-width: 639px)')
   const narrow = useMedia('(max-width: 1023px)')
+  const short = useMedia('(max-width: 1099px)')
   const scrollerRef = useRef<HTMLDivElement>(null)
   const headRef = useRef<HTMLDivElement>(null)
   const [stuck, setStuck] = useState(false)
@@ -280,7 +281,7 @@ export function ProjectsPage() {
             {teams.length ? <Choose label={t('Team')} value={team} onChange={setTeam} options={[['all', t('All teams')], ...teams.map((x) => [x.id, x.name] as [string, string])]} /> : null}
             <Choose label={t('Period')} value={period} onChange={(next) => setParam('period', next, false)} options={periods(new Date()).map((item) => [item, periodName(item)])} />
         <Button variant="ghost" onClick={() => setArchived(!archived)}>{archived ? t('Back to projects') : t('Archived')}</Button>
-            {data.objectives.length ? <label className="flex min-h-control items-center gap-2 whitespace-nowrap text-sm"><Switch checked={grouped} onCheckedChange={setGrouped} />{t('By objective')}</label> : null}
+            {data.objectives.length ? <label className="flex min-h-control items-center gap-2 whitespace-nowrap text-sm"><Switch checked={grouped} onCheckedChange={setGrouped} />{t(short ? 'Objective' : 'By objective')}</label> : null}
     </>
   )
   const filtered = people.length > 0 || objectives.length > 0 || team !== 'all' || period !== currentPeriod(new Date())
@@ -310,8 +311,8 @@ export function ProjectsPage() {
             <div className="flex items-center justify-between gap-4"><p className="text-sm text-muted-foreground">{periodName(period)}{data.starts_in ? '' : t(', {n1} left', { n1: count(data.days_left, 'day') })}.{data.results ? t(' {on_track} of {n2} on track.', { on_track: data.on_track, n2: count(data.results, 'key result') }) : ''}</p></div>
         </section>
         <div ref={headRef} className={cn('sticky top-0 z-20 -mx-6 flex flex-col gap-1.5 bg-background px-6 py-1.5', stuck && 'stuck-shadow')}>
-          <div className="flex items-center justify-between gap-4">
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <div className="flex flex-nowrap items-center justify-between gap-4">
+            <p className="flex min-w-0 items-center gap-2 whitespace-nowrap text-sm text-muted-foreground">
               {found.isPlaceholderData ? t('Updating…') : countLine}
               {next ? (
                 <Button variant="ghost" disabled={loadingMore} aria-busy={loadingMore} onClick={showMore}>
@@ -320,7 +321,7 @@ export function ProjectsPage() {
                 </Button>
               ) : null}
             </p>
-            <LeadStack leads={data.leads ?? []} selected={people} viewerId={me ?? ''} onToggle={toggleLead} onClear={() => setIds('lead', [])} max={narrow ? 3 : 5} />
+            <div className="shrink-0"><LeadStack leads={data.leads ?? []} selected={people} viewerId={me ?? ''} onToggle={toggleLead} onClear={() => setIds('lead', [])} max={narrow ? 3 : 5} /></div>
           </div>
           {phone ? (
             <div className="flex items-center gap-2">
@@ -334,7 +335,7 @@ export function ProjectsPage() {
             </div>
           ) : (
             <div className="flex flex-nowrap items-center gap-2 overflow-x-auto [scrollbar-width:none]">
-              {controls}
+              <div className="flex shrink-0 items-center gap-2">{controls}</div>
               <div className="ml-auto flex shrink-0 items-center gap-2">
               {layout === 'timeline' ? (
                 <>
@@ -346,7 +347,7 @@ export function ProjectsPage() {
               </div>
             </div>
           )}
-          <ObjectiveChips objectives={data.objectives} picked={objectives} onChange={(ids) => setIds('objective', ids)} />
+          <ObjectiveChips objectives={data.objectives} rows={data.projects} none={data.no_objective} picked={objectives} onChange={(ids) => setIds('objective', ids)} />
         </div>
         {phone ? (
           <Dialog open={filtersOpen} onOpenChange={setFiltersOpen}>

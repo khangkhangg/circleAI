@@ -49,7 +49,8 @@ export function buildTree(data: Objectives, objectives: Objective[], scope: Scop
       : []
     return {
       key: `o:${o.id}`, kind: 'objective', objective: o, name: o.name, depth, children, score: o.score, state: o.state ?? undefined, lead: o.owner,
-      sub: [o.level === 'team' ? levelName(o, data.teams) : '', tn(o.key_results.length, '{count} key result', '{count} key results'), tn(o.project_ids.length, '{count} project', '{count} projects')].filter(Boolean).join(', '),
+      sub: [o.level === 'team' ? levelName(o, data.teams) : '', // the same sentence and the same count as the Objectives page
+      o.key_results.length ? t('{n1} of {n2} key results on track', { n1: o.on_track, n2: o.key_results.length }) : '', tn(o.project_ids.length, '{count} project', '{count} projects')].filter(Boolean).join(', '),
     }
   }
   const ids = new Set(objectives.map((o) => o.id))

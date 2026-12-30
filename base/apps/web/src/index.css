@@ -1195,3 +1195,11 @@ html[lang='vi'] .rank-col { width: 3.5rem; }
 @utility map-board {
   min-width: 40rem;
 }
+
+/* Alignment node panel: 400 px from 1100, 440 px from 1200 (the board's rule). Below 1100 it is an overlay. */
+@utility align-panel {
+  width: 400px;
+  @media (width >= 1200px) {
+    width: 440px;
+  }
+}

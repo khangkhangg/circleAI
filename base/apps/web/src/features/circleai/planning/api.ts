@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { ai } from '../work/api'
 import { useProjects } from '@/features/tasks/api/projects'
 import { canRetry, plainFailure } from '../components/failure'
+import { retryBusy, retryDelay } from '@/lib/connection'
 import { t } from '@/features/circleai/i18n'
 
 export interface Named { id: string; name: string | null }
@@ -53,7 +54,9 @@ export interface Insight {
 export interface InsightList { problems: Insight[]; improvements: Insight[]; due: Insight[]; summary?: string; partial?: boolean; skipped?: number }
 
 export function usePlanning<T>(workspaceId: string, path: string, enabled = true, keep = false) {
-  return useQuery({ queryKey: ['circleai', 'planning', workspaceId, path], queryFn: () => ai<T>(`${workspaceId}/${path}`), enabled, retry: false, staleTime: 5_000, placeholderData: keep ? keepPreviousData : undefined })
+  const query = useQuery<T, Error>({ queryKey: ['circleai', 'planning', workspaceId, path], queryFn: () => ai<T>(`${workspaceId}/${path}`), enabled, retry: retryBusy, retryDelay, staleTime: 5_000, placeholderData: keep ? keepPreviousData : undefined })
+  // a refetch that fails keeps the page that loaded: the error shows only when there is nothing to show
+  return query.isError && query.data !== undefined ? ({ ...query, isError: false } as unknown as typeof query) : query
 }
 
 export function useSave(workspaceId: string) {

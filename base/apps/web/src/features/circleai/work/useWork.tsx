@@ -183,7 +183,8 @@ export function useWork(projectId: string, { board = true }: { board?: boolean }
     private: features.data?.private ?? {},
     aiOff: features.data?.ai_off ?? false,
     loading: tasks.isPending || statuses.isPending || milestones.isPending,
-    failed: tasks.isError || statuses.isError || milestones.isError ? () => void Promise.all([tasks.refetch(), statuses.refetch(), milestones.refetch()]) : undefined,
+    // a refetch that fails keeps the page: it fails only when a list never loaded
+    failed: [tasks, statuses, milestones].some((query) => query.isError && query.data === undefined) ? () => void Promise.all([tasks.refetch(), statuses.refetch(), milestones.refetch()]) : undefined,
     error: (tasks.error ?? statuses.error ?? milestones.error) as Error | null,
     featureError: features.error?.message,
     nameOf,

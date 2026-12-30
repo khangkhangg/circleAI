@@ -90,5 +90,25 @@ test('vi: every value keeps the exact {placeholders} of its key', () => {
 })
 
 test('vi: a lead is always a person in charge, never a team head', () => {
-  expect(entries.filter(([, v]) => /trưởng nhóm/i.test(v)).map(([k]) => k)).toEqual([])
+  expect(entries.filter(([, v]) => /trưởng (nhóm|dự án)/i.test(v)).map(([k]) => k)).toEqual([])
+})
+
+test('vi: no formal "nay" as a verb marker (only "hôm nay", "ngày nay", "đến nay")', () => {
+  expect(entries.filter(([, v]) => /(?<!hôm |ngày |đến )\bnay\b/i.test(v)).map(([k]) => k)).toEqual([])
+})
+
+test('vi: trash is always "thùng rác"', () => {
+  expect(entries.filter(([, v]) => /giỏ rác|sọt rác|thùng xóa|\btrash\b/i.test(v)).map(([k]) => k)).toEqual([])
+  expect(entries.filter(([k, v]) => /\btrash\b/i.test(k) && /rác/i.test(v) && !/thùng rác/i.test(v)).map(([k]) => k)).toEqual([])
+})
+
+test('vi: sub-tasks are "việc con" or "nhiệm vụ con", never a half-translation', () => {
+  const sub = entries.filter(([k]) => /sub-?tasks?\b/i.test(k))
+  expect(sub.filter(([, v]) => /sub|task|tác vụ con|(việc|vụ) phụ/i.test(v.replace(/\{[^}]+\}/g, ""))).map(([k]) => k)).toEqual([])
+  expect(sub.filter(([, v]) => !/\bcon\b/i.test(v) && !/\{[^}]+\}/.test(v) && !/\bcha\b/.test(v)).map(([k]) => k)).toEqual([])
+})
+
+test('vi: every key with a {placeholder} keeps the same count of each one', () => {
+  const count = (s: string) => (s.match(/\{[^}]+\}/g) ?? []).reduce<Record<string, number>>((a, p) => ((a[p] = (a[p] ?? 0) + 1), a), {})
+  expect(entries.filter(([k, v]) => JSON.stringify(count(k)) !== JSON.stringify(count(v))).map(([k]) => k)).toEqual([])
 })

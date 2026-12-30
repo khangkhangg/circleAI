@@ -3,7 +3,7 @@ import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router'
 import { createApiClient } from '@/api/client'
 import { LoadingScreen } from '@/components/common/LoadingScreen'
 import { firstLoadFailed } from '@/lib/connection'
-import { authGateState } from './authState'
+import { authGateState, unavailableDetail } from './authState'
 import { currentUserQueryOptions, useCurrentUser, useSetupStatus } from './api'
 import { loginDestination, loginPath } from './returnTo'
 import { clearBootHint } from '@/features/circleai/shell/bootHint'
@@ -20,7 +20,7 @@ export function AuthGate() {
     failed: firstLoadFailed(setup) || firstLoadFailed(user),
   })
   if (state === 'unavailable') {
-    return <OrbitUnavailable detail="The server could not verify this session." onRetry={() => { void setup.refetch(); void user.refetch() }} />
+    return <OrbitUnavailable detail={unavailableDetail([setup, user])} onRetry={() => { void setup.refetch(); void user.refetch() }} />
   }
   if (state === 'setup') return <Navigate to="/setup" replace />
   if (state === 'login') clearBootHint()
