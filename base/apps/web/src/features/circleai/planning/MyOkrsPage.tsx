@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button'
 import { Link } from 'react-router'
 import { useCurrentUser } from '@/features/auth/api'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
@@ -49,7 +50,7 @@ export function MyOkrsPage() {
               <Link to="/check-in" className="inline-flex min-h-control items-center rounded-md bg-primary px-3 font-medium text-primary-foreground">{t('Check in')}</Link>
             </div>
           ) : null}
-          {mine.length === 0 ? <EmptyState title={t('No key results are yours yet')} sentence={t('A key result shows here when you are its owner.')} /> : null}
+          {mine.length === 0 ? <EmptyState title={t('No key results are yours yet')} sentence={t('A key result shows here when you are its owner.')} action={<Button render={<Link to={'/objectives'} />} nativeButton={false}>{t('Objectives')}</Button>} /> : null}
           {tasks.length ? (
             <section className="flex flex-col">
               <h2 className="text-base font-semibold">{t('Tasks of mine that move a key result')}</h2>

@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button'
 import { Link, useSearchParams } from 'react-router'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { locale, t, tn } from '@/features/circleai/i18n'
@@ -68,7 +69,7 @@ export function AlignmentPage() {
           <Choose label={t('Period')} value={period} onChange={(next) => go({ period: next })} options={periodsFor(scale, new Date()).map((item): [string, string] => [item, periodName(item)])} />
           <ViewSwitch label={t('Layout')} value={table ? 'table' : 'tree'} onChange={(next) => setParams({ period, ...(next === 'table' ? { view: 'table' } : {}) })} views={[{ id: 'tree', label: t('Tree') }, { id: 'table', label: t('Table') }]} />
         </div>
-        {objectives.length === 0 ? <EmptyState title={t('No objectives for {n1}', { n1: periodName(period) })} sentence={scale === 'quarter' ? t('An objective says what you want to reach. Its key results are the numbers that show it.') : t('Objectives are set by quarter. Pick Quarter.')} /> : null}
+        {objectives.length === 0 ? <EmptyState title={t('No objectives for {n1}', { n1: periodName(period) })} sentence={scale === 'quarter' ? t('An objective says what you want to reach. Its key results are the numbers that show it.') : t('Objectives are set by quarter. Pick Quarter.')} action={<Button render={<Link to={`/objectives?period=${period}&new=1`} />} nativeButton={false}>{t('New objective')}</Button>} /> : null}
         {within && objectives.length ? <p className="text-sm text-muted-foreground">{t('Objectives are set by quarter. Showing {period}.', { period: periodName(within) })}</p> : null}
         <div>{(table ? objectives : roots).map((item) => row(item, 0))}</div>
         {!table && loose.length ? <section><h2 className="text-sm text-muted-foreground">{t('Not aligned to a company objective')}</h2>{loose.map((item) => row(item, 0))}</section> : null}

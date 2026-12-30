@@ -1,3 +1,5 @@
+import { Link } from 'react-router'
+import { Button } from '@/components/ui/button'
 import { SectionTitle } from '../components/SectionTitle'
 import { useEffect, useState } from 'react'
 import { PageTitle } from '../components/PageTitle'
@@ -70,7 +72,7 @@ export function RoadmapPage() {
   if (work.loading) return <PageLoading title={t('Roadmap')} />
   const today = new Date().toLocaleDateString('en-CA')
   const groups = buildWork(work.all, work.featureIds, milestones, work.statuses, today)
-  if (!milestones.length) return <div className="flex flex-1 flex-col gap-4 p-6"><PageTitle>{t('Roadmap')}</PageTitle><EmptyState title={t('No milestones yet')} sentence={t('Add milestones on the project Home, and they show here on weeks.')} /></div>
+  if (!milestones.length) return <div className="flex flex-1 flex-col gap-4 p-6"><PageTitle>{t('Roadmap')}</PageTitle><EmptyState title={t('No milestones yet')} sentence={t('Add milestones on the project Home, and they show here on weeks.')} action={<Button render={<Link to={`/projects/${projectId}/home`} />} nativeButton={false}>{t('Project home')}</Button>} /></div>
 
   const byId = new Map(work.all.map((task) => [task.id, task]))
   const stuck = work.all.filter((task) => statusOf(task, work.statuses) === 'blocked' && waitingFor(task.description))

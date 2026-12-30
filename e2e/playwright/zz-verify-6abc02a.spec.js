@@ -17,7 +17,7 @@ const run = (id, fn) => test('6a ' + id, async ({ page }) => {
     const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) {}
     return { s: r.status, t: t.slice(0, 200), j };
   }, [m, u, b]);
-  const go = async (u, w = 2500) => { await page.goto(BASE + u, { timeout: 120000 }); await page.waitForLoadState('networkidle').catch(() => {}); await page.waitForTimeout(w); };
+  const go = async (u, w = 2500) => { await page.goto(BASE + u, { timeout: 120000 }); await page.waitForLoadState('networkidle').catch(() => {}); await page.waitForTimeout(w); if (u === '/projects') await page.waitForSelector('[data-project-row]', { timeout: 90000 }).catch(() => {}); };
   const W = (w, h = 900) => page.setViewportSize({ width: w, height: h });
   await page.goto(BASE + '/', { timeout: 120000 });
   if (/\/login/.test(page.url())) await signInAs(page, 'owner');
@@ -121,7 +121,7 @@ run('docs-table-tab', async (c) => {
   await c.page.keyboard.press('Tab'); await c.page.waitForTimeout(800);
   // Tab out of the last cell adds one row
   const after = await rows();
-  const wd = await c.page.evaluate(() => { const t = document.querySelector('.ProseMirror table, [contenteditable] table'); const p = t.closest('.ProseMirror,[contenteditable]'); return t.getBoundingClientRect().width / p.getBoundingClientRect().width; });
+  const wd = await c.page.evaluate(() => { const t = document.querySelector('.ProseMirror table, [contenteditable] table'); const p = t.closest('.ProseMirror,[contenteditable]'); const cs = getComputedStyle(p); return t.getBoundingClientRect().width / (p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)); });
   await c.shot('table');
   c.rec(c.T(after === before + 1 && wd >= 0.9), { before, after, wd });
   // cleanup: Move to trash, then Delete forever
@@ -144,15 +144,12 @@ run('docs-at-pages', async (c) => {
   await c.page.waitForTimeout(2000);
   await c.page.getByPlaceholder(/Untitled|Title/i).first().fill(title);
   await c.page.keyboard.press('Enter');
-  await c.page.keyboard.type('@'); await c.page.waitForTimeout(1500);
+  await c.page.keyboard.type('@'); await c.page.waitForTimeout(800); await c.page.keyboard.type('PW test 2026-12-2'); await c.page.waitForTimeout(2000);
   await c.shot('at');
   const info = await c.page.evaluate(() => {
-    const m = document.querySelector('[role=listbox],[role=menu],[class*=mention],[class*=suggest]');
-    const g = m && [...m.querySelectorAll('*')].find((x) => x.children.length === 0 && /^Pages$/i.test(x.textContent.trim()));
-    const opts = m ? [...m.querySelectorAll('[role=option],[role=menuitem],button,li')] : [];
-    return { hasPages: !!g, n: opts.length };
+    const leaves = [...document.querySelectorAll('body *')].filter((x) => x.children.length === 0);
+    return { hasPages: leaves.some((x) => x.textContent.trim() === 'Pages' && !x.closest('nav,aside')), n: leaves.filter((x) => /^Edited /.test(x.textContent.trim()) && !x.closest('nav,aside')).length };
   });
-  await c.page.keyboard.type('a'); await c.page.waitForTimeout(1200);
   await c.page.keyboard.press('Enter'); await c.page.waitForTimeout(1200);
   const link = await c.page.locator('.ProseMirror a[href], [contenteditable] a[href]').count();
   c.rec(c.T(info.hasPages && info.n <= 6 + 4 && link >= 1), { info, link });

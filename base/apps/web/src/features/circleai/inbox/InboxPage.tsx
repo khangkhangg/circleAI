@@ -283,7 +283,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
             </Group>
           )
         })}
-        {!rows.length && !unnamed.length && !notices.length && !due.length && !help.requests.length && !help.notices.length ? <div className="pt-6"><EmptyState title={t('Nothing needs your decision.')} /></div> : null}
+        {!rows.length && !unnamed.length && !notices.length && !due.length && !help.requests.length && !help.notices.length ? <div className="pt-6"><EmptyState title={t('Nothing needs your decision.')} action={<Button render={<Link to={'/notes/upload'} />} nativeButton={false}>{t('Record a meeting')}</Button>} /></div> : null}
         {declined.length ? (
           <section className="flex flex-col">
             <Button variant="ghost" className="self-start" aria-expanded={showDeclined} onClick={() => setShowDeclined(!showDeclined)}>{t('Declined {length} · Restore for 30 days', { length: declined.length })}</Button>
