@@ -30,7 +30,7 @@ export function ConnectionLine() {
   const status = useConnectionStatus()
   if (status === 'connected') return null
   return (
-    <div role="status" data-slot="connection-line" className="shrink-0 px-4 pb-1 text-xs text-muted-foreground max-[899px]:px-3">
+    <div role="status" data-slot="connection-line" className="absolute inset-x-0 top-0 z-10 bg-background/95 px-4 py-1 text-xs text-muted-foreground max-[899px]:px-3">
       {t('Reconnecting… Messages you send now are sent when you are back online.')}
     </div>
   )

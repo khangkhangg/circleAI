@@ -551,6 +551,25 @@
     min-height: 44px;
   }
 }
+
+/* Checklist boxes keep a 20 px box with a 44 px hit area on touch. */
+@media (any-pointer: coarse) {
+  [data-slot='page-editor'] [data-content-type='checkListItem'] input[type='checkbox'] {
+    appearance: none;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    margin: -12px;
+    border: 12px solid transparent;
+    background: var(--surface) content-box;
+    outline: 1px solid var(--border-strong);
+    outline-offset: -12px;
+    border-radius: 0;
+  }
+  [data-slot='page-editor'] [data-content-type='checkListItem'] input[type='checkbox']:checked {
+    background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3L13 4.5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E") center / 14px no-repeat content-box;
+  }
+}
 [data-slot='page-editor'] [data-content-type='database'] { max-width: 100%; overflow-x: auto; }
 
 /* Empty-block hints (List, Heading, Toggle) read as plain muted text, not italic. */
@@ -1082,6 +1101,8 @@ html[lang='vi'] .work-list > * { --milestone-columns: minmax(0, 1fr) 132px 200px
 .proj-cols { --proj-rank: 2rem; display: flex; flex-wrap: wrap; gap: 0 0.5rem; margin-bottom: -1px; /* the row's 1 px border stays inside 64 */ }
 html[lang='vi'] .proj-cols { --proj-rank: 4rem; }
 @media (any-pointer: coarse) { .proj-cols { --proj-rank: 2.75rem; } }
+/* The status badge in a project row is a focusable tip trigger, 20 px high in a narrow list. */
+@media (any-pointer: coarse) and (max-width: 1199px) { [data-project-row] [tabindex='0'] { display: flex; align-items: center; min-height: var(--control-h); } }
 @container (min-width: 42rem) { .proj-cols { margin-bottom: 0; display: grid; gap: 1rem; grid-template-columns: var(--proj-rank) minmax(0, 1fr) 6rem 6rem 6rem; } }
 @container (min-width: 64rem) {
   .proj-cols { grid-template-columns: var(--proj-rank) minmax(11rem, 1fr) minmax(0, 1fr) 6rem 6rem 6rem 4rem; }

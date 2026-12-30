@@ -78,6 +78,32 @@ test('diagnose layout', async ({ page }) => {
     }
   }
 
+  if (only === 'ue13' && process.env.UE13P) {
+    const small = () => page.evaluate(() => {
+      const sel = 'button,a[href],input,select,textarea,[role=button],[role=checkbox],[role=switch],[role=tab],[role=menuitem],[role=option],summary,[tabindex="0"]';
+      const out = [];
+      for (const e of document.querySelectorAll(sel)) {
+        const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
+        if ((r.width === 0 && r.height === 0) || cs.visibility === 'hidden' || e.closest('[aria-hidden=true],[hidden]')) continue;
+        if (r.width >= 44 && r.height >= 44) continue;
+        const label = (e.getAttribute('aria-label') || e.textContent || e.getAttribute('placeholder') || '').trim().replace(/\s+/g, ' ').slice(0, 28);
+        const cl = String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className).replace(/\s+/g, ' ').trim();
+        const badge = e.tagName === 'SPAN' && e.getAttribute('tabindex') === '0';
+        out.push({ tag: e.tagName.toLowerCase() + (e.type ? ':' + e.type : ''), label, w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top + scrollY), cls: cl.slice(0, 120), group: badge ? 'status-badge' : e.tagName.toLowerCase() + '|' + cl.split(' ').filter(x => !/^(hover|focus|data-|aria-)/.test(x)).slice(0, 6).join(' ') });
+      }
+      return out;
+    });
+    const res = {};
+    for (const w of [390, 768, 1024]) {
+      await W(w); await go('/projects', 2000); await page.waitForFunction(() => document.querySelectorAll('span[tabindex="0"]').length > 3, null, { timeout: 60000 }).catch(() => {}); await page.waitForTimeout(1500); await shot('ue13-projects-' + w);
+      const list = await small(); const g = {};
+      for (const x of list) { (g[x.group] ||= { n: 0, sizes: new Set(), labels: [] }); g[x.group].n++; g[x.group].sizes.add(x.w + 'x' + x.h); if (g[x.group].labels.length < 4) g[x.group].labels.push(x.label); }
+      res[w] = { total: list.length, badge: list.filter(x => x.group === 'status-badge').length, groups: Object.entries(g).map(([k, v]) => ({ k, n: v.n, sizes: [...v.sizes].slice(0, 4), labels: v.labels })).sort((a, b) => b.n - a.n), list };
+      rec('ue13p', w, { total: res[w].total, badge: res[w].badge, docW: await page.evaluate(() => document.documentElement.scrollWidth) });
+    }
+    fs.writeFileSync(path.join(OUT, 'ue13-projects.json'), JSON.stringify(res, null, 1));
+  }
+
   if (only === 'ua02') {
     const m = () => page.evaluate(() => {
       const R = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return Math.round(b.left) + '-' + Math.round(b.right) + ' w' + Math.round(b.width); };

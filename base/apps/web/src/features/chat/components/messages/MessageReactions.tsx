@@ -37,7 +37,7 @@ export function MessageReactions({ message }: { message: Message }) {
                   data-new={initial.has(reaction.emoji) ? undefined : ''}
                   aria-pressed={own}
                   aria-label={t('{emoji} {count}, {names} reacted', { emoji: reaction.emoji, count: reaction.userIds.length, names })}
-                  className="inline-flex h-6 min-w-10 items-center justify-center gap-1 rounded-full border border-border bg-muted/50 px-2 text-xs font-medium text-muted-foreground tabular-nums outline-none transition-[scale] duration-[120ms] ease-out animation-duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.97] data-new:animate-in data-new:fade-in-0 data-new:zoom-in-90 data-own:border-primary/40 data-own:bg-primary/10 data-own:text-foreground hover-fine:not-data-own:hover:bg-muted"
+                  className="inline-flex h-6 touch:min-h-11 min-w-10 items-center justify-center gap-1 rounded-full border border-border bg-muted/50 px-2 text-xs font-medium text-muted-foreground tabular-nums outline-none transition-[scale] duration-[120ms] ease-out animation-duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.97] data-new:animate-in data-new:fade-in-0 data-new:zoom-in-90 data-own:border-primary/40 data-own:bg-primary/10 data-own:text-foreground hover-fine:not-data-own:hover:bg-muted"
                   onClick={() => react(message, reaction.emoji)}
                 />
               }
@@ -56,7 +56,7 @@ export function MessageReactions({ message }: { message: Message }) {
         data-slot="reaction-add"
         aria-label={t('Add reaction')}
         aria-haspopup="dialog"
-        className="inline-flex h-6 min-w-10 items-center justify-center rounded-full border border-dashed border-border text-muted-foreground outline-none hover-fine:opacity-0 hover-fine:group-hover/message:opacity-100 focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/50 hover-fine:hover:bg-muted"
+        className="inline-flex h-6 touch:min-h-11 min-w-10 items-center justify-center rounded-full border border-dashed border-border text-muted-foreground outline-none hover-fine:opacity-0 hover-fine:group-hover/message:opacity-100 focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/50 hover-fine:hover:bg-muted"
         onClick={(event) => openPicker(message, event.currentTarget, 'start')}
       >
         <SmileCircle className="size-4" />

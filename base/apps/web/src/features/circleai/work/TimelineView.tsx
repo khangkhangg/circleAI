@@ -15,7 +15,7 @@ import { locale, t, tn } from '@/features/circleai/i18n'
 import { shortDay } from '../inbox/words'
 
 const ICONS = { todo: TodoIcon, 'in-progress': ProgressIcon, done: DoneIcon, blocked: BlockedIcon }
-const NAME = 'sticky left-0 z-10 flex h-8 max-xl:h-11 w-64 shrink-0 items-center gap-2 overflow-hidden border-r border-border pr-2 xl:w-80'
+const NAME = 'sticky left-0 z-10 flex h-8 max-xl:h-11 w-64 shrink-0 items-center gap-2 overflow-hidden border-r border-border pr-2 @4xl:w-80'
 // the chart has no room for the weekday
 const dayMonth = (date?: string | null) => shortDate(date).replace(/^\D+ /, '')
 const plural = (count: number, word: string) => tn(count, `{count} ${word}`, `{count} ${word}s`)
@@ -224,7 +224,7 @@ const stateWord = (done: number, total: number, blocked: boolean, late: boolean,
       <>
         <Summary from={from} to={to} share={group.total ? group.done / group.total : 0} diamond={Boolean(group.milestone?.target_at)} />
         {nextAt === undefined ? null : <Diamond x={nextAt} mid={mid} hollow />}
-        {beside(from, end + 8, text.length * 6.5, <span className="truncate text-muted-foreground">{text}</span>, 'bg-sunken')}
+        {beside(from, end + 8, text.length * 6.5, <span title={text} className="truncate text-muted-foreground">{text}</span>, 'bg-sunken')}
         <Off from={from} to={end} />
       </>
     )
@@ -327,7 +327,7 @@ const stateWord = (done: number, total: number, blocked: boolean, late: boolean,
   })
 
   const chevron = (id: string, open: boolean, title: string) => (
-    <button type="button" aria-label={`${open ? t('Close') : t('Open')} ${title}`} aria-expanded={open} onClick={() => setToggled((old) => ({ ...old, [id]: !open }))} className={cn('h-control w-5 shrink-0 rounded-md', focusRing)}>
+    <button type="button" aria-label={`${open ? t('Close') : t('Open')} ${title}`} aria-expanded={open} onClick={() => setToggled((old) => ({ ...old, [id]: !open }))} className={cn('h-control w-5 shrink-0 rounded-md touch:w-11', focusRing)}>
       {open ? <ChevronDownIcon /> : <ChevronRightIcon />}
     </button>
   )
@@ -369,7 +369,7 @@ const stateWord = (done: number, total: number, blocked: boolean, late: boolean,
 
   return (
     <div className="flex flex-col text-sm">
-      <div ref={box} onScroll={(event) => setLeft(event.currentTarget.scrollLeft)} className="overflow-x-auto">
+      <div ref={box} onScroll={(event) => setLeft(event.currentTarget.scrollLeft)} className="@container overflow-x-auto">
         {/* the chart is at least as wide as its dates, and narrow windows scroll it */}
         <div className="relative w-max">
           <div className="flex h-18 bg-sunken text-xs">

@@ -7,6 +7,7 @@ import type { PageSummary } from '@orbit/api/generated/types.gen'
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Emoji } from '@/components/common/Emoji'
 import { Modal } from '@/components/common/Modal'
+import { relativeEditTime } from '@/features/docs/lastEdited'
 import { ancestorsOf, pageTitle } from '@/features/docs/pageTree'
 
 const TEXT = {
@@ -56,7 +57,9 @@ export function PageLinkDialog({
                 {page.icon ? <Emoji value={page.icon} /> : page.kind === 'database' ? <Grid className="size-4" /> : <FileText className="size-4" />}
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate">{pageTitle(page)}</span>
-                  {parent ? <span className="truncate text-xs text-muted-foreground/70">{pageTitle(parent)}</span> : null}
+                  <span className="truncate text-xs text-muted-foreground/70">
+                    {parent ? pageTitle(parent) : `Edited ${relativeEditTime(Date.parse(page.updated_at), Date.now())}`}
+                  </span>
                 </span>
               </CommandItem>
             )

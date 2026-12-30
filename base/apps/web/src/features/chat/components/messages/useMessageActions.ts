@@ -19,6 +19,8 @@ import {
   type IconComponent,
 } from 'reicon-react'
 import { toast } from 'sonner'
+import { replyCountLabel } from './messageText'
+import { confirmAction } from '@/components/common/confirmAction'
 import type { DropdownMenuContent } from '@/components/ui/dropdown-menu'
 import { useChatContext } from '../../api/chatContext'
 import { useDeleteMessage, useMarkUnread, useSetPinned, useToggleReaction } from '../../api/mutations'
@@ -115,7 +117,9 @@ export function useMessageActions({ deferred, inThread, onReply, onForward, onAd
     )
   }
 
-  function remove(message: Message) {
+  async function remove(message: Message) {
+    // the replies go with a root that has them: ask first
+    if (message.replyCount && !(await confirmAction({ title: t('Delete this message?'), description: replyCountLabel(message.replyCount), confirmLabel: t('Delete'), danger: true }))) return
     deferred.remove({
       id: message.id,
       message: t('Message deleted'),

@@ -523,8 +523,8 @@ export function ResultPanel({
       label={t('Key result')}
       crumb={
         <span className="flex min-w-0 items-center gap-1.5">
-          <span className="shrink-0">{t('Objectives')}</span>
-          <ChevronRightIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden />
+          {phone ? null : <><span className="shrink-0">{t('Objectives')}</span>
+          <ChevronRightIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden /></>}
           {objective ? (
             <>
               {/* replace, so Back does not step through the panels one by one */}
@@ -571,7 +571,7 @@ export function ResultPanel({
           {canEdit ? (
             <div>
               <div className="group relative min-h-control">
-              <h2 aria-hidden className="line-clamp-2 break-words rounded-md px-1 text-xl font-semibold group-hover:bg-hover group-focus-within:hidden" title={draft.name}>{draft.name}</h2>
+              <h2 aria-hidden className="line-clamp-2 break-words rounded-md px-1 text-panel font-semibold group-hover:bg-hover group-focus-within:hidden" title={draft.name}>{draft.name}</h2>
               <InlineEditableTitle
                 className="absolute inset-0 h-full opacity-0 group-focus-within:static group-focus-within:h-auto group-focus-within:opacity-100"
                 label={t('Name')}
@@ -580,7 +580,7 @@ export function ResultPanel({
               />
             </div>
             </div>
-          ) : <h2 className="line-clamp-2 break-words text-xl font-semibold" title={result.name}>{result.name}</h2>}
+          ) : <h2 className="line-clamp-2 break-words text-panel font-semibold" title={result.name}>{result.name}</h2>}
           <p data-meta className="flex flex-wrap items-center gap-2 text-sm">
             {result.state ? <StatusBadge kind={kind}>{label}</StatusBadge> : null}
             <span className={CHIP}>{result.owner.name}</span>

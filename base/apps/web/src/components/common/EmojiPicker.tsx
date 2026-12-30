@@ -1,5 +1,5 @@
 import { EmojiPicker as Frimousse, type EmojiPickerListCategoryHeaderProps, type EmojiPickerListEmojiProps, type EmojiPickerListRowProps } from 'frimousse'
-import { useContext, useState } from 'react'
+import { Children, isValidElement, useContext, useMemo, useState, type ReactNode } from 'react'
 import { Search4 as Search } from 'reicon-react'
 import { Button } from '@/components/ui/button'
 import { Tip } from '@/components/common/Tip'
@@ -16,12 +16,29 @@ function CategoryHeader({ category, ...props }: EmojiPickerListCategoryHeaderPro
   )
 }
 
-function Row({ children, ...props }: EmojiPickerListRowProps) {
-  return (
-    <div data-slot="emoji-row" className="scroll-my-1.5 px-1.5" {...props}>
-      {children}
-    </div>
-  )
+const FIRST = ['thumbs up', 'red heart', 'grinning face', 'smiling face with smiling eyes', 'fire', 'party popper', 'clapping hands', 'folded hands']
+
+/** Frimousse sorts a search by label and tag hits only, so "thumbs" puts thumbs down first. Lower sorts first. */
+function rank(label: string, query: string) {
+  const text = label.toLowerCase()
+  return (text.startsWith(query) ? 0 : 2) + (FIRST.includes(text) ? 0 : 1)
+}
+
+// shortcut: reorders inside one row of 9 only, Frimousse owns the order across rows, replace when it adds a sort option
+function sortRow(children: ReactNode, query: string) {
+  const items = Children.toArray(children)
+  const label = (item: ReactNode) => (isValidElement<{ emoji?: { label?: string } }>(item) ? (item.props.emoji?.label ?? '') : '')
+  return query ? items.sort((a, b) => rank(label(a), query) - rank(label(b), query)) : items
+}
+
+function makeRow(query: string) {
+  return function Row({ children, ...props }: EmojiPickerListRowProps) {
+    return (
+      <div data-slot="emoji-row" className="scroll-my-1.5 px-1.5" {...props}>
+        {sortRow(children, query)}
+      </div>
+    )
+  }
 }
 
 function EmojiButton({ emoji, ...props }: EmojiPickerListEmojiProps) {
@@ -42,6 +59,7 @@ export function EmojiPicker({ onPick, onRemove, custom = false }: { onPick: (emo
   const customEmoji = useContext(CustomEmojiContext)
   const [search, setSearch] = useState('')
   const query = search.trim().toLowerCase()
+  const Row = useMemo(() => makeRow(query), [query])
   const customNames = custom ? [...customEmoji.keys()].filter((name) => name.includes(query)) : []
   return (
     <Frimousse.Root

@@ -341,3 +341,22 @@ How to use it. For each check, walk the screen, take a screenshot of the proof, 
 | C38 | iPad with the panel | Open the panel at 1024 and 768 | List 520 px or wider, or the panel lies over the list below its breakpoint. Names are not cut to 4 letters. Rail is 64 px at 768. Close has a dim layer or a back button | medium |
 | C39 | Phone 390 | Open every screen at 390 | scrollWidth is not above clientWidth. Names have a full line. The bottom bar leads to every screen (proposed, owner call, UI-TEST 10) | high |
 | C40 | Hover, drag and reach | Use touch and keyboard only on a row, a board, the one primary action | No control shows only on hover. Every drag has a menu path. The board shows it scrolls (edge fade or snap). On a phone the primary action is at the bottom | medium |
+
+## Proposed Walbox additions (2026-12-30)
+
+Proposed by neo-w after the Docs and Chat walk. None of these change an existing rule. The owner approves them.
+
+1. Title fields: a page title that wraps must grow its box (auto height, line-height 1.2 or more). A fixed box with a smaller line height clips text, and Vietnamese accents then collide with the next line.
+2. A header row keeps its actions: title and topic truncate (`min-width: 0`), action buttons never shrink or leave the screen. Test with a 90 character topic at 1440, 1280 and 768.
+3. Every block that can end a document (table, callout, code, page link) leaves a trailing empty paragraph, and a click below the last block focuses it.
+4. Tables: Tab in the last cell adds a row, the first row is drawn as a header (600, `--sunken`), and the table is 100 percent wide with the same grip menu wording as list rows (Add above, Add below, Delete last, one icon style).
+5. Floating menus (slash, mention, emoji) flip or shift to stay inside the window, and a menu of more than 12 rows is grouped and searchable. Templates never sit in the same list as blocks.
+6. Pickers for links to pages show a second line (space and last edited) and open as a popover at the caret, not a blurring modal. A page link used inside a sentence is inline.
+7. Destructive row actions (Delete forever, Archive) sit in a "..." menu or ask first. No screen shows a column of red buttons. After a delete or trash, go to the list, never to another real record.
+8. Undo toasts last 10 seconds, name the thing in 40 characters or fewer, and say what else goes with it ("2 replies").
+9. Offline and reconnect banners dock above the composer in reserved space and never cover a title.
+10. Search results show the matched text with the match in bold, and search covers every content type the app has (chat messages as well as docs).
+11. Touch: on a coarse pointer, message and block actions are reachable without hover (a visible "..." per row), and inline chips and name buttons are 44 px tall. Checkbox rows in documents get a 44 px row.
+12. Emoji: reaction emoji are allowed because they are user content. Built-in chrome (callout icon, empty states) uses token SVG icons, never colour emoji.
+13. Settings that are one thing show one control (Full width and Wide text column become one "Wide page" toggle), and the same setting uses the same control in every dialog (Private: cards or switch, pick one).
+14. Rail and list-pane behaviour: below 1100 px the second pane (doc list, channel list) collapses, and at 768 a visible button in the header opens it. A user must never lose the way to sibling pages.

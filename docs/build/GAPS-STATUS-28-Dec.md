@@ -363,3 +363,86 @@ N4-19 (chat header at 1200 px, 31eda0b PASS), N5-21 (rank beyond row 50, 344825b
 ### Known failures still open
 
 R6-04 (Workload team switch lag 5 s, cold load 12 s), R6-05, R6-06, R6-08, UF20 (rows at 17 s), UI13, R4-10, R4-18, UJ and Section 4 timing rows not re-measured, and every row in section 3 that this update does not name.
+
+## 30 Dec evening update (2026-12-30, end of day)
+
+Docs only. GAPS.md status cells were not edited, nothing was committed, the Pi was not touched. Rule kept: FIXED only with a Pi PASS (numbers or a picture) written on 30 Dec. Build checked: e06e043 (all sections below). Counts below are from the 30 Dec table, so FIXED is still a floor and BUILT-UNSEEN a ceiling.
+
+Sections used: Playwright verify (30 Dec, agent v13), Playwright verify member session, Playwright verify seeded rows (agent v14), Neo visual verify e06e043, Neo firm workflow, and the e06e043 layout, redo table (called "Layout recheck" in the request). Not found in GAPS.md: a section named "Layout recheck" and one named "Docs and delete recheck". The checks 12b (Insights Try again) and 13 (project delete with Undo) sit inside Neo firm workflow and are used as the delete recheck. Four Pass bullets about Insights, delete Undo, Workload title and doc title sit under "Layout diagnosis" but count the same as the Neo visual verify list (13 screens), so I used them.
+
+### Counts
+
+| Status | 30 Dec | Net change | 30 Dec evening |
+| --- | --- | --- | --- |
+| FIXED (seen on the Pi) | 401 or more (floor) | +23 | 424 or more (floor) |
+| BUILT-UNSEEN | up to 385 | -11 | up to 374 |
+| PARTLY | 81 | -2 | 79 |
+| OPEN | 94 | -9 | 85 |
+| UNKNOWN | 147 | -1 | 146 |
+| WONT-FIX or by design | 19 | 0 | 19 |
+| INFO | 11 | 0 | 11 |
+| Total | 1,138 | 0 | 1,138 |
+
+Old status of some rows is not stated in any file. I took it as: OPEN for 279, 359, UA20, NF48, UD23, N4-02, N5-03; PARTLY for 45, UF32, N4-20; UNKNOWN for UA01; BUILT-UNSEEN for PD13 and UG17. If one is wrong, two buckets shift by 1.
+
+### Rows promoted to FIXED this pass (23)
+
+| Row | From | Evidence (build e06e043, section) |
+| --- | --- | --- |
+| 277 | BUILT-UNSEEN | v13: toast "Archived" with Undo, project not archived after Undo |
+| 362 | BUILT-UNSEEN | v14: Owner picker opens, search empty on reopen |
+| PD12 | BUILT-UNSEEN | v14: Open roadmap 91 x 44 px at 390 |
+| PD13 | BUILT-UNSEEN | v14: phone panel shows Back with the Projects crumb (picture, the script rule did not match) |
+| UB04 | BUILT-UNSEEN | v13: no "Saving" at open or 8 s later; Neo visual verify: Saving shows while typing, empty at rest |
+| UE23 | BUILT-UNSEEN | v13: same check as UB04 (untouched doc only) |
+| N4-08 | BUILT-UNSEEN | Neo visual verify: Untitled rows grey (92,92,86, 6.5:1) against titled rows in ink |
+| N4-14 | BUILT-UNSEEN | Neo visual verify: phone task panel title 24 px / 600; layout redo check 7: textarea 24 px. The cut crumb is a new finding below |
+| UG17 | BUILT-UNSEEN | v13: Undo button shown, comment back after Undo |
+| RG04b | OPEN | v13: 0 hits of "build None" on /insights, /projects, release, / (page text only) |
+| UA20 | OPEN | v13: @ in a comment lists Maya Okafor, Role Admin |
+| NF48 | OPEN | v13: check-in sheet 390 x 844 at x 0, y 0 |
+| N4-02 | OPEN | layout redo check 2: Due right 624 <= panel left 640, Progress hidden; Neo visual verify: Due and Progress end 10 px before the panel at 1024 |
+| N5-03 | OPEN | Neo visual verify: skeleton, then "Try again" 88 x 44 at 12 to 18 s at 390; check 12b: Try again at 10.8 s |
+| 279 | OPEN | v14: intake forms card lists the form, builder shows Preview and Copy link |
+| 359 | OPEN | v14: Quality block 960 px wide, no overflow at 1440 |
+| UD23 | OPEN | v14: Delete task gives one toast with Undo |
+| 45 | PARTLY | v13: J moved `?project=` to the next row, K came back. Focus return after Esc was not re-run here |
+| UF32 | PARTLY | v14: Build input at 390 is 120 x 44 px |
+| N4-20 | PARTLY | layout redo check 3 and Neo visual verify: "Enter to create more" shows, 12 px, no wrap |
+| UA01 | UNKNOWN | v14: Close inside the panel, 1440 right 1424 of 1440, 1024 right 1008 of 1024 (390 passed earlier, line 7679) |
+| PD16, PD18 | BUILT-UNSEEN | Stale cleanup from GAPS-TRIAGE-30-Dec-2.md. The PASS is in Neo sweep round 7 (lines 7838, 7839), which is not one of the named sections |
+| (Not counted) PD11, PD19, UE15 | already FIXED | Triage marks them stale. PASS exists (Vc1 28 Dec, 26 Dec). Only the UNKNOWN cell in GAPS.md is old; no count change |
+
+Moved but not to FIXED: R6-05 from OPEN to PARTLY. Neo visual verify: Objectives with a panel open no longer scrolls sideways (1440 of 1440), but key result names still cut to about 120 px with an ellipsis.
+
+### Stayed as they were
+
+| Row | Status | Why |
+| --- | --- | --- |
+| UG21 | OPEN | member1 sees Delete task (8 menu items) |
+| UF20 | PARTLY | Member session PASS only: members see "no access" on Workload. Owner cold load (17 s) has no new PASS |
+| UH17 | already FIXED | Member session PASS is a second PASS (line 6322 says FIXED seen 26 Dec) |
+| UI18 | UNKNOWN | Guest is the only read-only role and cannot open Objectives |
+| N5-09 | PARTLY | Layout redo check 4: Tickets rows 48 px at 390 (PASS). But Neo visual verify: Tickets title cut to one letter. Inbox proposal rows not measured |
+| N5-07 | FIXED | Second PASS only |
+| UNK-13, UNK-16 | BUILT-UNSEEN | No PASS in the named sections; triage says live check needs a non-lead member and older items |
+| UD05, UD18, NF35 | unchanged | v13 FAIL (controls 98 x 40; gone page has no link) |
+| UD08, UA01 v13, 279 v13, 359 v13, UI18, PD12 v13 | n/a | NOT TESTED in v13; later v14 results used above |
+| C42, C44, C49, 327-346, 319-325 | unchanged | PASS lines name rubric checks or row ranges, not single rows. Not promoted by id |
+
+### Findings from these sections with no row id (not added to the total)
+
+1. Tickets list at 390: title cut to one letter ("P...") by the chip, owner and date (Neo visual verify, medium).
+2. Phone task panel head has no Back and the crumb reads "/ MER-98 / M" (medium). Phone key result panel crumb cut to "Key res", title 20 px against 24 px (low).
+3. Work list at 1024 with a panel: milestone name shrinks to "M", panel breadcrumb 99 px for 140 px of text (low).
+4. Try again gives no pressed look for 1.5 s (low). Home reflows 200 px when Team load arrives after an archive (low).
+5. Passes without an id: tab title Workload and "Untitled" doc, delete and archive show a toast with Undo (check 13: restore took more than 2.5 s on two earlier runs), Insights Try again.
+6. Neo firm workflow: F1 to F26 are product findings (no Type field at that build, Complete project missing, KR with no Target shows Missed, toasts stack). Type field and Complete are built since (1889b2d); not in the named sections, so nothing was promoted from them.
+
+### Known failures still open from these sections
+
+UG21, UD05, UD18, NF35, Tickets 390 title cut, phone panel crumbs, R6-04, R6-06, R6-08, UF20 owner cold load, UI13, R4-10, R4-18, and every row in section 3 not named above.
+
+### Promoted this pass (list)
+
+277, 362, PD12, PD13, UB04, UE23, N4-08, N4-14, UG17, PD16, PD18, RG04b, UA20, NF48, N4-02, N5-03, 279, 359, UD23, 45, UF32, N4-20, UA01.

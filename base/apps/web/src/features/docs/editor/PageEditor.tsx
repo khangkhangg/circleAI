@@ -5,6 +5,8 @@ import { use, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useS
 import { createPortal } from 'react-dom'
 import { QueryClientContext, type QueryClient } from '@tanstack/react-query'
 import { SuggestionMenu } from '@blocknote/core'
+import { TableHandlesExtension } from '@blocknote/core/extensions'
+import { flip, offset, shift, size } from '@floating-ui/react'
 import { CommentsExtension } from '@blocknote/core/comments'
 import { en } from '@blocknote/core/locales'
 import { withCollaboration } from '@blocknote/core/yjs'
@@ -538,7 +540,32 @@ function PageEditorInner({
   }
 
   /** Cmd/Ctrl+Enter and Escape for fields that submit or cancel (comments, the new task dialog). */
+  // a table or media block at the end gets an empty paragraph after it, so the caret can leave it
+  const keepTrailingParagraph = (ed: typeof editor) => {
+    const last = ed.document.at(-1)
+    if (ed.isEditable && last && ['table', 'image', 'video', 'audio', 'file'].includes(last.type)) {
+      ed.insertBlocks([{ type: 'paragraph' }], last, 'after')
+    }
+  }
+
   const onKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
+    // Tab in the last table cell adds a row and moves into it (Notion, Linear)
+    if (event.key === 'Tab' && !event.shiftKey && editor.isEditable && !editor.getExtension(SuggestionMenu)?.shown()) {
+      const cell = (event.target as HTMLElement).closest('td,th')
+      const block = cell && !cell.nextElementSibling && !cell.parentElement?.nextElementSibling ? editor.getTextCursorPosition().block : null
+      if (block?.type === 'table') {
+        event.preventDefault()
+        event.stopPropagation()
+        editor.getExtension(TableHandlesExtension)?.addRowOrColumn(block.content.rows.length - 1, { orientation: 'row', side: 'below' })
+        // shortcut: caret placed through the DOM, replace if ProseMirror drops it
+        requestAnimationFrame(() => {
+          const row = (cell?.closest('table')?.querySelector('tr:last-child td,tr:last-child th') ?? null) as HTMLElement | null
+          const target = row?.querySelector('p') ?? row
+          if (target) window.getSelection()?.collapse(target, 0)
+        })
+        return
+      }
+    }
     const { submitShortcut: submit, onEscape: escape } = keysRef.current
     // with Shift it is the page's own shortcut (the new task dialog's "create and add another")
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !event.shiftKey && submit) {
@@ -657,11 +684,15 @@ function PageEditorInner({
           slashMenu={false}
           formattingToolbar={false}
           comments={false}
-          onChange={onChange ? (changed) => onChange(toStoredContent(changed.document, fileScope)) : undefined}
+          onChange={(changed) => {
+            keepTrailingParagraph(changed)
+            onChange?.(toStoredContent(changed.document, fileScope))
+          }}
         >
           {sideMenu ? <BlockSideMenuController /> : null}
           <SuggestionMenuController
             triggerCharacter="/"
+            floatingUIOptions={slashFloating}
             getItems={async (query) => (task ? getTaskSlashMenuItems(editor, query, onTemplate) : getPageSlashMenuItems(editor, slashActions, query))}
           />
           <FormattingToolbarController formattingToolbar={formattingToolbar} />
@@ -789,6 +820,23 @@ function userResolver(membersLoaded: Promise<void>, latest: Latest) {
 /** The BlockNote link anchor an event happened in, if any. */
 function linkAnchor(target: EventTarget | null): HTMLAnchorElement | null {
   return target instanceof Element ? target.closest<HTMLAnchorElement>('a[data-inline-content-type="link"]') : null
+}
+
+// keeps the slash menu inside the viewport: flip above the caret, slide in from the edge, scroll when tall
+const slashFloating = {
+  useFloatingOptions: {
+    middleware: [
+      offset(10),
+      flip({ padding: 10 }),
+      shift({ padding: 8 }),
+      size({
+        padding: 10,
+        apply({ elements, availableHeight }) {
+          elements.floating.style.maxHeight = `${Math.max(160, availableHeight)}px`
+        },
+      }),
+    ],
+  },
 }
 
 function opensNewTab(event: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean }): boolean {

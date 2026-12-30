@@ -70,7 +70,7 @@ test('every task under a feature has one indent, and the tasks of the milestone 
 })
 
 test('the name column is wide enough for a long feature name at 1440', () => {
-  expect(nameCells(draw())[0]!.className).toContain('xl:w-80')
+  expect(nameCells(draw())[0]!.className).toContain('@4xl:w-80')
 })
 
 test('overdue is coloured text on the bar label, not a pill, and a finished task has none', () => {

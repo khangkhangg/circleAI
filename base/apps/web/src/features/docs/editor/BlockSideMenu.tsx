@@ -20,6 +20,7 @@ import {
 import { offset } from '@floating-ui/react'
 import { useMemo } from 'react'
 import { LampOn } from 'reicon-react'
+import { duplicateBlock } from './blockActions'
 import { usePageEditorContext } from './pageEditorContext'
 import { applyTurnInto, canTurnBlock, choiceMatches, databaseTurn, turnIntoChoices, type TurnIntoChoice } from './turnInto'
 
@@ -115,6 +116,36 @@ function TurnDatabaseItem() {
   )
 }
 
+/** Duplicate and Move up or down, with the keys that already do the move. */
+function BlockActionItems() {
+  const Components = useComponentsContext()!
+  const editor = useBlockNoteEditor()
+  const block = useExtensionState(SideMenuExtension, {
+    editor,
+    selector: (state) => state?.block,
+  })
+  if (!block) return null
+  const Item = ({ label, keys, run }: { label: string; keys?: string; run: () => void }) => (
+    <Components.Generic.Menu.Item
+      className="bn-menu-item"
+      onClick={() => {
+        editor.focus()
+        run()
+      }}
+    >
+      {label}
+      {keys ? <span className="ml-auto pl-4 text-xs text-muted-foreground">{keys}</span> : null}
+    </Components.Generic.Menu.Item>
+  )
+  return (
+    <>
+      <Item label="Duplicate" run={() => duplicateBlock(editor, block.id)} />
+      <Item label="Move up" keys="Ctrl+Shift+Up" run={() => editor.moveBlocksUp(block.id)} />
+      <Item label="Move down" keys="Ctrl+Shift+Down" run={() => editor.moveBlocksDown(block.id)} />
+    </>
+  )
+}
+
 function BlockDragMenu() {
   const Components = useComponentsContext()!
   const dict = useDictionary()
@@ -122,6 +153,7 @@ function BlockDragMenu() {
     <DragHandleMenu>
       <TurnIntoItem>Turn into</TurnIntoItem>
       <TurnDatabaseItem />
+      <BlockActionItems />
       <BlockColorsItem>{dict.drag_handle.colors_menuitem}</BlockColorsItem>
       <TableRowHeaderItem>{dict.drag_handle.header_row_menuitem}</TableRowHeaderItem>
       <TableColumnHeaderItem>{dict.drag_handle.header_column_menuitem}</TableColumnHeaderItem>

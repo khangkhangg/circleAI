@@ -52,7 +52,7 @@ import { PageTrashPreview } from './PageTrashPreview'
 
 /** The docs page's main pane (hidden on phones while the page list shows). */
 function DocsPane({ className, ...props }: ComponentProps<typeof Pane>) {
-  return <Pane className={cn('max-[899px]:group-data-[view=index]/docs:hidden', className)} {...props} />
+  return <Pane className={cn('max-[639px]:group-data-[view=index]/docs:hidden', className)} {...props} />
 }
 
 /** Desktop lands on the first page; phones show the page list first (the tree is the whole screen there). */

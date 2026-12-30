@@ -564,7 +564,7 @@ export function DocTree({
 
   return (
     <InAppSidebar>
-    <section className={cn('flex min-h-0 min-w-0 flex-col', inAppSidebar ? 'flex-1' : 'h-full w-[260px] shrink-0 border-r border-border bg-background max-[899px]:w-full max-[899px]:border-r-0 max-[899px]:group-data-[view=doc]/docs:hidden')}>
+    <section className={cn('flex min-h-0 min-w-0 flex-col', inAppSidebar ? 'flex-1' : 'h-full w-[260px] shrink-0 border-r border-border bg-background max-[639px]:w-full max-[639px]:border-r-0 max-[639px]:group-data-[view=doc]/docs:hidden')}>
       {inAppSidebar ? (
         <SidebarListHeader label="Pages">
           {optionsMenu(<Button type="button" variant="ghost" size="icon-xs" aria-label="Documents options" />)}

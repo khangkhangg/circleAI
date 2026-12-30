@@ -30,7 +30,7 @@ export function MessageToolbar({ message }: { message: Message }) {
       role="toolbar"
       aria-label={t('Message actions')}
       data-slot="message-toolbar"
-      className="absolute -top-5 right-4 z-10 hidden items-center gap-0.5 rounded-xl border border-border bg-background p-0.5 shadow-sm [&_button]:size-9 animate-appear group-focus-visible/message:flex group-has-[:focus-visible]/message:flex group-data-menu-open/message:flex hover-fine:group-hover/message:flex max-[899px]:hidden!"
+      className="absolute -top-5 right-4 z-10 hidden items-center gap-0.5 rounded-xl border border-border bg-background p-0.5 shadow-sm [&_button]:size-9 animate-appear group-focus-visible/message:flex group-has-[:focus-visible]/message:flex group-data-menu-open/message:flex hover-fine:group-hover/message:flex max-[899px]:flex! max-[899px]:border-0 max-[899px]:bg-transparent max-[899px]:shadow-none max-[899px]:[&>:not(:last-child)]:hidden"
     >
       {quickEmojis.map((emoji) => (
         <Button key={emoji} variant="ghost" size="icon" className="text-base" aria-label={t('React with {emoji}', { emoji })} onClick={() => react(message, emoji)}>

@@ -49,7 +49,7 @@ export function CalloutView({ block, editor, contentRef }: CalloutViewProps) {
             />
           }
         >
-          <Emoji value={emoji} />
+          {emoji === CALLOUT_DEFAULT_EMOJI ? <i className="fa-regular fa-lightbulb" aria-hidden /> : <Emoji value={emoji} />}
         </PopoverTrigger>
         <PopoverContent align="start" className="w-auto gap-0 p-0">
           <EmojiPicker onPick={pick} />

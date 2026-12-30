@@ -51,6 +51,7 @@ import { EmptyState, LoadFailure, PageLoading } from '../components/states'
 import { SidePanel } from '../components/overlays'
 import { ColorDot } from '@/components/common/ColorDot'
 import { PanelShell } from '@/components/ui/PanelShell'
+import { useIsPhone } from '@/features/chat/pages/useChatViewport'
 import { BlockedIcon, CalendarIcon, CheckIcon, ChevronRightIcon, ClipIcon, LayersIcon, ExternalIcon, MoreIcon, PlusIcon, TrashIcon } from '../shell/icons'
 import { StatusMenu, useWork } from './useWork'
 import { AddRow } from './WorkPage'
@@ -304,7 +305,8 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   }, [saved])
   // a right column needs 1280 px, below that the fields sit in the page
   const narrow = useWidthBelow(1280)
-  if (work.loading) return panel ? <SidePanel label={t('Task')} onClose={panel.onClose}>
+  const phone = useIsPhone()
+  if (work.loading) return panel ? <SidePanel label={t('Task')} phone={phone} onClose={panel.onClose}>
         <div aria-busy="true" className="flex flex-col gap-3 p-2">
           <div className="h-8 w-3/4 animate-pulse rounded-md bg-muted motion-reduce:animate-none" />
           {[0, 1, 2, 3, 4, 5].map((row) => (
@@ -604,8 +606,8 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const place = ids.indexOf(taskId)
   const actions = (
       <>
-        <Button variant="ghost" size="icon" title={t('Open full page')} className="shrink-0" onClick={() => navigate(`/work/${projectId}/${task.id}`)}><ExternalIcon /><span className="sr-only">{t('Open full page')}</span></Button>
-        {panel && place >= 0 ? <span className="shrink-0 whitespace-nowrap text-sm tabular-nums text-muted-foreground">{t('{n1} of {n2}', { n1: place + 1, n2: ids.length })}</span> : null}
+        <Button variant="ghost" size="icon" title={t('Open full page')} className="shrink-0 max-sm:hidden" onClick={() => navigate(`/work/${projectId}/${task.id}`)}><ExternalIcon /><span className="sr-only">{t('Open full page')}</span></Button>
+        {panel && place >= 0 ? <span className="shrink-0 whitespace-nowrap text-sm tabular-nums text-muted-foreground max-sm:hidden">{t('{n1} of {n2}', { n1: place + 1, n2: ids.length })}</span> : null}
         {menu}
       </>
     )
@@ -615,7 +617,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       at = work.all.find((item) => item.id === at?.parent_task_id)
     }
     const crumb = panel ? <div className="flex min-w-0 items-center gap-1 text-sm text-muted-foreground"><PanelCrumb project={project?.name} chain={chain} identifier={identifier} onOpen={(id) => (panel.onMove ? panel.onMove(id) : navigate(`/work/${projectId}/${id}`))} /></div> : undefined
-    return <PanelShell label={isFeature ? t('Feature') : t('Task')} className="w-full min-w-0 flex-1" actions={<>{copy}{actions}</>} crumb={projectsQuery.isPending ? CRUMB_SKELETON : crumb} onClose={panel.onClose}>{main}{panel || feature ? null : properties}</PanelShell>
+    return <PanelShell label={isFeature ? t('Feature') : t('Task')} phone={phone} className="w-full min-w-0 flex-1" actions={<>{copy}{actions}</>} crumb={projectsQuery.isPending ? CRUMB_SKELETON : crumb} onClose={panel.onClose}>{main}{panel || feature ? null : properties}</PanelShell>
   }
 
   return (

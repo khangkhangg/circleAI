@@ -162,7 +162,7 @@ export function ProjectsPage() {
         badge: row.completed ? 'completed' : BADGE[row.state], due: row.due ? due(row.due) : 'No due date', lead: row.lead?.name ?? '',
         value: money ? (row.value === null ? t('Not set') : amount(row.value, 'money')) : '', roi: money && row.roi !== null ? `${row.roi}%` : '', reason: row.reason ?? undefined }} />
   )
-  const header = (key: SortKey, label: string, width: string) => <button type="button" className={`text-left ${width}`} onClick={() => setSort(sort === key ? 'rank' : key)}>{t(label)}{sort === key && key !== 'rank' ? <ChevronDownIcon className="inline size-3" /> : null}</button>
+  const header = (key: SortKey, label: string, width: string) => <button type="button" className={`text-left touch:min-h-11 ${width}`} onClick={() => setSort(sort === key ? 'rank' : key)}>{t(label)}{sort === key && key !== 'rank' ? <ChevronDownIcon className="inline size-3" /> : null}</button>
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1">

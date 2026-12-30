@@ -9,7 +9,7 @@ import { takeStarting } from '@/features/docs/templates/pendingTemplate'
 import { TemplateChips } from '@/features/docs/templates/TemplatePicker'
 import { useCreateFromTemplate } from '@/features/docs/templates/useCreateFromTemplate'
 import { isPaymentRequired } from '@orbit/api/problem'
-import { lazy, Suspense, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
+import { lazy, Suspense, useCallback, useLayoutEffect, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -200,6 +200,11 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
   const hasChildren = inTree ? pages.some((item) => item.parent_id === pageId) : (serverSubPages.data?.length ?? 0) > 0
 
   const [title, setTitle] = useState(page.title)
+  // the title box grows with its text so wrapped lines are never clipped
+  useLayoutEffect(() => {
+    const el = titleInput.current
+    if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px` }
+  }, [title])
   const [icon, setIcon] = useState(page.icon)
   const [cover, setCover] = useState<Cover>({ url: page.cover_url, position: page.cover_position })
   const [saveState, setSaveState] = useState<AutosaveState>({ status: 'idle', conflict: null, error: null })
@@ -914,7 +919,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
       ) : null}
       <Textarea
         rows={1}
-        className="mb-2 h-auto w-full rounded-none min-h-0 resize-none overflow-hidden border-0 bg-transparent p-0 doc-title font-bold text-foreground shadow-none outline-none placeholder:text-muted-foreground/70 focus:outline-none focus-visible:ring-0 max-[899px]:mb-2 max-[899px]:max-h-[5em] max-[899px]:overflow-y-auto dark:bg-transparent"
+        className="mb-2 h-auto w-full rounded-none min-h-0 resize-none overflow-hidden border-0 bg-transparent p-0 doc-title font-bold text-foreground shadow-none outline-none placeholder:text-muted-foreground/70 focus:outline-none focus-visible:ring-0 max-[899px]:mb-2 dark:bg-transparent"
         data-keep-font-size
         title={title}
         value={title}
@@ -960,15 +965,15 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
     <>
       {/* Realtime refreshes may run while the title or editor is focused: remote titles only apply without local
           edits (see the effect above) and content syncs through Yjs, so nothing here is remounted or overwritten. */}
-      <Pane data-realtime-safe="" className="max-[899px]:group-data-[view=index]/docs:hidden">
-        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3 max-[899px]:border-b-0">
+      <Pane data-realtime-safe="" className="max-[639px]:group-data-[view=index]/docs:hidden">
+        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3 max-[639px]:border-b-0">
           {peek ? peek.start : (
             <>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                className="hidden text-muted-foreground/70 max-[899px]:inline-flex"
+                className="hidden text-muted-foreground/70 max-[639px]:inline-flex"
                 aria-label="Back to docs"
                 onClick={() => navigate('/docs')}
               >

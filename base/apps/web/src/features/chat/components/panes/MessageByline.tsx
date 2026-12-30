@@ -31,7 +31,7 @@ export function MessageByline({ message, members, children, profile = false }: M
           <span className="flex shrink-0">
             <BotAvatar bot={bot} size={20} />
           </span>
-          <span className="truncate font-medium text-foreground">{bot.name}</span>
+          <span className="truncate font-medium text-foreground touch:min-h-11">{bot.name}</span>
           <BotBadge />
         </>
       ) : (
@@ -39,7 +39,7 @@ export function MessageByline({ message, members, children, profile = false }: M
           <ProfileTrigger userId={profile ? author?.id : null} name={author?.name ?? t('Unknown')} kind="avatar" tabIndex={-1} className="flex shrink-0">
             <UserAvatar user={author} name="?" size={20} />
           </ProfileTrigger>
-          <ProfileTrigger userId={profile ? author?.id : null} name={author?.name ?? t('Unknown')} className="truncate font-medium text-foreground">
+          <ProfileTrigger userId={profile ? author?.id : null} name={author?.name ?? t('Unknown')} className="truncate font-medium text-foreground touch:min-h-11">
             {author?.name ?? t('Unknown')}
           </ProfileTrigger>
           {author?.role === 'Guest' ? <GuestBadge /> : null}

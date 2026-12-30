@@ -38,5 +38,5 @@ test('under 30rem the title keeps 8rem and the milestone chip is not drawn', () 
 
 test('a task title is 44 px high under a coarse pointer', () => {
   render(<TaskRow cursor={false} task={{ title: 'Pack', status: 'todo', owner: '', due: '', ai: false, unread: false } as never} onOpen={() => {}} onStatus={() => {}} selected={false} />)
-  expect(screen.getByRole('button', { name: 'Pack' }).className).toContain('touch:my-3')
+  expect(screen.getByRole('button', { name: 'Pack' }).className).toContain('touch:min-h-11')
 })

@@ -51,7 +51,7 @@ export function ReplySummary({ message }: { message: Message }) {
         ) : null}
         <button
           type="button"
-          className="flex min-w-0 items-center gap-1.5 text-left outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+          className="flex min-w-0 touch:min-h-11 items-center gap-1.5 text-left outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
           onClick={() => openThread(message)}
         >
           {unread ? <span data-slot="unread-marker" aria-hidden="true" className="size-1.5 shrink-0 bg-primary" /> : null}

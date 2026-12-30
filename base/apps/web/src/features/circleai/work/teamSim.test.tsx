@@ -449,7 +449,7 @@ test('the panel breadcrumb is one row that truncates each part and gives the pro
   expect(row.className).toContain('min-w-0')
   expect(row.className).not.toContain('flex-col')
   const name = row.querySelector('span.truncate')!
-  expect(name.className).toContain('min-w-0')
+  expect(name.className).toContain('min-w-12')
 })
 
 test('N7-02 the task panel owner picker shows load words, like the board picker', async () => {

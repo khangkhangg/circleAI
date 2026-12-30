@@ -87,6 +87,8 @@ export function Composer({ ref, conversation, threadRootId = null, replyTo = nul
   const { uploads, add, remove, retry, clear } = useUploads()
   const conversationId = conversation.id
   const title = conversationTitle(conversation, people, currentUserId)
+  // a long channel name must not wrap the one-line placeholder
+  const shortTitle = title.length > 24 ? `${title.slice(0, 23)}…` : title
   const inThread = threadRootId !== null
 
   const [text, setTextState] = useState(() => getDraft(workspaceId, conversationId, threadRootId))
@@ -314,7 +316,7 @@ export function Composer({ ref, conversation, threadRootId = null, replyTo = nul
             renderPreview={(reference) => <ComposerReferencePreview reference={reference} conversation={conversation} />}
             previewHidden={mention.open || emoji.open}
             rows={1}
-            aria-label={inThread ? t('Reply in thread') : t('Message {title}', { title })}
+            aria-label={inThread ? t('Reply in thread') : t('Message {title}', { title: shortTitle })}
             aria-controls={emoji.open ? emojiListId : undefined}
             aria-activedescendant={emoji.open ? `${emojiListId}-${emoji.activeIndex}` : undefined}
             placeholder={inThread ? t('Reply…') : t('Message {title}', { title })}

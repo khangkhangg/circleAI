@@ -16,7 +16,7 @@ export function PanelCrumb({ project, chain, identifier, onOpen }: { project?: s
   const full = chain.map((link) => `${link.key} ${link.title}`).join(' / ')
   return (
     <>
-      <span title={project} className="min-w-0 truncate">{project}</span>
+      <span title={project} className="min-w-12 truncate">{project}</span>
       {SLASH}
       {hidden.length ? (
         <Fragment>
@@ -29,7 +29,7 @@ export function PanelCrumb({ project, chain, identifier, onOpen }: { project?: s
           {SLASH}
         </Fragment>
       ) : null}
-      {last ? <><button type="button" title={`${last.key} ${last.title}`} className={cn(KEY, focusRing)} onClick={() => onOpen(last.id)}>{last.key}</button>{SLASH}</> : null}
+      {last ? <><button type="button" title={`${last.key} ${last.title}`} className={cn(KEY, 'min-w-0 shrink truncate', focusRing)} onClick={() => onOpen(last.id)}>{last.key}</button>{SLASH}</> : null}
       <span className="shrink-0 whitespace-nowrap tabular-nums">{identifier}</span>
     </>
   )

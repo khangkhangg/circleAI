@@ -168,7 +168,7 @@ export function PageTrashPane({ workspaceId }: { workspaceId: string }) {
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="text-destructive hover:text-destructive"
+                className="text-muted-foreground hover:text-foreground"
                 disabled={busy}
                 aria-label={`Delete “${pageTitle(page)}” forever`}
                 onClick={() => void requestPurge(page)}
@@ -212,7 +212,7 @@ export function PageTrashPane({ workspaceId }: { workspaceId: string }) {
             type="button"
             variant="ghost"
             size="sm"
-            className="text-destructive hover:text-destructive"
+            className="text-muted-foreground hover:text-foreground"
             disabled={busy}
             onClick={() => void requestEmpty()}
           >

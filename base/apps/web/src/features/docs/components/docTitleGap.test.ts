@@ -29,3 +29,9 @@ test('closing the page link dialog puts the caret back in the editor', async () 
   const source = await Bun.file(new URL('./DocEditor.tsx', import.meta.url)).text()
   expect(source).toMatch(/setLinkKind\(null\)\r?\n\s*\/\/[^\r\n]*\r?\n\s*requestAnimationFrame\(\(\) => editorRef\.current\?\.focus\(\)\)/)
 })
+
+test('the title box grows with its text and a phone never scrolls inside it', async () => {
+  const source = await Bun.file(new URL('./DocEditor.tsx', import.meta.url)).text()
+  expect(source).toContain('el.style.height = `${el.scrollHeight}px`')
+  expect(source).not.toContain('max-h-[5em]')
+})

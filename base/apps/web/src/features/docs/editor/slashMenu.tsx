@@ -182,6 +182,16 @@ export function preferTitleMatches<T extends { title: string; group?: string }>(
   })
 }
 
+/** A new table starts 3 columns by 2 rows with its first row as the header (Notion, Linear). */
+function headerRowTable(editor: PageEditorInstance, items: DefaultReactSuggestionItem[]): DefaultReactSuggestionItem[] {
+  const cells = () => ({ cells: [[], [], []] })
+  return items.map((item) =>
+    item.title === 'Table'
+      ? { ...item, onItemClick: () => { insertOrUpdateBlockForSlashMenu(editor, { type: 'table', content: { type: 'tableContent', headerRows: 1, rows: [cells(), cells()] } } as never) } }
+      : item,
+  )
+}
+
 /**
  * Slash menu items for the page editor: BlockNote's defaults (already limited to block types present in the
  * schema, so video/audio are gone while Image and File stay), Callout after Quote, Mermaid and Math after Code Block,
@@ -196,14 +206,14 @@ function withCodePictures(editor: PageEditorInstance, items: DefaultReactSuggest
 }
 
 export function getPageSlashMenuItems(editor: PageEditorInstance, actions: PageSlashActions, query: string): DefaultReactSuggestionItem[] {
-  const defaults = insertAfterKey(getDefaultReactSlashMenuItems(editor), 'quote', calloutSlashItem(editor))
+  const defaults = insertAfterKey(headerRowTable(editor, getDefaultReactSlashMenuItems(editor)), 'quote', calloutSlashItem(editor))
   const merged = [...mergeSlashItems(withCodePictures(editor, defaults), pageSlashItems(actions)), ...templateSlashItems(editor)]
   return preferTitleMatches(filterSuggestionItems(merged, query), query)
 }
 
 /** Slash menu items for task descriptions and comments: the page items without Sub-page and Link a page. */
 export function getTaskSlashMenuItems(editor: PageEditorInstance, query: string, onTemplate?: () => void): DefaultReactSuggestionItem[] {
-  const defaults = insertAfterKey(getDefaultReactSlashMenuItems(editor), 'quote', calloutSlashItem(editor))
+  const defaults = insertAfterKey(headerRowTable(editor, getDefaultReactSlashMenuItems(editor)), 'quote', calloutSlashItem(editor))
   const items = withCodePictures(editor, defaults)
   const all = onTemplate ? [...items, { title: 'Template...', subtext: 'Start from a template', aliases: ['template', 'templates'], group: PAGE_ITEMS_GROUP, icon: <DocumentText className="size-[18px]" />, onItemClick: () => { markSlashPick(editor); onTemplate() } }] : items
   return preferTitleMatches(filterSuggestionItems(all, query), query)

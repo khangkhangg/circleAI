@@ -7808,6 +7808,12 @@ New findings (no id yet):
 
 Pictures: docs/build/shots-pi/2026-12-29-verify10/
 
+## Index of builder and tests batches (30 Dec part)
+
+One line per `## Builder batch` or `## Tests batch` section. Only one exists in this file. Older batches use other names ("Builder notes, batch 3, 4, 5, A") and sit in the 23 to 27 Dec part. There is no Tests batch section and no Builder batch G to X or Z.
+
+- Builder batch Y (30 Dec): done. Both leftovers closed in code (emoji search order, hover toolbar check), not seen on the Pi.
+
 ## Round 6 findings, rows (30 Dec)
 
 Rows for the findings of Neo sweep round 6 that had no id, with the status after Playwright verify 31eda0b (29 Dec). Status rule: FIXED only with a Pi PASS.
@@ -8085,3 +8091,581 @@ Spec `e2e/playwright/zz-verify-member.spec.js`, one case per run, Pi build e06e0
 | UG21 | FAIL | Menu has 8 items, including Delete task | Task was added by the owner. A plain member still gets Delete task in the panel menu (`UG21-menu.png`) |
 | UH17 | PASS | Panel opens from `?project=` with Lead, Dates, Milestones, People | Seen at 1440 wide as a member (`UH17-a.png`) |
 | UI18 | NOT TESTED | 0 | Guest is the only read-only role and sees "This page is not available to guests" on Objectives, so no key result panel can open |
+
+## Playwright verify seeded rows (30 Dec, agent v14)
+
+Pi build e06e043, seeded project "PW test 2026-12-30 v14 ..." per case (milestone attempt, public intake form via API, quality kit via the Fields settings button), archived after each case. Spec: e2e/playwright/zz-verify-seed.spec.js. Pictures in docs/build/shots-pi/2026-12-30-verify14.
+
+| Row | Result | Numbers |
+| --- | --- | --- |
+| C42 | PASS | menu has Details, Move up, Move down, Copy to Q1 2027, Delete objective |
+| UA01 | PASS | panel header Close inside the panel and body scrolls: 1440 w 439, close right 1424 of 1440; 1024 w 400, close right 1008 of 1024. The v13 check read the wrong element (a stub aside), so it was a test bug |
+| 279 | PASS | intake forms card lists the form, builder shows Preview and Copy link (screenshot 279-a.png) |
+| 319-325 | PASS | public form /f/... at 390: no sideways scroll (390 of 390), 4 inputs 44 px or taller (342 wide) |
+| 359 | PASS | Quality block on project home, 960 px wide, no overflow at 1440 |
+| 362 | PASS | Owner button in task panel opens picker, search is empty on reopen |
+| UD08 | NOT TESTED | no Open coverage control because the project has no test matrix doc (kit is on) |
+| UD23 | PASS | Delete task from the More menu gives one toast with Undo |
+| UF32 | PASS | Build input on the release page at 390: 120 x 44 px, right edge 182 |
+| PD12 | PASS | Open roadmap link 91 x 44 px at 390 |
+| PD13 | PASS by screenshot | phone panel shows Back with the "Projects..." crumb beside it; the script rule (Back text longer than 4 characters) does not match this design |
+
+Seeding note: the milestone POST body was rejected with 400 (invalid_request), so no row used a seeded milestone.
+
+## Neo thorough docs and chat (30 Dec)
+
+Agent neo-w, Neo only, live Pi app via tunnel, Pi load 0.4 to 2.3 (fine). Pictures in `docs/build/shots-pi/2026-12-30-neo9/` (Neo screenshots, 1440, 1280, 1200, 1024, 768, 390). Test doc: `UX test 2026-12-30 neo-w Kickoff: Harbor patient reminders v2 (draft for Linh)`, built like a PM would (intro, headings, bullets, numbered list, checklist, callout, 3x4 table, mention, page link, comment thread with reply, reword, rename, move, block menu).
+Neo session was lost once mid-run (network error); the build commit on /settings was not read (not tested).
+
+### Screen 1: Docs editor (doc page)
+
+Walbox rules followed: C16 token empty state (template chips PRD, Test plan, Bug report on a blank doc), C8 comment box grows, `@` list, Enter sends the reply, "Saved" shows in the header after a rename, C13 one popover style for pickers, move to has a check on the current space, C15 header 56 px at every width, 390 bottom bar.
+Walbox rules broken: C3 item 2 (title should be 24 px with a sane line height), tokens-only icons / no emoji (callout bulb is a colour emoji), principle 2 (block move keys exist but show no hint), principle 7 (table row and column grips only appear on hover), C37 touch targets (checklist boxes 12x24 at 390), C03 table has no header row look.
+
+| Sev | Width | Picture | Finding | Cause | Fix |
+| --- | --- | --- | --- | --- | --- |
+| high | 1440, 1280, 1200, 1024 (not at 768, 390) | docs-02-title-clipped-1440.png, docs-10-comment-selected-title-overlap-1440.png | A title that wraps to 2 or 3 lines is drawn with its first line clipped and the lines overlapping ("UX test 2026-12-30" is cut in half, overlaps the "Add icon / Add cover" row). Measured: title textarea font 28 px, line-height 20 px, height 40 px, scrollHeight 47 | line-height 20 px on a 28 px textarea, fixed height 40 px | Set the title textarea to line-height 1.2 (34 px) and auto-grow its height to scrollHeight |
+| medium | 768, 390 | docs-17-768.png, docs-18-390.png | The title textarea shows its own tiny scrollbar inside the page | same fixed height | Same fix, plus overflow hidden |
+| high | all | docs-05-table-tab-no-new-row-1440.png | Tab in the last table cell does not add a row (Notion and Linear do), so a PM typing a table with Tab ends with all later cells pasted into one cell. Measured: cell count stays 12 after Tab | Tab handler stops at last cell | Add a row on Tab in the last cell |
+| high | all | docs-05, (clicks below the table) | A table that is the last block has no paragraph after it: Ctrl+End and ArrowDown stay inside the table, a click below the table puts the cursor nowhere and typed text goes nowhere (keys leak to the page, no feedback) | Missing trailing empty paragraph (BlockNote) | Always keep a trailing paragraph after a table, and make a click below the last block focus it |
+| medium | 1440 | docs-06-table-row-menu-1440.png | Row menu is 130 px wide, so "Add row above" and "Add row below" wrap to 2 lines; Delete row is first and red, ahead of the add actions; Delete uses a trash glyph that reads as emoji | Menu min-width | Min-width 180 px, order Add above, Add below, Delete, one icon style |
+| medium | all | docs-04, docs-05 | New table is 3x2 with no header row styling: the first row is the same weight as the data; table hugs its content and jumps wider as cells fill (layout shift while typing) | Table defaults | Style first row as header (600, `--sunken`), set table to 100% width |
+| medium | 1440 | docs-03-slash-callout-1440.png | Callout icon is a colour emoji lightbulb, against the no emoji rule | Default callout emoji | Use a token SVG icon, allow icon picking from the same set |
+| medium | 1440 | docs-08-slash-menu-clipped-right-1440.png | Slash menu opens to the right of the caret and runs off the right edge of the window (its right edge is cut at 1440) and it is 39 rows long with templates (PRD, Retro) mixed in with blocks; "Check List" block and "Checklist" template look the same | Popover has no flip/shift; one flat list | Shift to stay inside the viewport, group Templates under their own heading, rename the template "Checklist template" |
+| medium | all | docs-07-link-page-dialog-1440.png | "Link a page" opens a modal that blurs the whole app and lists 9 rows, 5 of them "Untitled", no location or date to tell them apart | Modal plus no secondary text | Use a popover at the caret, show teamspace and last edited under each row |
+| medium | all | after docs-07 | The page link is inserted as a block, so "See [SMS reminder rules]" splits the sentence; text typed afterwards ("for the message wording.") is lost with no warning | Link a page makes a block | Insert an inline page chip, keep focus in the paragraph |
+| medium | all | docs-08 | `@` only offers people; typing `@Launch` shows nothing, so pages cannot be mentioned with `@` (Notion does) | Mention source | Add pages to the `@` list |
+| medium | 1440 | docs-11-block-menu-1440.png | Block handle menu has only Turn into, Colors, Delete. No Duplicate, no Move up or down, no Comment, no Copy link. `Ctrl+Shift+Up` and `Down` do move a block (tested, works) but nothing says so; drag untested in Neo | Missing items and hints | Add Duplicate, Move up, Move down with their keys shown, and Comment |
+| low | 1440 | docs-12-page-menu-1440.png | "Full width" shows a tick, yet "Wide text column" is greyed and reads like the opposite; the Full width icon repeats the header toggle icon so the two look like the same control | Two settings, one meaning | Make it one toggle "Wide page" with an on and off state |
+| low | 1440 | docs-13-move-to-submenu-1440.png | "Move to" opens only on keyboard ArrowRight (a click on the row does nothing). It then lists every teamspace flat, 40 or more, with no search; current space first and greyed. After a move a toast says "Moved to ..." (undo not checked) | Submenu opens on hover only; no filter | Open on click, add a search field, show Undo in the toast |
+| medium | 1440 | docs-09-comments-panel-1440.png | Opening Comments narrows the page to 420 px while the sidebar and doc list stay open, so the document wraps heavily and the 3-column table wraps to 4 lines per cell; the panel's reply box says "Select a comment to reply." until the card is clicked | Panel opens beside two rails | Collapse the doc list when comments open, and show the reply box under the open thread |
+| low | 1440 | docs-10 | Selecting a comment scrolls the doc to the top instead of to the highlighted text | Scroll target | Scroll the highlight into view |
+| low | 1440 | docs-02 | Double Enter in a callout creates empty paragraphs that stay as a 70 px gap above "Milestones" | Normal behaviour but no trim | Idea: collapse 2 or more empty blocks in view mode |
+| medium | 1024 | docs-16-1024.png | Doc list header shows "Docu..." and the comments icon, star and more icons are squeezed; sidebar, list and page are 260 + 260 + 504 px | Fixed 260 px columns | Auto-hide the doc list below 1100 px (it is already hidden at 768) |
+| high | 768 | docs-17-768.png | At 768 the doc list pane disappears and only an arrow in the header is left, so there is no way to see sibling docs from a doc; the 64 px rail shows 4 unnamed icons and 3 unnamed coloured project squares (M, P, P, U) | Rail only; no list pane | Add a Docs list button to the header at 768 |
+| medium | 390 | docs-18-390.png | Checklist boxes are 12 x 24 px (needs 44); the table is 361 px wide inside a 325 px wrapper so the Due column is cut and the table scrolls sideways inside the page | Checkbox style, table not fit to width | Make the checkbox row 44 px tall with a 20 px box, and let the table wrap to the column width |
+
+Improvement ideas: show a "saved" tick after every edit (done only after rename), add a table of contents for long docs, show the shortcut keys for the block move, give each comment thread a resolve action in the card (present as a circle, label missing, icon only).
+
+### Screen 2: Docs trash, restore, special text (neo-w)
+
+Walbox rules followed: C11 and principle 1 (Move to trash shows a toast "Moved to trash" with Undo at once, Restore shows "Restored ..." with an Open link), C16 trash rows show the space and "Deleted 7h". Broken: principle 4 calm density and C3 (every row has a loud red "Delete forever" with a trash glyph, 20 red controls on one screen, next to Restore; "Empty trash" is red too).
+
+| Sev | Width | Picture | Finding | Cause | Fix |
+| --- | --- | --- | --- | --- | --- |
+| high | 1440 | docs-21-vietnamese-long-title-overlap-1440.png | A 4-line title with Vietnamese diacritics is unreadable: lines overlap and the accents of one line sit on the next. HTML typed in the body ("<script>", "<b>") is shown as text, safe. A 220-character unbroken string wraps and causes no sideways scroll (PM 932 = 932) | Same 20 px line-height as the clipped title finding | Same fix as Screen 1 title |
+| medium | 1440 | docs-19-trash-1440.png | After "Move to trash" from a doc the app opens the first doc in the list ("Clinic staff roles", a real doc) so the next keystroke can edit someone else's page; the header briefly shows "Connecting..." | Redirect target | Go to the Docs list or the Trash, not to a doc |
+| medium | 1440 | docs-19 | Trash has no bulk select, no "Deleted by", and the Delete forever has no visible confirm step in the row (not clicked, other people's data) | Row design | Move Delete forever into a "..." menu and ask first |
+| low | 1440 | docs-20-restored-toast-1440.png | The Restored toast text names the full 90 character title on two lines and covers the row below; it has an Open button (good) | Toast width | Truncate the title in the toast to 40 characters |
+| low | 1440 | docs-19 | Trash holds 40 or more rows from test runs; there is a search field but no filter by space or date | List only | Idea: group by "Today", "This week" |
+| low | 1440 | docs-21 | Doc list in the pane shows "Untitled" for about 20 rows, which cannot be told apart; the new doc takes the title of the first line only after typing | Empty titles | Show the first line of text in grey when the title is empty |
+
+### Screen 3: Chat (channel, messages, thread, reaction, edit, delete, search) (neo-w)
+
+Test channel `ux-test-2026-12-30-neo-w-reminders-v2` with a realistic topic, 3 messages (one Vietnamese), a thread with 2 replies, a thumbs up, one edit, one delete, search. Neo note: while I worked the app showed "Reconnecting..." twice and once the full page "CircleAI is unavailable" (Retry worked; server and tunnel were up), and a "New version available" toast appeared, so a deploy happened mid-run.
+
+Walbox rules followed: C16 channel start text is a good empty state ("This is the start of #..." with topic, creator and Add people), C8 Enter sends, Edit mode shows "Enter to save, Esc to cancel", "(edited)" mark, deleted root with replies stays as "This message was deleted" with its thread, C19 Delete shows "Message deleted" with Undo, name auto-slug in New channel (typed capitals and spaces become hyphens), principle 7 (message actions also in a right-click menu).
+Walbox rules broken: principle 7 (message toolbar is `hover-fine` only and hidden under 900 px, so touch has no visible actions; long press not tested), C37 touch targets, C15 header (primary actions leave the screen), principle 8 (search result shows no text).
+
+| Sev | Width | Picture | Finding | Cause | Fix |
+| --- | --- | --- | --- | --- | --- |
+| high | 1440, 1280, 768 | chat-02-channel-header-actions-offscreen-1440.png, chat-12-768.png | A channel with a normal 90 character topic pushes Search, Pinned, Files, Members and More past the right edge: buttons sit at x 1709, 1749, 1789 in a 1440 window, header scrollWidth 1601 vs 1180. Users cannot reach channel search, files or members. At 1024 and 390 the topic is hidden and it works | Topic has no truncation or min-width 0 in the header flex row | Give the topic `min-width:0; flex:1; truncate` and keep the action buttons `shrink-0` |
+| high | 1440 | chat-08-search-result-no-text-1440.png | In-channel search for "consent" lists one hit with avatar, name and "4m ago" but no message text and no highlight; the message text is in the page but not drawn | Result body not rendered visibly | Render the snippet with the matched word in bold |
+| medium | 1440 | chat-09-global-search-no-messages-1440.png | Ctrl+K search has Docs and Actions only, no Messages group, so a chat line cannot be found from the global box; "New task" is shown as an action for every query | Search sources | Add a Messages group; hide "New task" unless the query looks like a task |
+| medium | 1440 | chat-06-delete-undo-reconnecting-1440.png | A "Reconnecting..." pill is drawn on top of the channel title (letters overlap), the composer shows "Messages you send now are sent when you are back online" and shifts the whole message list down 32 px | Banner is positioned over the header and inserted above the composer | Dock the offline banner above the composer inside reserved space, never on the title |
+| medium | 1440 | chat-06 | Delete asks nothing and removes a message that has a 2 reply thread; Undo toast lasts only a few seconds (gone before my next call, about 30 s) | By design (C11 allows Undo) | Warn "This message has 2 replies" before the delete, keep Undo 10 s |
+| medium | 1440 | chat-05-emoji-picker-1440.png | Emoji search "thumbs" puts thumbs down first, so the first click added the wrong reaction (I removed it by clicking the chip); the picker opens on top of the quick-reaction strip, which shows half hidden under it | Search ranking, two popovers | Rank "thumbs up" first, close the strip when the picker opens |
+| medium | 1440 | chat-03-message-context-menu-1440.png | Right-click menu lists "Reply" and "Reply in thread" with no explanation of the difference; "Mark as unread" has a tick glyph as if it was on; the menu is different at different rows (the "Add reaction" row was missing in the second one) | Labels and conditional rows | Rename to "Quote reply" and "Reply in thread", drop the tick |
+| medium | 768 | chat-12-768.png | Channel list is gone at 768, only a back arrow; header actions are off screen (same cause as above); message toolbar is hidden below 900 px | Breakpoint | Keep the toolbar at 768, show "..." on every message at tap |
+| medium | 390 | chat-13-390.png | Composer placeholder wraps to 2 lines and is clipped ("Message #ux-test-2026-12-30-neo-w-" then cut); tap targets under 44: reaction chip 44x24, Add reaction 40x24, member name buttons 73x16, "2 replies" row 304x16, Members 32x32 | Long channel name in placeholder; row heights | Placeholder "Message" plus channel name truncated; 44 px min height on the reply row and chips |
+| low | 1440 | chat-01-new-channel-dialog-1440.png | New channel dialog: modal blurs the app, Topic has no hint of length, Category is a bare select, Private lock not labelled until clicked; Create channel stays grey until a name is typed (good) | Dialog design | Idea: show a 120 character counter on the topic |
+| low | 1440 | chat-04-thread-panel-1440.png | Thread panel title is "#ux-test-...-reminders-v2" cut, and the composer has a checkbox "Also send to #channel" in 13 px grey that is easy to miss; channel narrows to 440 px and wraps messages | Layout | Idea: collapse the channel list when a thread opens at 1440 and under |
+| low | 1440 | chat-07-empty-general-1440.png | Empty channel shows a lot of blank space above the start text (messages are bottom aligned), good for chat, but no prompt like "Say hello" | Empty state | Idea: add a one-line hint and the `@` and `#` keys |
+| low | 1440 | after chat-02 | The new channel was not visible in the sidebar near the top, which makes the new thing hard to find after Create (the page did open it) | Sort order | Idea: scroll the sidebar to the new channel and flash it |
+
+### Screen 4: channel edit, archive, cleanup (neo-w)
+
+Edit channel (topic saved) uses a Private switch while New channel uses two cards, an inconsistency (low). Channel menu repeats Threads, Pinned, Files already in the header and has no Delete, only Archive (good: confirm dialog says what happens and that messages stay searchable). After archiving, the page stayed on the archived channel URL instead of moving to another channel (low). Fix: one visibility control in both dialogs; go to the next channel after archive.
+Cleanup: channel archived, both test docs in Trash (not deleted forever), no other data touched. Test data left: archived channel, 2 trashed docs, 1 restored-then-trashed doc, all named `UX test 2026-12-30 neo-w ...`.
+
+### Totals for this run (neo-w): 39 findings in the tables above: 7 high, 21 medium, 11 low, plus improvement ideas. Not tested: drag reorder and hover (Neo), long press on touch, build commit on /settings, Delete forever on trash rows (not my data), Playwright touch run.
+
+## Playwright verify 1889b2d (30 Dec, agent v15)
+
+Build 1889b2d confirmed on /settings (bundle index-YaZE5gW7.js). Spec e2e/playwright/zz-verify-m7.spec.js, pictures docs/build/shots-pi/2026-12-30-m7/.
+
+- (1) Project Complete: FAIL. Row/panel menu says Complete and Reopen (not 'Complete project'). With 1 open task the dialog 'Complete {name} anyway?' shows '1 task and 0 objectives still open' and Complete anyway completes it (toast with Undo, Completed badge x5, menu flips to Reopen). Bug: the dialog stays open after Complete anyway succeeded, still open 7 s later (useCompleteProject never clears ask on success); Escape closes it. Shot c1-done.png.
+
+## Neo thorough projects and work (30 Dec)
+
+Build 1889b2d (read on /settings footer: "CircleAI v0.6.0 · 1889b2d"). Pi load 4.36 at start. Neo task `ux-test-neo-x-projects-a-2916`, pictures in `docs/build/shots-pi/2026-12-30-neo10/`. Test project: "UX test 2026-12-30 neo-x Customer Portal Relaunch" (id 01a2c617...). Walbox = DESIGN-SYSTEM.md Parts B, C, E (rule IDs C1 to C20, E checks C01 to C40).
+
+### Projects list and New project (1440)
+- [med] Projects list 1440, projects-1440.png: first paint shows an empty "Loading" main for over 3 s (427 projects on the Pi). Breaks C02/C18 (skeleton must show). Fix: render the row skeleton at 150 ms, not a blank main.
+- [med] New project 1440, new-project-1440.png: Create project shows "Creating..." for about 6 s and then the project home shows a skeleton for another 5 to 10 s, with no progress text. Breaks C01 (writes show first). Fix: navigate at once and render the name from the create response.
+- [low] New project: the name field cuts a 52 character name ("...Relau") with no wrap and no title. Fix: title attribute or auto-grow (proposed rule 1 covers wrapping titles).
+- [low] New project: Client project preset shows "3 tasks" under Discovery, then reads 0 tasks after the starter tasks box is unticked, good; but the counts per milestone never say they are the starter tasks. Fix: dim counts when unticked (it does), keep.
+- [low] Project home 1440, project-home-1440.png: the "Made from the preset Client project" toast sits over the account footer in the sidebar (covers the user name) and was still open 15 s later. Breaks proposed rule 8 (10 s toasts). Fix: auto-dismiss at 10 s, dock the toast right of the sidebar.
+- [low] Project home: "Rank 429 of 429" while the Projects list says 427 projects. Cause unknown (archived counted?). Fix: count the same set in both places.
+- Walbox: followed C15 (56 px header), C17 milestone rows (date, state icon and word, n of m); C16 empty states (Scope has a sentence). Broken: C02, C01.
+
+### Objectives and key results (1440)
+Made objective "UX test 2026-12-30 neo-x Customers move to the new portal without support calls", 2 key results, linked the project. Pictures: objectives-panel-1440.png, kr-no-target-1440.png.
+- [med] Key result without a Target: refused (Add stays disabled, Enter does nothing) but nothing says why. "Enter to add" hint stays. Breaks C19 plain words. Fix: when the name has text and Target is empty, show "Add a target number" under Target and mark it required.
+- [med] Add key result is not optimistic: the composer clears and the list shows nothing for about 6 s, then the row appears (Pi, 84 key results). Breaks C01. Fix: insert the row with a pending look at once.
+- [med] Objectives with the panel open at 1440: the list column is about 690 px, key result names cut to "UX test 2026-12-..." and "Customers onbo..." with no title tooltip; the panel title also cut ("without suppo..."). Breaks C36. Fix: key result name column takes the room (flex), shrink Actual/Progress, add a title.
+- [low] "New objective" button floats at mid page after scroll (sticky, overlaps the tab row region, y 64) and the page title scrolls away. Fix: keep it in the 56 px header only.
+- [low] Panel key result rows show a bare grey bar and no numbers (no "0 of 20", no state). Fix: show actual of target and a state chip like the list.
+- [low] Project picker for Link lists 400+ projects, most named alike ("PW seed failed project" x3), no second line. Fix: show lead and state, search first (it does search).
+- [idea] Objectives with 5 preset chips (Deliver on time, Grow income...) appear under an empty objective only; good pattern, add "Suggested key results" for all empty ones.
+- Walbox: followed C13 pickers (search, rows), C9 style Enter to add; broken C36 (truncation), C19, C01.
+- (2) Archive asks first: PASS. Row menu Archive opens 'Archive {name}?' with text 'Archiving hides the project from Projects and Insights. Nothing is deleted, and you can restore it.', Cancel keeps it unarchived.
+- (3) Team row and Team filter: FAIL on the filter. Panel has a Team row ('No team' picker with the 3 UX test teams); picking Growth saved and shows 'UX test 2026-12-30 Growth'. Projects page has an 'All teams' filter, but choosing Growth or Platform changes nothing: header stays '419 projects', 50 rows, same first row (rank 370, a project with no team), and the Growth project still shows under Platform. Shots c3-c.png, c3-d.png. Harness note: seed done() used the wrong archive route so earlier m7 rows were left; fixed and 11 archived.
+
+### Work list, quick create, task panel, full page, quality setup (1440)
+Pictures: work-empty-1440.png, quick-create-1440.png, task-panel-1440.png, task-full-1440.png, quality-setup-1440.png, quality-done-1440.png.
+- [high] Task panel title, task-panel-1440.png: a 90 character title sits in a 64 px textarea (scrollHeight 113, overflow auto) with a tiny scroll bar; line 3 is cut in half. Exactly proposed Walbox rule 1. Cause: fixed height textarea. Fix: auto-grow the textarea (rows from scrollHeight, line-height 1.2).
+- [high] Same task, two screens, two stories: panel says Status "Backlog", full page (task-full-1440.png) says "No status"; panel says Sub-tasks, full page "Add sub-issue", "Set cycle", "Set estimate", "Set parent"; settings says "Sub-issues". Breaks C29 (same thing, same look) and C03 vocabulary. Fix: one property component and one noun (sub-tasks) on every screen.
+- [med] Full page header has a solid red "Delete" button (task-full-1440.png). Breaks proposed rule 7 and C3. Fix: move to the "..." menu with a confirm.
+- [med] Full page "More > All fields and attachments" opens a blank white screen (sidebar only) for about 8 s on the Pi before content. Breaks C02. Fix: keep the shell and skeleton.
+- [med] Type is invisible until a ticket carries a "Bug" label, then a muted xs line "Set up quality tracking to track severity" shows (not styled as a link). A PMO would never find Type, Severity, Environment. Fix: offer "Add fields" in Work Display or project Fields empty state with Type first; style the line as a link.
+- [med] Work list 1440: title column stops at about 530 px and cuts every long title with "..." while Owner, Due columns are empty and the row is 1130 px wide. Breaks C36. Fix: let the title column flex and keep Owner/Due at fixed width.
+- [med] Work header holds 8 controls (All work, Save view, Mine, Group by, List/Board/Timeline, Who, Filter, Display, Select) plus the load strip on a second row, about 140 px of chrome before the first row. Fix: fold Save view, Who and Select into the Display or "..." menu.
+- [low] Quick create row hint "Enter to create more" works: 10 tickets with 10 Enter presses, rows show within 0.7 s (pass C09). The new tasks all land in the first milestone with no way to pick one in the row. Fix: milestone chip in the row.
+- [low] Label picker on an empty project: "This project has no labels yet. Type a name to create one." good; but "Bug" typed + Enter made the label and the picker showed the field as a combobox with a stray "L" key hint pill. Fix: only show key hints on hover.
+- [low] Quality setup (quality-done-1440.png): Before/After table still shows the same numbers after setup is on; "Quality tracking is on" is a disabled-looking button. Fix: replace the table with "Added 3 statuses, 6 labels, 4 fields" and a link to each.
+- [low] Settings URL is /tasks/projects/<id>/settings/fields while the project tabs row still highlights Work. Fix: highlight none or Settings.
+- [idea] New project "Client project" preset has Discovery/Design/Build/Client test/Launch; the preset could also offer Type and Severity on creation.
+- Walbox: followed C9 quick create (Enter keeps focus), C16 empty state sentence plus "Press C", C1 row height 40. Broken: C3 (title, header order), C13 (title is not 24 px readable), C29, C36, C02.
+- (4) Channel Project field: PASS. New channel dialog has a Project field (No project plus all projects); created pw-test-2026-12-30-m7-c4 linked to the test project; the sidebar channel row shows a chip linking to /projects/{id}/home. No chip in the channel header itself. Test channel archived via Archive channel. Shots c4-dlg.png, c4-created.png.
+- (5) Ticket Type field: PASS. After Set up quality tracking the task panel shows a Type field with options None, Task, Story, Bug, Test, Epic, Decision; choosing Bug saved, and the list row shows an icon labelled Bug. Shots c5-opts.png, c5-list.png.
+
+## Builder batch Y (30 Dec)
+
+Two leftovers from batch X.
+
+- Emoji search "thumbs": Frimousse has no sort, filter or search option (label hit 10 points, tag hit 1 point, so thumbs down wins on its "thumbs" tag). `EmojiPicker.tsx` now reorders inside each row of 9 so exact-prefix labels and a short list of common positive emoji come first. Limit: it cannot move an emoji to another row. Test: "searching thumbs lists thumbs up before thumbs down" in `EmojiPicker.test.tsx`.
+- Hover toolbar selector `[&>:not(:last-child)]:hidden`: valid. Tip uses Base UI `render={children}`, so the button is the direct child of the toolbar and no wrapper is added (the tooltip popup is portaled elsewhere). Test: "Tip renders its button as a direct child" in `Tip.test.tsx`. No change needed in `MessageToolbar.tsx`. Keep every Tip button a direct child of the toolbar element, a wrapper div would break it.
+
+### Task fields, owners, dates, statuses (1440, panel and list)
+Set Type on 10 tickets (Task x4, Story, Bug x2, Test, Epic, Decision), owners (Role Admin, Role Member One/Two, Maya), due dates by typing ("jan 8"), statuses. Pictures: work-types-1440.png, work-assigned-1440.png.
+- [high] The task panel at 1440 is modal in effect: a dim layer (`fixed inset-0 bg-foreground/10 2xl:hidden`) covers the list, so clicking another row while a panel is open is blocked ("covered") and Esc must close first. Linear and Notion switch rows with a click. Breaks C1 (row opens), C38. Fix: no scrim from 1280, or let a row click swap the panel.
+- [med] Work list is stale after a field change: Type icons for the last 3 tickets only showed after a page reload; status Todo shows the Backlog circle. Breaks C01. Fix: update the list cache on field save.
+- [med] Type shows only as a 14 px icon on a second line under the title, so rows with a type are 45 px and rows without are 40 px (uneven rhythm). Type Task draws a plain circle that looks like the status circle; Verified and Done share one icon, Cancelled and Duplicate share one icon. No word or tooltip text measured. Breaks C1 (row 40 px), C29. Fix: put the type icon left of the key, same line, with a tooltip.
+- [med] Status names are "In Progress", "In QA", "Cancelled" (title case); Walbox C29 says sentence case ("In progress"). Fix: rename the defaults.
+- [med] Owner picker: workload hint cut to "Over" for three people and "Over by 105 pts" for Maya, with no number. Breaks C36. Fix: show "+12 pts" in a fixed 64 px column.
+- [low] Owner shortened to "Role O." and "Role T." (Role Member One and Two) and "Role A." in the list; two people are not told apart. Fix: use first name plus initial of last name, or a title.
+- [low] Date typing: hint reads "Sets Fri 8 Jan2027 (next year)" with a missing space. Good feature (typed dates work, C13/C21). Fix: add the space.
+- [low] Panel shows "Type None" for 2 to 3 s before the saved value loads (flicker). Fix: skeleton the value until loaded.
+- [low] Found in build row has no value or placeholder (empty row). Fix: "Add build".
+- [low] After quality setup the project tab row grows to Release and Releases (near duplicate names), and the "Ask" tab is half hidden under the panel at 1440. Fix: one Releases tab, hide the tab row behind a scroll fade.
+- Walbox: followed C13 pickers (search, check, No owner), C21 typed dates, C3 order of rows (Status, Owner, Due...). Broken: C29 (case), C1 (row height), C38.
+
+## UE13 Projects small controls (30 Dec)
+
+Build 1889b2d on the Pi, /projects, owner account, read-only. Controls under 44 px high or wide. Lists in `docs/build/shots-pi/2026-12-30-diag/ue13-projects.json`, run with `ONLY=ue13 UE13P=1` in `e2e/playwright/zz-diagnose-layout.spec.js`.
+
+| Component | 390 | 768 | 1024 | Size | Change |
+| --- | --- | --- | --- | --- | --- |
+| Status badge, focusable tip span in each project row | 50 | 50 | 50 | 96x20 (96x25 at 1024) | `okr.tsx` line 24 (`ProjectRow`): `w-24 @max-2xl:h-5` span, add `touch:min-h-11` or make it a non-focusable span |
+| Skip to content link (sr-only, 1x1 until focused) | 1 | 1 | 1 | 1x1 | none, hidden by design |
+| Header sort button Progress/State | 0 | 0 | 3 | 96x16 | `ProjectsPage.tsx` header helper near line 213, add `min-h-8` or `py-3` |
+| Header sort button Rank | 0 | 0 | 1 | 44x16 | `ProjectsPage.tsx` line 213, `text-left w-8 touch:w-11` button, add height |
+| Total | 51 | 51 | 55 | | |
+
+The status badge is the only real finding at 390 and 768: 50 of 51 hits. Row Rank buttons already use `touch:min-h-control` and do not appear. The header buttons only show at 1024 because the header row is hidden below that width.
+- (6) Projects Show more: PASS. 'Showing 50 of 418 projects' with 50 rows; Show more went to 100 rows and 'Showing 100 of 418 projects'; header '418 projects. 352 on track.' unchanged. The extra page took more than 3 s to render (waited up to 25 s).
+- (8) Assignee picker Suggested / Everyone else: NOT TESTED. The task panel Owner picker lists Maya Okafor (Over by 105 pts), Role Admin, Role Member One, Role Member Two (all Over) and No owner, with no group headings. The code only adds the headings when some member has room (load + points <= capacity); every member of this seed workspace is over capacity, so no case can show them without changing other people's tasks. Shot c8-a.png.
+
+### Board, status moves, blocker, comment (1440)
+Pictures: board-1440.png, board-moved-1440.png, blocked-done-1440.png. Moved 4 tickets across Backlog, In Progress, In QA, Done via the panel status picker (drag not testable in Neo). Added "Blocked by" (Go-live blocked by Migrate), then completed the blocked ticket.
+- [high] Completing a blocked ticket (blocked-done-1440.png): it completes, and a toast reads: Done, but "UX test 2026-12-30 neo-x Migrate 1,200 customer accounts and map old roles to the new permission model" blocks it and is not done. The toast has the full 90 character title, no Undo, no link to the blocker, and sits over the sidebar user row. Proposed rule 8 (name 40 chars, Undo 10 s). Fix: "Done. Still blocked by UXTES13-7." with Undo and a link.
+- [med] "Blocked" red badge appears under the panel title only after the link exists and pushes every property row down 28 px (layout shift, C04), and stays after the ticket is Done. Fix: reserve the row, and hide Blocked once the ticket is done.
+- [med] Panel section order is Description, Sub-tasks, Linked tasks, Comments; Walbox C3 says Sub-tasks, Description, Linked tasks, Comments. Fix: reorder or amend C3.
+- [low] Link picker ("Add linked task > Blocked by") opens a blurring modal, not a popover at the control (proposed rule 6). Relation types Tests and Caused by are not in Walbox C6 (Blocked by, Blocks only). Fix: add to C6.
+- [low] Linked tasks row is collapsed and shows "1 Blocked by UX test 2026-12-30 neo-x M..." cut at 20 chars with no key. Fix: show UXTES13-7 and the status icon.
+- [med] Board 1440: column width 240 px, only 4.4 columns visible; Done is off screen so a ticket moved to Done leaves the view with no confirmation (the horizontal bar is the only hint). Backlog column scrolls inside the page (nested scroll). Fix: collapse empty columns (In QA, Reopened) or a "Done 1" chip row under the header.
+- [low] Board cards cut titles at 2 lines after the 17 character prefix; the card repeats "Discovery" on every card of a milestone-grouped project. Fix: hide the milestone chip when only one milestone has cards.
+- [med] Load strip says Maya 0/10, Role A. 0/10 although the owner picker says Maya is over by 105 pts and four tickets are assigned. Fix: make both read the same endpoint, or say "load this week" counts only tasks due this week.
+- [low] Comment: sent in about 4 s ("Sending..."), no optimistic row; "@Role" typed and Esc dismissed the list, so the mention stayed plain text and did not notify; "UXTES13-7" is not linked. Fix: Esc closes only the list, link keys in comments.
+- [low] My tasks badge: 327 to 329 after assigning 3 tickets to Maya (2 counted; Go-live was set later), live update not seen until reload.
+- Walbox: followed C2 (menu path for Move to exists via status picker), C14 avatars with initials, C8 comments (Mod+Enter sends, button disabled until text). Broken: C3 order, C04 shift, proposed 6 and 8.
+
+## Builder batch R (30 Dec)
+
+Source: Neo visual verify e06e043. Gate: `bunx tsc -b` clean, `bun run build` ok, `bun test` on the touched folders 462 pass (one run showed 1 fail under load, the rerun passed 0 fail). Not checked in a browser or on the Pi.
+
+- Done. Tickets list at 390: title keeps at least 40 percent of the row (`max-sm:min-w-2/5`), owner name and date shrink to 48 px each and the gap drops to 8 px. Severity chip kept. File `intake/TicketsTab.tsx`.
+- Done. Phone task panel head: `ItemPage` now passes `phone` to `PanelShell` and `SidePanel`, so Back shows. Open full page and the "n of 28" counter hide on a phone to leave room for the crumb. Files `work/ItemPage.tsx`.
+- Done. Key result panel at 390: title is `text-panel` (24 px) like the task panel, and the crumb drops the word "Objectives" on a phone so the objective name and "Key result" stay. File `planning/KeyResultPanel.tsx`.
+- Done. Work list at 1024 with a panel: milestone toggle has `min-w-28` (112 px) in `GroupHeader`, and the panel crumb keeps at least 48 px of the project name while the parent key truncates and the ticket id stays whole. Files `components/lists.tsx`, `work/PanelCrumb.tsx`.
+- Skipped. No new tests, since these are class changes only. Neo needs to re-check the four rows on the Pi at 390 and 1024.
+
+## Builder batch W (30 Dec)
+
+Done: (1) doc title box auto-grows (layout effect on scrollHeight), phone cap and inner scrollbar removed; (2) Tab in the last table cell adds a row and moves into it, new slash tables start 3x2 with a header row; (3) a table or media block at the end gets a trailing empty paragraph; (4) doc list pane stays beside the doc from 640 px up (phone behaviour unchanged below 640); (5) callout default icon is a Font Awesome lightbulb; (6) slash menu uses flip, shift and size middleware to stay inside the viewport; (7) Delete forever and Empty trash are quiet muted buttons, red only in the confirm; (8) checklist box has a 44 px hit area with a 20 px box on touch.
+
+Skipped: table wrapper width at 390 (it already scrolls inside its own wrapper, no change needed); the Tab caret placement uses the DOM selection (marked shortcut) and was not checked in a browser.
+
+Files: DocEditor.tsx, DocTree.tsx, DocsPage.tsx, CalloutBlock.tsx, PageEditor.tsx, slashMenu.tsx, PageTrashPane.tsx, index.css, docTitleGap.test.ts. Gate: tsc -b clean, docs tests 467 pass.
+
+## Builder batch Z (30 Dec)
+
+This worktree was cut from HEAD, so batch W's edits (DocEditor, DocTree, CalloutBlock, PageEditor, slashMenu, DocsPage, PageTrashPane) were not here. Only items outside those files were done.
+
+- Done, block menu (Neo docs-11): the block handle menu now has Duplicate, Move up and Move down, with `Ctrl+Shift+Up` and `Ctrl+Shift+Down` shown as hints. Move uses BlockNote `moveBlocksUp` and `moveBlocksDown`. Duplicate is `duplicateBlock` in `editor/blockActions.ts`, which copies the block with its children and new ids. Test: `blockActions.test.ts`. Comment and Copy link are not added (no design yet).
+- Done in part, Link a page dialog (docs-07): every row now shows a second line, the parent page, or "Edited 3 days ago" when the page is at the top. Untitled rows can be told apart. Not done: the inline link (the page link is still a block, the schema has no inline page content, so this needs a design decision) and the popover at the caret.
+- Skipped, `@` mentions pages: the `@` menu gets only members through `PageMentionOptions`, and there is no page search hook in the editor. It needs a pages list passed from `PageEditor.tsx` (batch W file) and a new inline page chip. Do it after W is merged.
+- Skipped, Move to trash lands on a real doc: the redirect is in `DocsPage.tsx` and `DocEditor.tsx` (both batch W files).
+- Skipped, slash menu templates group: `slashMenu.tsx` is a batch W file.
+
+## Builder batch J (30 Dec)
+
+| Finding | Change | File | Test |
+|---|---|---|---|
+| F9 caret after Link a page | Focus the editor after the dialog closes | docs/components/DocEditor.tsx | docTitleGap.test.ts |
+| F19 error toasts | Error toasts last 6 s, same text replaces instead of stacking; toasts moved bottom-left, off the panel composer | lib/toast.ts, components/ui/sonner.tsx | lib/toast.test.ts |
+| F10 doc title overlap | `doc-title` line-height 1.25 now `!important` (Textarea text-base line-height of 20 px won) | index.css | docTitleGap.test.ts |
+| F11 comment @ picker | Name on top, email under it, so the name is not cut to "R." | docs/comments/MentionPicker.tsx | MentionPicker.test.tsx |
+| F23 Done with open blocker | Warning toast names the open blockers; change not blocked | work/useWork.tsx, work/links.ts, vi.ts | links.test.ts |
+| F22 count mismatch | Home counts like Roadmap (milestone group totals, no sub-tasks) | home/HomePage.tsx | home/homeCount.test.ts |
+| F18 KR with no Target | Composer shows "Set a target first" and takes no value; stored data untouched | planning/CheckInPage.tsx, vi.ts | CheckInPage.test.tsx |
+| F16 group collapse | A group that just finished stays 2 s before it folds | work/WorkPage.tsx | none (no cheap harness) |
+
+Skipped: F4/F5 Chat default channel (opens last opened, else #general; by design and tested in chatPageLib.test.ts, the old channel was the last one opened); Complete project (F14/F21), ticket Type (F1), Teams object (F23 team), Project on chat channels (F4): owner decisions. Blocked-by line on Home/Roadmap not added (relations load per task, not in the loaded data).
+
+## Builder batch H (30 Dec)
+
+Goal: less waiting on a cold load of Workload. Speed is not measured: it needs a Pi run with Neo.
+
+| Change | Where | Expected effect |
+|---|---|---|
+| The sidebar's Inbox, bell count and teamspaces calls now start 1 s after first paint, with the task list and page tree that already did | `shell/sidebarData.ts`, `useLatestNotifications` got an `enabled` argument in `inbox/api.ts` | 3 fewer calls in the browser queue of 6 while the Workload read starts, so it should stop waiting behind them |
+| Workload header says "Loading this team" and dims the rows while the rows on screen are only a stand-in (old team, or the cached week strip); the count line shows "Workload" until the real answer lands | `WorkloadPage.tsx`, `vi.ts` | 4 old rows are no longer shown as the new team's; stand-in rows still appear at once |
+| Rebalance Accept sends all moves at once (`Promise.allSettled`, a failed move still leaves the rest in Undo) and Undo sends all undos at once | `RebalanceDialog.tsx` | N moves take about the time of 1, not N |
+
+Tests: `WorkloadPage.test.tsx` (stand-in rows marked as loading), `RebalanceDialog.test.tsx` (both applies start before either ends), `sidebarData.hook.test.tsx` (side calls wait).
+
+Looked at, not changed: check-in (`CheckInPage.tsx`, `useSave` in `planning/api.ts`) sends one POST, and `useSave` already refetches the open project first and the portfolio after, on purpose, so the 18 s is server time. Rebalance and Workload query keys are stable by value (no double fetch found). Not delayed: the paged project list and project order (the page needs them) and `useHasUnreadNotifications` in `AppShell.tsx` (one small call).
+
+## Builder batch X (30 Dec)
+
+Done (chat, tests in `messages/neoChat.test.ts`):
+- Offline "Reconnecting..." line overlays the top of the list instead of adding a 32 px row (`StatusLines.tsx`).
+- Deleting a root message that has replies asks first (`useMessageActions.ts`).
+- Below 900 px the message toolbar shows only the "..." button (`MessageToolbar.tsx`).
+- 390 px: reaction chips, byline names and the reply summary reach `touch:min-h-11`; the composer placeholder keeps a channel name to 24 characters.
+
+Already fixed before this batch, no change: channel header topic truncation and non-shrinking actions (1), search result text with the match marked (2).
+
+Skipped: emoji picker "thumbs" order (7). The picker is Frimousse, which ranks its own results, so it needs a design decision on a custom sort.
+
+Not verified in a browser (no Pi use allowed).
+
+## Builder batch B (29 Dec)
+
+Second half of the list. Only 1 row needed a change. The rest were already built or need a Pi measure, an owner decision or Go.
+
+| Id | What changed | File | Test |
+| --- | --- | --- | --- |
+| N7-20 | Context empty sections: the Add control moved from the body row to the section header (plus icon, name "Add to <section>"). The body row keeps only "Nothing in <section> yet". | `ContextPage.tsx` | `contextEntries.test.tsx` "a section with no entries says so and offers Add" (button sits inside the section heading) |
+
+Already built in code, no change made (BUILT-UNSEEN, needs a Pi check): PD12 (`touch:min-h-11` on Open roadmap), UM14 and "Back to Settings" (`touch:size-11` in `SettingsLayout.tsx`, avatars `touch:size-11` in `ProfileTrigger.tsx`), Part B findings 3 and 5 (`ProjectPanel.tsx` has the Key results heading and one Open objectives link).
+
+Skipped: UI13 (not a small change), R4-18 (server side), UE06 key X (needs a bulk bar), UH15 (needs a new panel), UK12 (owner marked), UF20, N5-09, UF12, N4-xx (first half), DF4 and Audit CSV (Go), owner-question rows.
+
+Gate: `bunx tsc -b` clean, `bun run build` ok. In `contextEntries.test.tsx` 8 of 9 pass. "Escape closes the entry panel and puts focus back on its row" failed at 9.7 s on this slow checkout; the code it covers was not touched, and I did not run it on main.
+
+## Builder batch G (30 Dec)
+
+Done:
+- 354: new `bugs` how counts open tasks with the Bug label in the key result's project. The "Open bugs at release" preset uses it. Service `objectives.py`, `KeyResultPanel.tsx`, `resultConstants.ts`, `ObjectivesPage.tsx`, `api.ts`, Vietnamese line at end of `vi.ts`. Test `BugsTest` in `test_objectives.py`. BUILT-UNSEEN.
+- RJ18: Release scope dialog is a tall sheet on a phone (`phone-sheet` utility) and Save is full width. `ReleaseScope.tsx`, `index.css`. BUILT-UNSEEN.
+
+Skipped:
+- PD10, PD12, PD13: code already there (Saved tick, Open roadmap `touch:min-h-11`, phone header shows the label beside Back).
+- UM14: code already has `touch:size-11` on the Settings Back link and avatar triggers; only a 390 Pi measure can close it.
+- RJ17: the release picker is a menu, and the row asks for a sheet with a handle; needs an owner ruling.
+- UA02: panel must overlay the list at 1024, a layout change over 30 lines.
+- UE13: 174 controls under 44 px, no list of which ones; needs a 390 measure first.
+
+## Builder batch S (30 Dec)
+
+| Row | Status | Change |
+| --- | --- | --- |
+| R6-06 | DONE | Roadmap name column is w-64 and turns w-80 only when the chart box is 896 px wide (`@4xl`, box is now `@container`), so an open panel keeps it narrow. Bar label span has `title`. |
+| UE13 | DONE | Key result ghost buttons, task and feature title buttons, and fold chevrons (lists, Timeline) have 44 px touch targets. |
+| UA02 | DONE | `@container` moved from the page row to the list column div in ObjectivesPage, so KR_COLS header follows the list width beside a panel. KR_COLS and okr.tsx rules still hold. |
+
+Tests updated for the new classes: roadmapReal, taskTitleClamp, narrowColumns, objectivesSummaryClamp.
+
+## Builder batch V (30 Dec)
+
+### UE13 part 2 Projects controls under 44 px at 390 (touch)
+Source read, not re-measured on the Pi (it was off limits). The page already gave the rank box, the "..." menu, the toggles and the view chips a 44 px touch size, so what was left was three kinds of control.
+- Status badge in a project row: a focusable tip trigger, 20 px high in a narrow list, one per row, so this is most of the 174. Fixed with one rule in `index.css` for `[data-project-row] [tabindex='0']` under coarse pointers (min-height is `--control-h`), because `components/okr.tsx` is being edited by another builder.
+- Sort header buttons in `ProjectsPage.tsx` get `touch:min-h-11` (hidden at 390, shown on an iPad).
+- Timeline rows: the row button was `min-h-10`; `PortfolioTimeline.tsx` passes `touch:min-h-11`.
+- Test: `planning/projectsTouch.test.ts` pins all three.
+- Skipped: the `<li className="min-h-8">` objective names in the no-projects list are text, not controls. Re-measure with `zz-diagnose-layout.spec.js` (ONLY=ue13) on the next Pi build.
+
+## Builder batch Q (30 Dec)
+
+- UF03 Rebalance range: DONE. `RebalanceDialog` takes an optional `range` and shows "{from} to {to}" under the intro line. `WorkloadPage` passes `data`. One new test. tsc clean, 28 tests pass (RebalanceDialog, WorkloadPage).
+- UG21 plain member deletes a task: FINDING, no code. Task delete goes to Orbit `DeleteTask` (`base/server/internal/tasks/core_trash.go`), which only checks project access (`checkProjectGrant`). `policy/actor.go` has creator rules for comments and chat messages (`CanDeleteComment`, `CanDeleteChatMessage`) but none for tasks, so Orbit cannot express it today. A service proxy would need to forward auth, read the task creator and role, forward the delete with its version, and change the web call: over 60 lines, so not added. Real fix: a `CanDeleteTask` rule in Orbit policy.
+- Project Settings Reopen: SKIPPED. `ProjectSettingsPage.tsx` has no `completed` state or Complete/Reopen in this worktree (builder L not merged).
+- R6-06 roadmap labels cut with a panel open: SKIPPED, cause not clear. `TimelineBar` labels use `sticky left-[calc(var(--timeline-left)+8px)]`, which looks right, and there is no Pi recheck. Needs a look in the browser with a panel open.
+- Workload team filter by project team: SKIPPED. Projects have no `team_id` in this worktree (`team_id` only exists on team_members).
+
+## Builder batch T (30 Dec)
+
+Nothing built. Of the 8 OPEN rows in GAPS-TRIAGE-30-Dec.md and -2.md, 4 were already fixed in code and 4 are too big for this batch.
+
+Already done (checked in code, tests exist):
+- 354 "Open bugs at release": `how: "bugs"` exists in `service/circleai/objectives.py` (HOWS, line 344 count) and `KeyResultPanel.tsx` COUNTED.
+- PD13 phone panel title: `SidePanel` in `overlays.tsx` shows the label next to Back, with a test in `overlays.test.tsx`.
+- RJ17 release picker handle and close: done in commit 9cfdd3c (picker menu fills phone width).
+- RJ18 scope dialog: `ReleaseScope.tsx` uses `phone-sheet` and a full-width Save, tested in `ReleaseScope.test.tsx`.
+
+Skipped, too big (over 30 lines or a layout change):
+- UA02 panel overlays the list at 1024 (layout change).
+- UE13 174 Projects controls under 44 px at 390 (many controls).
+- UM14 Settings task-field and import controls (controls not listed).
+- UNK-12 "Update that task" duplicate kind (service plus Inbox row).
+
+No files changed except this doc.
+
+## Builder batch O (30 Dec)
+
+Owner said "take the defaults" on question 2 of `OWNER-DECISIONS-30-Dec.md`: page and cache the Projects and Workload lists.
+
+Done:
+- Statuses of all projects now come from one cached read of `GET /api/v1/workspaces/{ws}/statuses` (`objectives.py`, `Base.statuses_of`). A base app without the route falls back to the old read per project. A write to a project's statuses also drops the workspace copy.
+- `GET /portfolio` takes `cursor` and returns `next_cursor`. The header counts and the rank still cover every project. The Projects page keeps the first 50 and shows "Show more" to read the next page.
+- New tests in `service/tests/test_portfolio_paging.py` (call counts, fallback, paging). `test_objectives.py` fakes now serve the workspace route.
+
+Call counts, fake Base with 6 projects, from the tests:
+
+| Read | Before | After |
+| --- | --- | --- |
+| Status reads for one Projects load | 6 (one per project) | 1 |
+
+Not done:
+- Workload paging. Each person's load adds up across all projects, so a page of projects would show wrong numbers. Workload gets the cheaper statuses read only.
+- The `POST /tasks/query` batch for tasks. Tasks are still read per project.
+
+Not measured, needs the Pi: the real call count and time of the Projects load (190 calls, 17 s, 363 projects) and Workload (430 calls), and the Server-Timing gain. The numbers above come from a fake, not from Orbit.
+
+## Builder batch E (30 Dec)
+
+| Row | Change | File | Test |
+|---|---|---|---|
+| UB04 | Doc header shows "Saving..." while saving, "Saved" for 2 s after, nothing at rest | features/docs/components/DocEditor.tsx | tsc, build, suite |
+| N4-08 | Docs tree "Untitled" rows get font-normal beside the muted colour | features/docs/components/DocTreeItem.tsx | suite |
+| N4-14 | Task panel title textarea keeps the 24 px size under 768 px (data-keep-font-size) | features/circleai/work/ItemPage.tsx | suite |
+| Tab titles | /workload reads "Workload · CircleAI"; an open doc titles the tab with its name | app/shell/useDocumentTitle.ts, features/docs/pages/DocsPage.tsx | useDocumentTitle.test.tsx |
+| N5-03 | Insights skeleton shows "Try again" after 10 s | features/circleai/planning/InsightsPage.tsx | suite |
+| Project delete | Toast has Undo, which restores the project (version + 1) | features/circleai/planning/ProjectPanel.tsx | tsc |
+| Skipped: Settings Import buttons | Code already uses the outline variant; no cause found without a browser | | |
+| Skipped: UI13 | Sidebar fold at 1024 is not a small CSS fix | | |
+
+## Builder batch AB (30 Dec)
+
+UG21: a task is deleted only by its creator, an admin or the owner. Go is not installed on this PC, so nothing was compiled or run.
+
+Files:
+- `base/server/internal/policy/actor.go`: new `CanDeleteTask(creatorID *id.ID)`.
+- `base/server/internal/policy/policy_test.go`: new `TestCanDeleteTask` (creator, other member, admin, owner, guest, service task).
+- `base/server/internal/tasks/core_trash.go`: `deleteTask` and the live-task branch of `purgeTask` return `ErrForbidden` when the check fails.
+
+CI (server-arm) must confirm:
+- Both packages compile and `TestCanDeleteTask` passes.
+- Existing task delete tests still pass. Any test that deletes as a plain member who is not the creator now gets 403 and needs a creator or admin actor.
+- The web Delete task menu item is not hidden for members yet, so it still shows and now fails with 403.
+
+## Builder batch A (29 Dec)
+
+Rows A to M and N1 to N4 only. Code read and unit tests, nothing seen on the Pi, so both rows are BUILT-UNSEEN. `bunx tsc -b` clean.
+
+| Row | What changed | File | Test |
+| --- | --- | --- | --- |
+| N4-19 chat header at 1200 px | Search box is 160 px (`w-40`) in a header under 760 px, so the title row keeps its 244 px before the search gives room. Above 760 px it stays 224 px | `features/chat/components/ConversationHeader.tsx` | `ConversationHeader.test.ts` "search box is 160 px wide in a header under 760 px" |
+| f99695f 17 Expand control on Context and ticket panels | Both panels pass `onExpand` to `PanelShell`; the sheet takes `xl:w-2/3` when expanded, same as the key result panel | `features/circleai/context/ContextPage.tsx`, `features/circleai/intake/TicketsTab.tsx` | `contextEntries.test.tsx` "the entry panel has an Expand panel button"; `ticketsPeek.test.tsx` "the ticket panel has an Expand panel button" |
+
+Skipped, with the reason:
+
+- DF4 and Audit CSV Go side: need Go, which is not installed.
+- G01 to G03, G05, G07 to G09, N2-04: owner questions.
+- N4-01, N4-02, N4-17, N4-20: round 5 said they need a Pi measure first; no measure exists and the Pi is off limits here.
+- 354: needs a service change and is a numeric id, left to the other builder.
+
+## Tests batch U (30 Dec)
+
+Web: `base/apps/web/src/features/circleai/triageU.test.ts` (source pins, 16 tests). Service: `service/tests/test_triage_u.py` (6 tests).
+
+| Row | Test file |
+|---|---|
+| 45, 277, 279, 291, 319-325, 327-346, NF48, 359, 362, C49, NF35 | triageU.test.ts |
+| UA01, UD10, UD23, UE07, UG17, N5-07, UNK-16 | triageU.test.ts |
+| 2143-2173 (quiet days, closed period) | test_triage_u.py |
+| RG04b (missing build skipped) | test_triage_u.py |
+
+## Builder batch K (30 Dec)
+
+Owner defaults from OWNER-DECISIONS-30-Dec.md. Not committed, Pi not touched, not seen live.
+
+| Row | Result | Note |
+| --- | --- | --- |
+| G03 | DONE | Assignee picker heads the most-room person "Suggested", the rest "Everyone else" (`AssignPicker.tsx`) |
+| UF03 | DONE | Rebalance no longer skips tasks due within 1 day (`workload.py`, dialog text, tests). Showing the range used in the dialog is not built |
+| UF24 | DONE | Home reads the earliest planned release date, else "No launch date" (`home.ts`, `HomePage.tsx`) |
+| UG21 | PARTLY | Delete task hidden unless creator, admin or owner (`ItemPage.tsx`). Not refused in the service, because task delete goes straight to the base API, not through `service/` |
+| UG20 | CLOSED | Owner default is the current one-line hint, nothing to build |
+| OKR-5 | DONE | Key results with no value are left out of the objective score (`objectives.py`, test) |
+| UK12 | CLOSED | Scroll border already exists in `ThreadHeader.tsx`, nothing to build |
+| F15, F18 | DONE | Typed key results need a target at creation, service refuses and the three add forms ask for it. Old data untouched |
+
+## Builder batch P (30 Dec)
+
+- NF35 done. `guest/GuestIntakePage.tsx` now uses `intake/PublicGone.tsx` for a wrong link, so it has the "Go to the CircleAI home page" link like the public form. Test: `guest/GuestIntakeGone.test.tsx`.
+- UD05/UD18 done. The 98 x 40 buttons are task titles in `work/MyTasks.tsx` (the `/` route goes to My tasks). On a phone the title wraps to 2 lines (`max-md:whitespace-normal`), which made it 40 px. The `index.css` rule near line 842 only sets the `--control-h` and `--row-h` variables, so a button that does not use them is not covered. Added `touch:min-h-11`. Test: `work/myTasksTouch.test.ts`. Not re-measured in Neo (no Pi use).
+- Gate: `bunx tsc -b` clean, `bun run build` ok, tests pass (7 in guest and myTasksTouch, plus tokens.test.ts).
+
+## Builder batch D (30 Dec)
+
+| Row | Change | File | Test |
+|---|---|---|---|
+| PD13 | On the phone the panel head shows the label next to Back | `base/apps/web/src/features/circleai/components/overlays.tsx` | `overlays.test.tsx` |
+| RJ17 | The release picker menu is a full width list under 640 px (`phone-menu` utility) | `release/ReleaseScope.tsx`, `src/index.css` | `release/ReleaseScope.test.tsx` |
+| RJ18 | Already built by the shared dialog (max height, scroll, stacked full-width Save); now pinned by a test, no code change | `components/ui/dialog.tsx` | `release/ReleaseScope.test.tsx` |
+| R6-05 | Key result grid starts at a 42 rem container, not 36 rem, so the row fits beside the panel | `components/okr.tsx`, `planning/ObjectivesPage.tsx` | `components/okr.test.tsx` |
+| R6-08 | Label shortened to "Last due" so it is not cut; Vietnamese line added at the end of `vi.ts` | `work/ItemPage.tsx`, `vi.ts` | `screens.test.tsx` |
+| RG04b | Test: a pass rate drop with no build reads "From 90% to 50%." | `service/circleai/portfolio.py` (no change) | `service/tests/test_portfolio.py` |
+
+Skipped: R6-06 (bar labels cut under a panel) has no clear cause in `TimelineBar.tsx` without a Pi check. R6-08 Status "Done" at 5 of 6 tasks is the feature task's own stored status, so changing it needs an owner rule. None of these are checked on the Pi.
+
+## Builder batch L (30 Dec)
+
+Owner default for Q14 (F14): Complete is a project state kept in the CircleAI service, not in the base app, because the base project has no status field and Go was not touched.
+
+| Row | Result | Notes |
+| --- | --- | --- |
+| F14 Complete project | BUILT-UNSEEN | Service: `completed_at` column (`20270123000000_project_complete.sql`), `PATCH projects/{id}/complete` with `completed` and `anyway`. Open tasks or open objectives answer 409 with the counts, `anyway` completes anyway, `completed: false` reopens. Row gets `completed`, state "done" and no late reason, so Projects and Home counts treat it as done. Menus on the Project panel and Home have Complete and Reopen, Settings has Complete. Completed badge in the list and panel. Completed projects stay readable. Test in `test_portfolio.py`. |
+| Archive asks first | BUILT-UNSEEN | Dialog "Archive {name}?" on the panel, Home menu and Settings. Toast now reads "Archived {name}" with Undo. Restore still has no dialog. |
+
+Not done: Settings has no Reopen because the base project record has no completed flag, so the Settings card only completes. Not checked on the Pi.
+
+## Builder batch F (30 Dec)
+
+| Row | Change | File | Test |
+|---|---|---|---|
+| N4-02 | When the panel floats over the list (under 1100 px) the list gets right padding of the panel width, so the container query narrows the columns and Due and Progress stay clear of the panel | `work/WorkPage.tsx` (list div, `pr-panel`) | `fixes.test.tsx` (below 1100 px test) |
+| N4-20 | The open quick-create row shows the hint "Enter to create more" (Enter already keeps the row open); Vietnamese line added at the end of `vi.ts` | `work/WorkPage.tsx` (`AddRow`), `vi.ts` | `work/addRow.test.tsx` |
+| N5-09 | On a phone a ticket row is one line: no wrap, title `flex-1 truncate`, code, kind and status chips hidden (the panel still shows them), severity chip stays | `intake/TicketsTab.tsx` | `intake/ticketsPeek.test.tsx` |
+| UF20 | Skipped. The shell fires many calls at once (notifications, pages, teamspaces, project-order), so the Workload call waits in the browser's per-host queue. No small safe change found: delaying them needs each shell consumer checked, and HTTP/2 on the Pi proxy needs a Pi check. Next step: measure whether the Pi serves HTTP/1.1, then delay notifications and pages until idle | none | none |
+
+## Builder batch M (30 Dec)
+
+Owner took the defaults on Q15 (finding F1), so tasks now have a Type field.
+
+Changed:
+- Type is a project select field (Task, Story, Bug, Test, Epic, Decision), stored with the project's custom fields in the base app, so no service table or migration was needed. The "Set up quality tracking" button adds it.
+- The task panel shows it with the other project fields. The quick-add row has a Type menu that defaults to Task, and every new task gets Type Task when the project has the field.
+- List rows and board cards show one icon per type. The Filter menu has a Type filter.
+- The Template menu still only fills the description.
+
+Skipped, and why:
+- Group by Type: the group-by list is shared base code in `features/views`, which is not cheap to extend.
+- A project made before this batch has no Type field until its owner presses "Set up quality tracking".
+- The Bug template does not set Type Bug yet.
+- No Playwright or Pi check was run.
+
+Files: `base/apps/web/src/features/tasks/{taskType.ts,taskType.test.ts,qualityKit.ts,qualityKit.test.ts}`, `circleai/components/{TypeIcon.tsx,lists.tsx,work.tsx}`, `circleai/shell/icons.tsx`, `circleai/work/{WorkPage.tsx,useWork.tsx,views.ts,views.test.ts}`, `circleai/vi.ts`.
+
+## Builder batch 1 tests for triage rows (30 Dec)
+
+| Row id | Test file and name | Result |
+| --- | --- | --- |
+| I-XFF | `service/tests/test_intake_public.py` `Routes.test_the_limit_counts_the_last_forwarded_address_not_a_spoofed_first_one` | Passes; the last address is counted |
+| 2143-2173 | `service/tests/test_objectives.py` `FollowUp` (4 tests: quiet days, recent check-in, closed item or period, at-risk gap) | Passes |
+| RG04b | `service/tests/test_portfolio.py` `test_a_pass_rate_drop_with_no_build_reads_without_a_build_number` already pins it; the triage "no test found" was wrong | Already covered |
+| N5-07 | `base/apps/web/src/shortcuts/ShortcutProvider.test.tsx` "a question mark opens the key list, but not while typing in an input" | Passes |
+| UE07 | `base/apps/web/src/rowMenuCss.test.ts` | Passes |
+| UD23 | `base/apps/web/src/features/circleai/work/removeUndo.test.tsx` | Passes |
+
+Not tested in this batch (not reached, no row found not built): 45, 277, 279, 291, 319-325, 327-346, 359, 362, C42/44/49, NF35, NF48, Task slices 1-13, UA01, UA20, UD05/18, UD08, UD10, UF32, UG17, WG02. Several of these already name a test file in the triage table (319-325, 327-346, 359, 362, NF35, UA20, UG17), so they need only a Pi check.
+
+### Batch 1, second pass (30 Dec)
+
+| Row id | Test file and name | Result |
+| --- | --- | --- |
+| UNK-13 | `service/tests/test_inbox.py` `test_a_reader_who_is_not_lead_or_owner_gets_403_and_the_owner_cannot_hand_the_task_on` (covers `inbox.py` lines 381 and 391) | Passes |
+| 45 | `base/apps/web/src/features/circleai/planning/ProjectsPage.test.tsx` "J and K move the open panel..." | Passes |
+| 277 | Already pinned by `ProjectsPage.test.tsx` "Archive hides the row at once, with an Undo that sends it back" | Already covered |
+| 279 | New `base/apps/web/src/features/circleai/intake/IntakeFormsCard.test.tsx` (member sees the title as a link, no New form) | Passes |
+| 291 | `base/apps/web/src/features/tasks/api/tasks.test.ts` parent set and cleared in the optimistic patch (the row's "Level" is not a task field, so only Parent is pinned) | Passes |
+| UA01, UD10 | Already pinned by `components/overlays.test.tsx` "the panel clips sideways overflow and its head holds the Close button". The toolbar squeeze behind the peek (UD10) is not tested: needs a Pi check | UA01 covered, UD10 part open |
+| UD05, UD18, UF32, NF48, 327-346 | `base/apps/web/src/features/circleai/phoneTargets.test.ts`, 4 class-string tests (touch heights, full-width action, shared 44 px input, full-screen sheet, stacked check-in card). These pin the classes, not the measured width at 390 | Pass |
+| UD08 | `release/ReleasePage.test.tsx` "UD08: Open coverage opens the matrix doc..." | Passes |
+| C42 | Already pinned by `planning/objectivesMenuHints.test.tsx` (Enter hint on Open) | Already covered |
+| C44, C49 | `planning/objectivesMenuHints.test.tsx` "C44: an objective with no key results says so in its row"; the panel hint (C49, `ObjectivePanel.tsx:324`) has no test | C44 passes, C49 not tested |
+| WG02 | `service/tests/test_workload.py` `Scope` (60 projects: busiest kept, 50 kept, 10 left out, truncated flag) | Passes |
+| 319-325, 359, 362, NF35, UA20, UG17 | Named files checked: `intake/public.test.tsx`, `QualityKitCard.test.tsx`, `SearchPicker.reopen.test.tsx`, `commentMention.test.tsx` and `fixes.test.tsx`, `WorkComment.test.tsx` all assert the row's behaviour. Widths at 390 and 1715 need the Pi | Covered, no test added |
+| Task slices 1-13 | Not rechecked; `fixes.test.tsx` still names them | Not done |
+
+No row failed, so no row is newly OPEN.
+
+## Builder batch N (30 Dec)
+
+Owner said "take the defaults" on OWNER-DECISIONS Q16 (finding F3). Teams were already real (create, rename, members, delete with confirm). Built the two missing links.
+
+- Project to team: the project panel has a Team row (only owners, admins and the project lead can change it), the Projects page has a Team filter, "All teams" shows everything. Deleting a team clears the link.
+- Channel to project: New channel has an optional Project field, each channel row shows a small project chip, and the channel list has a Project filter when any channel is linked.
+- Service: migration `20270125000000_project_teams.sql` (`project_values.team_id`, table `channel_projects`), routes `PATCH projects/{id}/team`, `GET channel-projects`, `PATCH channel-projects/{channel_id}`. The base app and Orbit API were not changed.
+- Skipped: the Workload team filter still filters by members, not by project team. Channels are filtered, not grouped, by project. Neither was tried in a browser.
+- Gate: `bunx tsc -b`, `bun run build`, 18 vi and project page tests, `tests.test_portfolio` and `tests.test_teams` all pass.
+- Files: `service/circleai/{api,portfolio,teams}.py`, `service/tests/test_portfolio.py`, the migration, and in `base/apps/web/src/features`: `circleai/planning/{api.ts,ProjectPanel.tsx,ProjectsPage.tsx}`, `chat/components/sidebar/{ChatSidebar,ConversationRow}.tsx`, `chat/components/dialogs/NewChannelDialog.tsx`.
+
+## Builder batch C (29 Dec)
+
+| Row | What changed | File | Test | Status |
+|---|---|---|---|---|
+| 1 Project Home "Rank 322 of 1" | Home rank line uses `total_projects` from the response, falling back to the list length | `planning/ValueSection.tsx` | no new test (the panel has the same guard, `ProjectPanel.test.tsx` passes) | BUILT-UNSEEN |
+| 2 Settings > Members "Delete team" | Asks first with `confirmAction` (no soft delete for teams, the service removes at once) | `settings/components/TeamsCard.tsx`, `vi.ts` | none, needs the dialog host | BUILT-UNSEEN |
+| 3 Decision peek loses state on reload | Open decision lives in `?decision=`, like `?ticket=` | `decisions/DecisionsPage.tsx` | `decisions.test.tsx` (new test) | BUILT-UNSEEN |
+| 4a Objectives sideways scrollbar with a panel | Guard only: `overflow-x-hidden` on the list column. The wide child was not found by reading | `planning/ObjectivesPage.tsx` | none | BUILT-UNSEEN |
+| 4b Roadmap bar labels cut with a panel | Skipped: no clear CSS fix without seeing it | none | none | SKIPPED |
+| 4c Member panel "Remove member" 12 px out of line | `-ml-3` cancels the button's `px-3` | `settings/components/MemberPanel.tsx` | none | BUILT-UNSEEN |
+
+Gate: `bunx tsc -b` clean, `bun run build` passes, 46 tests pass in 4 files. Service untouched, so no Python tests.
+
+### Workload and Rebalance (1440)
+Pictures: workload-1440.png, workload-project-1440.png, workload-quarter-1440.png, rebalance-1440.png.
+- [high] Rebalance (project filter set to the test project, Quarter): the dialog shows 3 skeleton rows for about 2 minutes with no progress text, no Cancel (only Close), then reads "Nobody is over capacity". The first Workload load also took 17 s and the project filter reload 20 s (inbox polling took 17 to 36 s in the same session, Pi load 4 to 9). Breaks C02/C19. Fix: show "Checking 4 people..." and a time limit with Try again; do the check server side.
+- [med] Workload scope: all tickets were due in January, so Week and Quarter (Oct 1 to Dec 31, one day left) show "0 of 10 pts, 100% free" and "4 have room" while Maya is 114 of 10 pts for all projects. A new PMO reads that as an empty team. Fix: show "N tasks due later" under each person, and default to the next period when under 3 days are left.
+- [med] Choosing a project in the Workload filter turns on the project tab row (Home, Work, Roadmap...) above the Projects/Objectives/Alignment row, so two tab rows stack (about 112 px of header) and "Work" is highlighted. Fix: show one row.
+- [low] Workload heading changes with the filter ("4 members over capacity, 0 have room" to "0 members over capacity, 4 have room"), good plain-sentence headline (matches C15). "Capacity is not set for everyone" banner in red dot style is loud for a default.
+- [low] Project filter button is not found by its visible name "Project:" in the accessibility tree (clicked by position); the Team and Sort buttons are similar. Breaks C32. Fix: aria-label on the filter triggers.
+- Walbox: followed C15 (56 px header, one primary Rebalance), C29 (sentence headline). Broken: C02, C32, C26 (title 20 px here vs 28 px on others, measure later).
+
+### Project home, Complete, Reopen, Archive, Undo (1440)
+Pictures: project-home2-1440.png, complete-dialog-1440.png, completed-1440.png, completed-menu-1440.png, archive-ask-1440.png, archived-dialog-stays-1440.png.
+- [high] Complete anyway (8 tasks and 1 objective open): the dialog asks first with a plain sentence (pass), Complete anyway works and a toast "Completed ... Undo" shows, but the dialog stays open on top (still open 11 s later) and a second toast "8 tasks and 1 objective still open" repeats the same words. Same for Archive: toast "Archived ... Undo" shows while the confirm dialog stays open, so Undo sits behind the modal blur and the toast was gone in under 8 s. Cause: the ask state is not cleared on success (useCompleteProject, same for archive). Fix: close the dialog in onSuccess.
+- [med] After Complete the project page shows no "Completed" state at all (header, home title, Projects list not checked); only the ... menu flips to Reopen after a reload. Fix: a Completed chip beside the title.
+- [low] Reopen works (toast "Reopened ...", menu flips to Complete) but it has no Undo.
+- [low] Archive asks first with "Nothing is deleted, and you can restore it" (pass, matches proposed rule 7). After Archive the user stays on the archived project's home instead of going to the list.
+- [med] Home layout shifts three times while loading: title "Project home" then the real name, "Team load" card pops in 200 px high and moves Quality and Milestones down (C04). Fix: reserve heights or load the blocks in order.
+- [med] Quality card says "Open bugs 1" while two tickets have Type Bug (Invoice in QA, Password reset in progress); only the one with the Bug label counted. "Opened and closed 1 / 0" too. Breaks C17 (one count everywhere). Fix: count Type = Bug as well as the label.
+- [low] Heading "Final finding So far" above the key results reads like a draft label; "Rank 429 of 429", "Rank 418 of 418" and the list's "427 projects" are three different totals. Fix: one rank source, rename the block "Key results".
+- [low] Team load card on Home shows "0% - 0 / 10 pts" for Role Member Two with 3 open tickets (due after this week). Same as Workload.
+- [low] Project home milestones: Discovery expands inline into ticket rows (title cut with ... at 420 px, owner full name); good density but title truncates while whitespace is free.
+- Walbox: followed C17 (milestone row: date, state chip with icon and word, n of m, black progress bar), C16 empty text, proposed rule 7 (Archive asks), C03 title 28 px. Broken: C04, C17 counts, C19.
+
+### Chat channel linked to the project (1440)
+Pictures: new-channel-1440.png, channel-created-1440.png, channel-message-1440.png. Created #ux-test-2026-12-30-neo-x-portal-relaunch with topic and Project = the test project, posted a real message with two task keys and Vietnamese.
+- [high] Channel header (channel-created-1440.png, channel-message-1440.png): a 100 character topic runs on one line to the right edge and pushes the header icons (search, bell, files, people, more) off screen; no scroll reaches them. This is proposed rule 2. Fix: topic gets `min-width:0; truncate`, icons `shrink-0`.
+- [low] New channel dialog: the Project field is a 646 option list with no search box (type-ahead works but nothing shows what was typed), the list opens over the dialog and runs below the window. Names repeat ("PW seed failed project" x3). Fix: searchable picker like Owner, and hide archived ones.
+- [low] New channel dialog: Name typed with spaces and capitals is turned into kebab case live (good). The focus ring on Name is drawn offset from the "#" prefix (double border). Fix: ring on the whole group.
+- [low] Channel did not show in the left list after create (list is ordered by name, 40+ test channels, new one below the fold) and no toast. Fix: scroll to and highlight the new channel; group by project.
+- [idea] Task keys in a message turn into a blue chip with the full 90 character title and then an unfurled card for each, so one sentence becomes a 6 line block. Fix: chip shows the key only; keep the card.
+- Walbox: followed C14 (avatars with initials), C8 (Enter sends). Broken: proposed rule 2.

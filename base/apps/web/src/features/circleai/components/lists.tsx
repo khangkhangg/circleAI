@@ -39,7 +39,7 @@ export const rowState = (selected?: boolean) => cn(rowBase, selected ? 'bg-selec
 /** C9: a closed group shows a right chevron. With `grid` it has the milestone's date, progress and add. */
 export function GroupHeader({ name, icon, meta, open, onToggle, due, done, total, onAdd, grid, wrap, heading = true, after }: { after?: ReactNode; heading?: boolean; name: string; icon?: ReactNode; meta?: ReactNode; open: boolean; onToggle?: () => void; due?: string; done?: number; total?: number; onAdd?: () => void; grid?: string; wrap?: boolean }) {
   const toggle = (
-    <button type="button" aria-expanded={open} onClick={onToggle} className={cn('flex min-w-0 gap-3 rounded-md px-2 text-left touch:min-h-11', wrap ? 'items-start py-1' : 'items-center', focusRing)}>
+    <button type="button" aria-expanded={open} onClick={onToggle} className={cn('flex min-w-28 gap-3 rounded-md px-2 text-left touch:min-h-11', wrap ? 'items-start py-1' : 'items-center', focusRing)}>
       {open ? <ChevronDownIcon /> : <ChevronRightIcon />}{icon}{wrap ? <span className="min-w-0"><span className="font-semibold">{name}</span>{meta ? <span className="text-muted-foreground"> {meta}</span> : null}</span> : <><span className={cn('font-semibold', !wrap && 'truncate')}>{name}</span>{meta ? <span className={cn('text-muted-foreground', !wrap && 'truncate')}>{meta}</span> : null}</>}
 </button>
   )
@@ -112,8 +112,8 @@ export function TaskRow({ cursor, task, onOpen, onStatus, selected, ticked, onTi
       </span>
       <span className={cn('flex min-w-0 flex-col gap-1 py-1', PAD[(indent ? 2 : 0) + depth])}>
         <span className="flex min-w-0 flex-wrap items-center gap-x-2">
-          {fold ? <button type="button" data-fold aria-expanded={fold.open} aria-label={`${fold.open ? t('Collapse') : t('Expand')} ${task.title}`} onClick={(event) => { event.stopPropagation(); fold.onToggle() }} className={cn('inline-flex h-control w-5 shrink-0 items-center justify-center rounded-md hover:bg-hover', focusRing)}>{fold.open ? <ChevronDownIcon /> : <ChevronRightIcon />}</button> : null}
-          <button type="button" className={cn('min-w-32 max-w-full truncate rounded-sm text-left touch:my-3 max-md:min-w-0 max-md:line-clamp-2 max-md:whitespace-normal', focusRing, task.status === 'done' && 'text-muted-foreground')}>{task.title}</button>
+          {fold ? <button type="button" data-fold aria-expanded={fold.open} aria-label={`${fold.open ? t('Collapse') : t('Expand')} ${task.title}`} onClick={(event) => { event.stopPropagation(); fold.onToggle() }} className={cn('inline-flex h-control w-5 touch:w-11 shrink-0 items-center justify-center rounded-md hover:bg-hover', focusRing)}>{fold.open ? <ChevronDownIcon /> : <ChevronRightIcon />}</button> : null}
+          <button type="button" className={cn('min-w-32 max-w-full truncate rounded-sm text-left touch:min-h-11 max-md:min-w-0 max-md:line-clamp-2 max-md:whitespace-normal', focusRing, task.status === 'done' && 'text-muted-foreground')}>{task.title}</button>
           {task.ai ? <AiBadge /> : null}
           {task.unread ? <StatusBadge kind="new" /> : null}
           {task.badge ? <StatusBadge kind={task.badge} /> : null}
