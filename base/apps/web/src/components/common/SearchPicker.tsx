@@ -116,7 +116,7 @@ export function SearchPicker({
             if (!query && row && /^[1-9]$/.test(event.key) && !event.metaKey && !event.ctrlKey && !event.altKey) { event.preventDefault(); onSelect(row.value); if (closeOnSelect) setOpen(false) }
           } : undefined}>
           <CommandInput autoFocus={!touch} aria-label={label} placeholder={placeholder} value={query} onValueChange={setQuery} />
-          <CommandList>
+          <CommandList aria-multiselectable={multiple || undefined}>
             <CommandEmpty className="py-4 text-xs text-muted-foreground">{emptyText}</CommandEmpty>
             {shown.length > 0 ? [...new Set(shown.map((option) => option.group ?? ''))].map((group) => (
               <CommandGroup key={group} heading={group || undefined}>

@@ -81,7 +81,7 @@ export function LeadStack({ leads, selected, viewerId, onToggle, onClear, max }:
           return (
             <Tip key={lead.id} label={<span className="grid"><span className="font-medium">{lead.name}</span><span>{counts(lead)}</span></span>}>
               <button type="button" aria-pressed={on} aria-label={`${lead.name}: ${count(lead.projects, 'project')}, ${count(lead.objectives, 'objective')}`} onClick={() => onToggle(lead.id)}
-                className={cn('relative rounded-full transition-transform after:absolute touch:after:-inset-2', focusRing, index > 0 && '-ml-1.5', on ? 'z-10 -translate-y-0.5 ring-2 ring-primary' : any && 'opacity-55')}>
+                className={cn('relative rounded-full transition-transform after:absolute touch:after:-inset-2', focusRing, index > 0 && '-ml-1.5', on ? 'z-10 -translate-y-0.5 ring-2 ring-primary' : any && 'saturate-50')}>
                 <UserAvatar user={person(lead)} size={30} />
               </button>
             </Tip>
@@ -91,7 +91,7 @@ export function LeadStack({ leads, selected, viewerId, onToggle, onClear, max }:
       </div>
       {any ? (
         <>
-          <span className="inline-flex size-5 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground">{selected.length}</span>
+          <span aria-hidden="true" className="inline-flex size-5 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground">{selected.length}</span>
           <Button variant="ghost" size="icon-xs" aria-label={t('Clear leads')} onClick={onClear}><CloseIcon className="size-3" /></Button>
         </>
       ) : null}

@@ -630,3 +630,133 @@ From VI-AUDIT-30-Dec.md (Status: needs a native review, nothing is final):
 - Owner of an item: "Người phụ trách"; owner of the workspace: "Chủ sở hữu".
 - Workspace: "Không gian làm việc", short "Không gian" under 16 characters.
 - Also: the 40 term glossary, the 12 lines with a wrong meaning (section 2c), "…" against "..." in 62 lines, and the 35 shorter forms for narrow controls (section 2f).
+
+## 30 Dec late update (after builds 6abc02a and gate 13)
+
+Docs only. No code, no commit, no browser, the Pi was not touched. Rule kept: SEEN-PASS-ON-PI needs a Neo or Playwright section on the Pi that says PASS for that exact behaviour.
+
+Status words used here:
+
+| Word | Meaning | Old name |
+| --- | --- | --- |
+| SEEN-PASS-ON-PI | A Pi section says PASS for it | FIXED |
+| FIXED-UNSEEN | It is in a build that was tested on the Pi, but no section tested that behaviour | BUILT-UNSEEN |
+| FIXED-IN-CODE | A commit title names the fix, and no Pi-tested build holds it yet | BUILT-UNSEEN |
+| STILL-OPEN | A Pi section says FAIL, or nothing built | OPEN or PARTLY |
+| NEEDS-OWNER | It waits for a ruling | part of UNKNOWN |
+
+Sections read (all in GAPS.md, after "Neo re-check ab39751"): Neo re-check ab39751 (pictures in `docs/build/shots-pi/2026-12-30-neo12/`), Neo verify Projects header v2 on build 357b691 (`.../2026-12-30-neo13/`), Neo verify 6abc02a (`.../2026-12-30-neo14/`). No section is named "gate 13". I took it as the neo13 run, the Projects header check. The newest commit, 5967b51a, is on no tested build, so everything it names is FIXED-IN-CODE at best, taken from its commit title only. GAPS.md has no sections for builder batches BG to CC (the last ones are batches R, W, Z, J, H, X, B, G, S, V, Q, T, O, E, AB, A, K, P, D, L, F, M, 1, N, C), so no row moves from them.
+
+### 1. Status moves
+
+Rows with an id (counted in the totals):
+
+| Row | Old | New | Evidence |
+| --- | --- | --- | --- |
+| PS-01 Settings 404 on backups | FIXED-UNSEEN | SEEN-PASS-ON-PI | Neo re-check ab39751, Settings: `/ai/admin/backups` answers 200, no console warning, text "Backups are off..." |
+| SM-01 Show more gives no sign | FIXED-UNSEEN | SEEN-PASS-ON-PI | Neo re-check ab39751, Projects: "Loading 50 more..." at 161 ms, focus on the first new row (`neo12/40-showmore-1.png`). Neo verify 6abc02a item 1: 3.9 s then 2.4 s |
+| CS-01 Chat search rows show no text | FIXED-UNSEEN | SEEN-PASS-ON-PI | ab39751 FAIL (`neo12/32-chat-search.png`). 6abc02a item 5 PASS: name, time and a 2 line snippet with the match marked, at 1440 and 390 (`neo14/05-chat-search-1440.png`, `05-chat-search-390.png`) |
+| PS-09 Chat tap sizes at 390 | FIXED-UNSEEN | FIXED-IN-CODE | ab39751 FAIL: Members icon 32 x 32, author link 73 x 16 (`neo12/33-chat-390.png`). Commit 5967b51a "Members button and author link 44 px on phone". Not seen |
+| PS-05 Project Home targets at 768 and 390 | STILL-OPEN | FIXED-IN-CODE | Commit 5967b51a "44 px targets on Project Home". Not seen |
+
+Findings with no row id (not in the totals, as in the earlier updates):
+
+| Finding | Old | New | Evidence |
+| --- | --- | --- | --- |
+| Docs: Tab in the last table cell adds a row (D2) | FIXED-UNSEEN | SEEN-PASS-ON-PI | ab39751 FAIL (`neo12/05-table.png`). 6abc02a item 6 PASS: third row added (`neo14/06-table-tab-1440.png`) |
+| Docs: callout shows a line icon (D3) | FIXED-UNSEEN | SEEN-PASS-ON-PI | ab39751 PASS (`neo12/03-callout.png`) |
+| Docs: Link a page shows the parent line (D4) | FIXED-UNSEEN | SEEN-PASS-ON-PI | ab39751 PASS (`neo12/11-linkparent.png`) |
+| Docs: table is the width of the text column | FIXED-UNSEEN | STILL-OPEN | ab39751: 361 to 658 px against 824. 6abc02a 6b: 793 px against 824, starts 9 px right (`neo14/06-table-tab-1440.png`) |
+| Docs: no caret under a table (6c) | new | STILL-OPEN | 6abc02a 6c: typing there fired global shortcuts and opened New task |
+| Docs: trashing the open page lands on the Docs index | STILL-OPEN | FIXED-IN-CODE | FAIL on both ab39751 and 6abc02a (`neo14/10-trash-landing-1440.png`). Commit 5967b51a "trashing the open doc lands on the Docs index" |
+| Docs: slash menu rows in Vietnamese | STILL-OPEN | SEEN-PASS-ON-PI | ab39751 FAIL, 6abc02a item 8 PASS, 40+ rows (`neo14/08-slash-vi-1440.png`) |
+| Docs: slash group labels and block menu aria names in Vietnamese (8b, 8d) | STILL-OPEN | STILL-OPEN | 6abc02a: 6 group labels stay English, aria names English |
+| Docs: `@` picks pages as an inline link | FIXED-UNSEEN | SEEN-PASS-ON-PI | 6abc02a item 7: group "Pages", 4 rows, inline link (`neo14/07-mention-1440.png`). No parent line and a 769 px popup stay STILL-OPEN (7, 7b) |
+| Chat: header icons stay on screen with a long topic (C1) | FIXED-UNSEEN | SEEN-PASS-ON-PI | ab39751: last icon right edge 1428 of 1440, 1268 of 1280, 1012 of 1024, 760 of 768, 382 of 390 (`neo12/30-chat-hdr-*.png`) |
+| Chat: 390 message "..." covers text | new | STILL-OPEN | 6abc02a R1: about 16 px buttons on message text (`neo14/r-chat-390.png`) |
+| Chat: search says "just now" for old messages (5b), panel focus and channel name (5c) | new | STILL-OPEN | 6abc02a 5b, 5c |
+| Projects: Show more keeps rank order | STILL-OPEN | SEEN-PASS-ON-PI | FAIL on ab39751 and on 357b691 (page 1 was ranks 368-417). 6abc02a item 1 PASS: ranks 1-50, then 150 rows strictly ascending (`neo14/01-projects-1440.png`) |
+| Projects: "Still working..." after 4 s | STILL-OPEN | SEEN-PASS-ON-PI | 357b691 item 9 FAIL (not in build). 6abc02a item 2 PASS: hint at 4.96 s |
+| R4-10 Projects first load | STILL-OPEN | STILL-OPEN | 6abc02a 2b: cold open 18 s at low load |
+| Insights: "N of M projects serve an objective" counts every project | STILL-OPEN | SEEN-PASS-ON-PI | ab39751 FAIL ("0 of 50"). 6abc02a item 3 PASS: "13 of 417" (`neo14/03-insights-1440.png`) |
+| Insights: first load error and 400 copies of the sentence (3b) | new | STILL-OPEN | 6abc02a 3b |
+| `/projects/<id>/board` redirects | STILL-OPEN | SEEN-PASS-ON-PI | ab39751 FAIL (blank body). 6abc02a item 9 PASS (`neo14/09-board-redirect-1440.png`) |
+| Work list: task rows have one height per width | STILL-OPEN | SEEN-PASS-ON-PI | 6abc02a item 4: 40 px at 1440 and 1280, 48 px at 1024, 768, 390, 0 wrapped dates (`neo14/04-work-*.png`). ab39751 had rows of 40 to 74 px |
+| Work list: "No tasks yet" wraps (4b), 390 titles cut and 4 toolbar rows (4c), "Blocks 1" chip cut (4d), Show more under the sticky bar (4e) | new | STILL-OPEN | 6abc02a 4b to 4e |
+| Board status names are Title Case ("In Progress", "Todo") | STILL-OPEN | NEEDS-OWNER | ab39751 and 6abc02a 4c still show them. Needs the seed ruling (table 2, row 8) |
+| Board columns scroll as one | FIXED-UNSEEN | FIXED-UNSEEN | ab39751 says rule 17 followed but has no measure. Commit 357b691 "Board scrolls as one" is in 6abc02a, not tested |
+| Vietnamese: one word for sub-tasks | STILL-OPEN | FIXED-IN-CODE | ab39751 FAIL: "việc con" and "Công việc con". Commit 5967b51a "one Vietnamese word for sub-tasks". Which word is table 2, row 2 |
+| Language switch label ("English screen text") | STILL-OPEN | FIXED-IN-CODE | ab39751 and 6abc02a 8g FAIL. Commit 5967b51a "language switch label". Moving it to Account settings per person is table 3, proposal 44 |
+| Vietnamese trash text ("Đã xóa 4 giờ" lacks "trước", heading says "Tài liệu") | new | STILL-OPEN | 6abc02a 8f |
+| Settings nav at 390 is 48 px | FIXED-UNSEEN | SEEN-PASS-ON-PI | ab39751: 21 links, 339 x 48 (`neo12/50-settings-390.png`). Only 390. The 768 check (PS-02) and the Import buttons (UM14) are still unseen |
+| Projects header v2: Move to top in the Rank menu | new | SEEN-PASS-ON-PI | 357b691 item 7: rank 1, disabled items on rank 1 (`neo13/1440-17-moved-to-top.png`). It took 24 s with no toast, so the speed stays STILL-OPEN |
+| Projects header v2: lead avatar stack filters, URL keeps lead and objective, phone Filters sheet, 44 px targets | new | SEEN-PASS-ON-PI | 357b691 items 3, 5, 10 (`neo13/1440-08-lead-filtered.png`, `390-12-filters-sheet.png`) |
+| Projects header v2: objective menu counts say "0 projects" (server count needed) | new | STILL-OPEN | 357b691 item 2, `neo13/1440-02-objective-menu.png` |
+| Projects header v2: list shows old rows 8 s after a filter, count line already new | new | STILL-OPEN | 357b691 items 2 and 3 |
+| Projects header v2: empty filter result says "No projects yet" | new | STILL-OPEN | 357b691 item 8, `neo13/1440-20-empty-result.png` |
+| Projects header v2: sticky block height, no shadow, 164 px at 1024 and 768, 231 px pinned on the phone | new | STILL-OPEN | 357b691 item 4 and item 5 sticky lines (`neo13/1024-10-sticky.png`) |
+| Projects header v2: dropdown says "Objectives", not "All objectives" | new | STILL-OPEN | 357b691 item 1 |
+| Projects header v2: "Lead" and "State" against the board's "Owner" and "Status" | new | NEEDS-OWNER | 357b691 item 1. Table 2, row 3 |
+
+Rows that stayed as they were, because none of the three sections tested them: PS-02, PS-03, PS-08, PS-10, UM14 (FIXED-UNSEEN), PS-04, PS-06, PS-07 (STILL-OPEN, the 5967b51a title names "Objectives source" and "Roadmap panel" targets, which is not enough to move them), UG21, 354, RJ17, RJ18, R6-04, R6-08, UD08, UA02, UI13, R6-05, UF20, R4-18, N5-09, UF12, and every UNKNOWN and NEEDS-OWNER row of the night update.
+
+### 2. Totals
+
+Net change in the old names. Moves of rows with an id: 3 to SEEN-PASS-ON-PI, 1 FIXED-UNSEEN row to FIXED-IN-CODE (no bucket change), 1 STILL-OPEN row to FIXED-IN-CODE. No new row ids, so the total stays 1,150.
+
+| Status (old name) | 30 Dec night | Net change | 30 Dec late |
+| --- | --- | --- | --- |
+| FIXED, seen on the Pi (SEEN-PASS-ON-PI), floor | 429 or more | +3 | 432 or more |
+| BUILT-UNSEEN (FIXED-UNSEEN and FIXED-IN-CODE), ceiling | up to 393 | -2 | up to 391 |
+| PARTLY | 80 | 0 | 80 |
+| OPEN | 77 | -1 | 76 |
+| UNKNOWN (holds the NEEDS-OWNER rows and the needs-Pi rows) | 140 | 0 | 140 |
+| WONT-FIX or by design | 20 | 0 | 20 |
+| INFO | 11 | 0 | 11 |
+| Total | 1,150 | 0 | 1,150 |
+
+In the new words: SEEN-PASS-ON-PI 432 or more, FIXED-UNSEEN plus FIXED-IN-CODE up to 391 (2 rows with an id are FIXED-IN-CODE for sure, PS-09 and PS-05, the split of the older ones was never written down), STILL-OPEN 156 (PARTLY 80 plus OPEN 76), NEEDS-OWNER and needs-Pi rows 140 (not split), WONT-FIX 20, INFO 11.
+
+The finding rows above have no id and are not in these counts. By their own status: SEEN-PASS-ON-PI 14, FIXED-IN-CODE 3, FIXED-UNSEEN 1, STILL-OPEN 14, NEEDS-OWNER 2 (34 in all).
+
+### 3. Owner decisions pending
+
+Table 1 has the rulings you can give in one line each. Defaults are mine, from the files named.
+
+| # | Question | Recommended default | Where described |
+| --- | --- | --- | --- |
+| 1 | Vietnamese word for task: "Công việc", "nhiệm vụ" or "việc" | Công việc (about 135 lines change) | VI-AUDIT-30-Dec.md |
+| 2 | Vietnamese word for sub-task and issue (commit 5967b51a already picked one word, not stated in its title) | "công việc con" | VI-AUDIT-30-Dec.md; Neo re-check ab39751 (two forms seen) |
+| 3 | Key result wording: "Kết quả chính" or "kết quả then chốt" | Kết quả chính | VI-AUDIT-30-Dec.md |
+| 4 | Workload: "Khối lượng việc" or "khối lượng công việc" | Khối lượng việc | VI-AUDIT-30-Dec.md |
+| 5 | Release, ticket, owner and workspace words | Bản phát hành (noun) and Phát hành (verb), Phiếu, Người phụ trách for an item and Chủ sở hữu for the workspace, Không gian làm việc (short: Không gian) | VI-AUDIT-30-Dec.md |
+| 6 | Last two columns of the Projects table: Lead and State, or Owner and Status | Keep Lead and State (the live words match the rest of the app), change the board | Neo verify Projects header v2, item 1 |
+| 7 | Walbox proposals 1 to 45: approve by number | ADOPT 2 3 8 9 13 20 25 26 29 30 32 36. MERGE 1 6 7 10 11 14 16 17 18 19 22 23 24 27 31 33 34 35 37 38 40 42 43 45. REWORD 4 5 12 15 21 39 41 44. DROP 28. Also pick the property order in 21 (Part C3 item 3 against the proposal) and say if 24 gets a Cancel button | WALBOX-PROPOSALS-DECISION-SHEET.md |
+| 8 | Seed board status names: "In Progress" and "Todo" or sentence case | Sentence case ("In progress", "To do"), seed change plus one data fix for existing workspaces | Neo re-check ab39751 (terms section), Neo verify 6abc02a 4c, proposal 21 |
+| 9 | Objectives, Alignment and My OKRs: 22 decisions | Take the default written after each question. Three need a real look: 2 (sticky height, 357b691 measured 160 px against the 120 px limit on Projects), 18 (admin may check in for another owner) and 19 (check-in rhythm) | OBJECTIVES-ALIGNMENT-MYOKRS-BUILD-PLAN.md, Section C |
+| 10 | Apply the Go all-milestones route patch (one call replaces 417 milestone calls) | Yes, after `go vet` and the tests on a machine with Go (Go is not on this PC). A cold Projects open is still 18 s | GO-ALL-MILESTONES-ROUTE-DESIGN.md, `docs/build/patches/all-milestones.patch` |
+| 11 | Scrub the Pi Tailscale IP, key file name and login name from the public repo | Yes. Replace them with environment variables in `e2e/playwright/run.sh` (line 6 and lines 19 to 25), GAPS.md (lines 4900 and 7453) and docs/PLAN.md (line 65, a host name). Rewriting git history is a separate ruling | SELF-HOST-AUDIT-30-Dec.md (secrets table) |
+| 12 | Licence | One licence file at the repo root, the same as `base/LICENSE`, because the README already points there and `service/` has none | SELF-HOST-AUDIT-30-Dec.md, first finding |
+| 13 | Four private-project leak checks (calendar feed, guest share pages, public intake forms, workspace templates) | Yes to all four, built as one hook `on_project_access_changed` that runs when a project turns private or a member is removed | PROJECTS-PRIVATE-review.md, audit rows 7 to 10 and the hook at line 175 |
+| 14 | Older rulings still waiting (Rebalance and Workload team view boards, toast style, comma decimal, empty Who lane, Switch workspace place, check-in page or panel, Home and Settings look, product name, audio period, Chat and Docs switch-off, private-project questions 2 to 12, Projects header review questions, OKR-ANALYSIS, BOARD-assignment) | Defaults as written in each file | "Owner decisions still waiting" in the 30 Dec night update above |
+
+Table 2 has Walbox proposals 46 to 61, from `## Proposed Walbox additions (2026-12-30)` in DESIGN-SYSTEM.md. They are not in the decision sheet. The recommendation is my own read and I did not check each against all of Part C. Counts: ADOPT 8, MERGE 8.
+
+| # | Question | Recommended default | Where described |
+| --- | --- | --- | --- |
+| 46 | Sticky block counted from the top of the window, under 25 percent of its height, filters in a sheet below 1100 px, shadow when stuck | ADOPT (merge the numbers into 17) | DESIGN-SYSTEM.md rule 46, Neo verify Projects header v2 item 4 |
+| 47 | Choice menus show counts computed on the server, options with a count first | ADOPT | rule 47, header v2 item 2 |
+| 48 | A server-filtered list shows loading at once and the count line waits for the answer | MERGE with 24 | rule 48, header v2 items 2 and 3 |
+| 49 | Ranked list pages are slices from rank 1, Show more adds below | ADOPT | rule 49, header v2 item 6, passed on 6abc02a |
+| 50 | Empty filtered result says "No ... match these filters" with Clear filters | ADOPT | rule 50, header v2 item 8 |
+| 51 | Move commands show at once with an Undo toast, impossible ones are greyed | MERGE with 8 and 19 | rule 51, header v2 item 7 |
+| 52 | Trash or delete sends you to the list, never to a neighbour | MERGE with 7, 38 and 42 (same rule) | rule 52, ab39751 and 6abc02a docs trash |
+| 53 | Sticky bar gives its scroll area `scroll-margin-top` equal to its height | ADOPT | rule 53, 6abc02a 4e |
+| 54 | An empty row keeps the row height of its siblings | MERGE with 16 and 45 | rule 54, 6abc02a 4b |
+| 55 | Labels and aria names inside the editor go through the locale dictionary | MERGE with 41 | rule 55, 6abc02a 8b and 8d |
+| 56 | A relative time uses the item's own time, "just now" only under 1 minute | ADOPT | rule 56, 6abc02a 5b |
+| 57 | A popup list is at most 480 px wide and truncates long titles | MERGE with 6 and 34 | rule 57, 6abc02a item 7 |
+| 58 | Click under the last block puts the caret in the last block, a stray letter fires no global shortcut | MERGE with 3 | rule 58, 6abc02a 6c |
+| 59 | Page links are stored as relative paths and open in the same tab | ADOPT | rule 59, 6abc02a 7b |
+| 60 | On a phone, a row "..." has a 44 px target in its own column and never covers text | MERGE with 11 and 40 | rule 60, 6abc02a R1 |
+| 61 | A list that can reach hundreds of cards shows 20 first with "Show all", the repeated sentence once | ADOPT | rule 61, 6abc02a 3b |

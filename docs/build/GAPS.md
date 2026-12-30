@@ -9173,3 +9173,470 @@ Tester: Neo session b33137bb, test-data prefix `UX test 2026-12-30 neo-i`. Build
 Improvement ideas (log): (a) Projects "Show more" could be an infinite scroll with a count and a "Jump to rank" box. (b) The docs tree holds 100s of "Untitled" and test pages; offer "Hide Untitled" and a filter. (c) Chat search could offer "This conversation / All chat" as a toggle (now fixed chip). (d) Work: a keyboard hint "J K O" exists in the row title; show it once in a footer. (e) On Insights, group problem cards by project and cap at 20 with "Show all 100".
 
 Data made by this run: channel `ux-test-2026-12-30-neo-i-portal-launch` (3 messages, left in place), doc `UX test 2026-12-30 neo-i Portal relaunch plan` (in Trash). Nothing else created. Two mistakes to note: on the Work check I navigated an already-open tab that Neo reported as the user's; and a stray keystroke opened New task (closed, nothing created).
+
+## Builder batch BL (30 Dec)
+- Done: Members toggle in the chat header is 44 px on touch (`touch:size-11 touch:min-w-11`). Author-name link (ProfileTrigger kind name) gets a 44 px hit zone on touch (`touch:after:-inset-y-3.5`). Tests in ConversationHeader.test.ts and ProfileTrigger.test.tsx.
+- Done: Vietnamese sub-tasks is one form, "Việc con" (key `Sub-tasks` and `sub-tasks`; `Add sub-task` is "Thêm việc con"). Test in viQuality.test.ts.
+- Done: after Move to trash on the open tree page, the app stays on `/docs` (location state `index`, so the landing redirect is skipped). A database row still goes back to its database. Test in DocsPage.test.tsx.
+- Done: language switch label is "Show the app in English", help "Applies to everyone in this workspace" (switches.ts, vi.ts keys edited in place, allowlist line swapped).
+- Not done: the auto-open of the first page on `/docs` is unchanged for a plain visit. Pi not touched, nothing committed.
+
+## Tests batch BH (30 Dec)
+Tests only, no product code changed. No real bug found.
+
+Web, `base/apps/web/src/features/circleai/planning/ProjectsHeader.test.tsx` (9 tests):
+- Move to top: item order Move to top, Move up, Move down; top and up disabled on rank 1.
+- Move to top posts `{"direction":"top"}` to `/projects/p2/rank-move`.
+- A failed Move to top shows `toast.error`.
+- Objectives picker: multi-select, count badge 2, search narrows to 1, Escape closes.
+- Lead avatar adds `lead=u1`, count line reads "Showing 1 of 40 projects for Hana", Clear leads restores it.
+- Viewer avatar (from `/auth/me`) is first.
+- Chips row: absent with none, one chip with one, Clear objectives drops two and the request loses `objective=`.
+- Sticky header classes (`sticky top-0 z-20 bg-background`) and `--proj-head-h` set on the scroller; `index.css` uses it.
+- Phone (matchMedia mock): Filters button shows count 2; sheet holds View, Objectives, "Show 40 projects".
+
+Service, `service/tests/test_header_rank.py` (8 tests):
+- Rank top from the middle keeps the others' order, ranks 1..4.
+- Top twice is a no-op.
+- Member gets 403; archived project 404; unknown direction 400.
+- `lead` filter for an objective owner who leads nothing returns the projects serving it.
+- Unknown `objective` ids give `[]`.
+- `leads` counts skip projects the viewer cannot see (owner 2, member 1).
+
+Note for test authors: after Clear leads the no-lead list comes from the query cache, so no new request is sent.
+
+## Builder batch BW (30 Dec)
+- Design and patch for one base call that returns the milestones of many projects: docs/build/GO-ALL-MILESTONES-ROUTE-DESIGN.md and docs/build/patches/all-milestones.patch (Go, NOT compiled, not applied; applies cleanly to HEAD with git apply --check).
+- Python done: Base.milestones_of in service/circleai/objectives.py, called by prefetch, falls back to per-project reads when the route is missing. 3 tests in test_portfolio_paging.py. Gate: 116 tests OK.
+- Open: the owner or CI applies the Go patch and runs gofmt, go vet and go test ./internal/tasks. Then the Pi cold Projects load should drop from 417 milestone calls to 1.
+- Note: the main checkout service/circleai/portfolio.py had unresolved merge markers (line 269); in this worktree copy I kept the "theirs" side (adds a projects count). Check the main checkout.
+
+## Builder batch BI (30 Dec)
+Rows done:
+- Chat search result snippet was 0 px high: the row was a `Button` whose `h-control` height stayed next to `h-auto`. It is now a plain `button` with no fixed height, and the snippet clamps to 2 lines. Test: `SearchResult.test.tsx`.
+- Tab in the last table cell did nothing in a real browser: `addRowOrColumn` throws unless the mouse hovered a table handle, and our handler had already stopped the key. It now uses `editor.updateBlock` to append an empty row. Test in `PageEditor.test.tsx` fails on the old code.
+- Docs table width: BlockNote sets `width: auto !important` on the table. The rule in `index.css` is now `!important`, more specific, and `table-layout: fixed`. Test: `tableWidth.test.ts` (reads the CSS source, so a real browser check is still needed).
+- `/projects/:id/board` now redirects to `/projects/:id/work?view=board`. Test in `projectIndexRoute.test.tsx`.
+
+Skipped:
+- Board status titles in Title Case: the app fallback in `taskMeta.ts` is already "In progress". The Title Case names are stored names that come from the seed (`server/cmd/orbit/seed.go:42`, `server/internal/tasks/meta_projects.go:30`, `server/internal/workspaces/store.go:353`, "In Progress"). Owner decision: change those seeds to "In progress" and decide what happens to existing projects.
+
+Files touched: `SearchPane.tsx`, `PageEditor.tsx`, `index.css`, `App.tsx`, and the four test files above.
+
+## Builder batch AK (30 Dec)
+Done, from the Playwright responsive sweep ad7ee7b:
+
+- /settings no longer logs a 404 console error. When `CIRCLEAI_BACKUP_DIR` is unset, `GET /ai/admin/backups` now answers 200 `{"backups": null}` (service/circleai/api.py), and `BackupsCard` treats that like the old 404, so the "Backups are off" text stays. The drill route still answers 404. An older service that still answers 404 keeps working.
+- Settings nav links (`SidebarNav.tsx` item class) get `touch:min-h-11`.
+- Settings Import buttons (`ImportPage.tsx` source links) get `touch:min-h-11`.
+
+Skipped: none. Not checked in a browser (no Pi run).
+
+## Builder batch BV (30 Dec)
+Private data audit. Table: docs/build/PRIVATE-DATA-AUDIT-30-Dec.md. Tests: service/tests/test_private_data_audit.py.
+
+- Fixed 5 leaks of ids, counts and titles that a reader who cannot open the project or note could see:
+  - Objectives `key_results[].project_id` and `milestone_id` named a private project.
+  - `GET channel-projects` listed every channel link, private projects included.
+  - Settings Privacy `private_notes` counted every 1:1 for members.
+  - The "proposals waiting" notice (title and count) of a private 1:1 went to every owner and admin.
+  - Project row `proposals_waiting` and the move count included proposals from private 1:1 notes and memos.
+- Counts rule used: owners and admins count everything, members count what they can open.
+- Left open (low): `parent_id` of an admins-only objective, quality weekly notice to a signer who lost access, help request `task_id`, calendar copy until its next refresh.
+
+## Builder batch CD (30 Dec)
+- Analysis only, no product code changed. New: `service/bench_portfolio.py` (benchmark, not a test) and `docs/build/COLD-PROJECTS-LOAD-PLAN-30-Dec.md`.
+- Measured (417 projects, 8 parallel base calls): a cold `portfolio()` is 2.2 s at 40 ms per call, 8.2 s at 150 ms, 16.3 s at 300 ms (419 base calls, 417 of them milestones). It repeats after 600 s idle (`KEEP_SECONDS`). With warm copies a rebuild after a write is 0.1 to 0.4 s and `rank_move` itself 0.02 s. Python alone (latency 0): cold 0.25 to 0.4 s.
+- Top costs: 417 milestone calls per rebuild, page 1 waiting for header counts over all rows (portfolio.py:204-209), every write dropping `_ROWS` (portfolio.py:287, :359).
+- Not reproduced: Pi filter change 5 to 8 s and `rank-move` 24 s with warm copies. Run the benchmark with `--latency-ms 0` on the Pi and read `base.spent` for one slow request.
+- Recommended: background warm of the milestone copies (option 2) plus a warm at start, then page 1 without counts (option 1). Details and tests in the plan file.
+
+## Builder batch BZ (30 Dec)
+Docs only. Triage of the UNKNOWN rows is in `UNKNOWN-TRIAGE-30-Dec.md` (121 table rows, some group several ids). Counts per verdict: FIXED-IN-CODE 36, STILL-OPEN 4 (RJ17, UA02, UE13, UNK-12), NEEDS-PI 43, NEEDS-OWNER 33, WONT-FIX 3, DUPLICATE-OF 2. Stale in the earlier triage: 354, RJ18, PD13, UNK-13 and N5-07 are done in code with tests. No product code was edited, no one-line web fix was found.
+
+## Builder batch BO (30 Dec)
+Docs and tests only, no product code.
+
+- Added `docs/build/WALBOX-PROPOSALS-DECISION-SHEET.md`: 45 rows, ADOPT 12, MERGE 24, REWORD 8, DROP 1. DESIGN-SYSTEM.md is not edited.
+- Added 3 guard tests in `base/apps/web/src/features/circleai/`: `guards.statusLabels.test.ts` (sentence case status names), `guards.viKeys.test.ts` (unique vi.ts keys, t() strings in planning and docs are in vi.ts, ratchet max 0 missing), `guards.touchTargets.test.ts` (h-6, h-7, size-6 Buttons without `touch:`, ratchet max 10).
+- The 10 small Buttons are in intake/IntakeBuilder, docs/database (AdvancedFilter, DatabaseTable), settings ShortcutsPage, tasks CommentItem (3), TaskPropertyParts, TimeEntryItem, ProjectSettingsPage.
+
+## Builder batch BB (30 Dec)
+Request: `GET /ai/workspaces/{ws}/portfolio/projects?period=2026-Q4&lead=u1,u2&objective=o1,o2&team=t1&archived=1&cursor=50`
+- `lead`: comma-separated user ids. A project matches when any chosen user leads it OR owns an objective it serves.
+- `objective`: comma-separated objective ids. A project matches when it serves any of them.
+- Filters AND together and with `team` and `archived`. Empty or missing = no filter.
+- Paging: `cursor`/`next_cursor` work as before. Page 2 of a filtered list costs 0 extra base calls.
+
+Response (existing fields unchanged, new ones marked):
+- `projects`: the page of rows (rows unchanged, `rank` stays the global rank).
+- `total` (new): rows after all filters. Same number as `counts.total`.
+- `counts`: `{total, on_track, at_risk, done}` over the filtered rows.
+- `total_projects`: whole non-archived count, ignores every filter.
+- `truncated`, `next_cursor`: about the filtered list.
+- `leads` (new): `[{id, name, avatar_url, projects, objectives}]`. People who lead a project or own an objective of the period. `projects` = projects led, `objectives` = objectives owned. Sorted by `projects` desc, then name. Not affected by filters or team. Counts only include what the viewer may see. `avatar_url` is always `null` for now (no avatar store exists): draw initials.
+
+Objectives for the "All objectives" dropdown: `GET /ai/workspaces/{ws}/objectives?period=...` -> `objectives[]` each has `id`, `name`, `owner`, `project_ids` and `projects` (new, count of projects serving it).
+
+Rank: `POST /ai/workspaces/{ws}/projects/{id}/rank-move` body `{"direction": "up" | "down" | "top"}`. `top` makes the project rank 1 and pushes the others down by one. Unknown direction = 400, unknown or archived project = 404, non-admin = 403. Already on top = no change.
+
+Done: lead filter, objective filter, total, leads, objectives project count, rank top, tests. Skipped: avatar_url (always null, no avatar data exists). Audit for top reuses project.rank, so no new privacy word. set_serves now clears the row copy (it did not before).
+
+## Builder batch CB (30 Dec)
+Done: RJ17 handle bar in `components/ui/dialog.tsx` (`sheet-handle`, phone sheets only, `bg-input` token; the board jpg `board-quality-release-picker-390.jpg` was not on disk, so size is a guess to check on the Pi). Tests added to `phoneTargets.test.ts` for RJ17, RJ18 and PD13.
+Skipped: UA02 (panel must overlay the list at 1024, over 30 lines and needs the board). UE13 (many Projects controls, and `ProjectsPage.tsx` is read-only). 354 and N5-07 already have tests, so none added.
+Files: `components/ui/dialog.tsx`, `features/circleai/phoneTargets.test.ts`, plus the copied `features`, `components` and `index.css` from the main checkout.
+
+## Builder batch BX (30 Dec)
+Rows done:
+- 1 Insights: the "N of M projects serve an objective" sentence is now one `summary` field shown once under the title. Problem cards show the project name and "Link it to an objective.".
+- 2 Work list: at touch width the secondary chips are hidden and the Overdue chip is gone from the title cell (the date turns red instead). Feature rows are `h-row` and "No tasks yet" does not wrap. The phone toolbar stays on one line (Group by and Who hide below sm).
+- 3 Chat: the "..." message button is 28 px with an `after:` zone that makes a 44 px hit area, in the top-right gutter, and the row has right padding.
+- 4 Docs: a blank area below the last block puts the caret in a last paragraph. Global shortcuts also ignore keys inside a dialog.
+- 5 `@` picker: second line is the parent path or "Edited ...", popup max width 28rem, one-line rows.
+- 6 Chat search time: a byline shows "just now" only under a minute, then the message's own time today (`bylineTime`, with a test).
+
+Skipped: none. Not checked in a browser (no Pi run): the 390 px toolbar fits on one line, and the 44 px message button.
+
+## Builder batch CA (30 Dec)
+- Vietnamese sweep of the last ~420 lines of `vi.ts`: 4 values fixed, details in `docs/build/VI-QUALITY-SWEEP-30-Dec.md`.
+- Open for the owner: `nhiệm vụ` still appears in about 10 older vi lines where the decided word is `công việc`.
+- New tests in `viQuality.test.ts`: strict placeholder match, no `trưởng nhóm` for a lead.
+
+## Builder batch CF (30 Dec)
+Self-host audit, read-only. Full text in `docs/build/SELF-HOST-AUDIT-30-Dec.md`, draft install steps in `docs/SELF-HOST-DRAFT.md`.
+- Docs clone the upstream `coollabsio/orbit` repo, not `khangkhangg/circleAI`.
+- No root LICENSE, and none for `service/`.
+- No `/ai/` proxy route, no Dockerfile or systemd unit for the Python service.
+- Service reads the base SQLite file only, so a Postgres base breaks guest links and calendar.
+- 7 `CIRCLEAI_*` variables are read in code and not documented (ORBIT_TIMEOUT, ALTCHA_KEY, BACKUP_ADMINS, BACKUP_DIR, DRILL_SYNC, VERSION, TIMING).
+- Owner Tailscale IP, SSH key path and login name are tracked in `e2e/playwright/run.sh:6` and `docs/build/GAPS.md:4900,7453`. Remove or scrub before public release. Scan git history too.
+- No real keys or passwords found in tracked files.
+
+## Builder batch AV (30 Dec)
+- C1 (Chat header): the title cell is now `min-w-0 shrink`, so a 90-character topic truncates and the icons stay on screen. Source test updated.
+- C3 (header Search button): focus now moves in an effect after the field shows, not in a frame callback. The global palette already has autoFocus and the shortcut layer already ignores inputs, so no change there.
+- C2 (chat search text): skipped. `SearchPane` already renders the body with the match in bold from `hit.ranges`, and the server returns the ranges. Could not reproduce without a running app, needs a Neo recheck on the new bundle.
+- D2 (Docs, Tab in last cell): the cell is read from the selection (`tableCellAt` in `tabCompletion.ts`) because the event target is the editor root. Test added for the root-target case.
+- D3 (callout icon): `Bulb` from `reicon-react` replaces the `fa-lightbulb` markup.
+- D1 docs (title height after resize): `ResizeObserver` on the title textarea re-measures when its width changes.
+- D4 and D4b (Link a page): second line shows `in Parent / Child` (full ancestor path), Edited is a third muted line from `sm` up. Choosing a page inserts an inline link with the page title, not a page block. `onPickPage` now resolves `{ id, title }`.
+- D7 (table width): `width: 100%` on the table in `index.css`.
+- Not done: D4c, D9, D10. Batch AU `t()` wrapping is not in this worktree, so the new `in` and `Edited` text is plain like the old line.
+
+## Builder batch BK (30 Dec)
+Measured on the Pi with Playwright (read-only, `e2e/playwright/zz-work-rows.spec.js`), project "PW sim Hotel PMS" with 100 tasks, first 15 rows, as owner.
+
+| Width | Row height before | Child that made it taller |
+| --- | --- | --- |
+| 1440 | 40 px, all 15 equal | none |
+| 1024 | 53 px, all 15 equal | title button 44 px plus `py-1` on the title column (8 px) plus 1 px border |
+| 768 | 53 px, all 15 equal | same, and the due cell stacked date and "Overdue 78d" on two lines (`flex-wrap`, `py-1`) |
+| 390 | 53 px, all 15 equal | same, and the "Overdue" chip in the title column wrapped to 2 lines (32 px) inside the 44 px cell |
+
+Cause: height came from content plus padding, not from a row token. The earlier 57 to 74 px rows in the Neo re-check need more chips than this project has, but they come from the same two wrapping spots (due cell and chips), so they are fixed by the same change.
+
+Fix: `TaskRow` has `h-row` (40 px desktop, 48 px touch, the existing `--row-h` token). Title column has no padding and centres its content. Chips and the overdue text never wrap (`whitespace-nowrap`, `shrink-0`). Due cell is `flex-nowrap`. The Work list shows the due date as '31 Dec' (new `dayMonth` in `work.ts`).
+
+Test: `rowHeight.test.tsx` pins `h-row` and no `flex-wrap` or `line-clamp` in 3 rows with long titles and many chips. Gates: tsc -b, build and 1497 tests pass.
+
+Not done: re-measure after deploy (no commit, no Pi restart in this batch). Note: the row is now 48 px on touch widths (it was 53), not 44 px, because 48 px is the existing `--row-h` token.
+
+## Builder batch AH (30 Dec)
+- Team filter on /projects: cause was a client-only filter on the loaded rows (header counts, paging and ranks came from the unfiltered portfolio). The portfolio route now takes `team`; project_rows filters before paging and counts, ranks stay global, Show more keeps the team.
+- Project menu reads "Complete project" and "Reopen project" (ProjectPanel, Home menu). ProjectSettingsPage has no such item. vi.ts line added at the end.
+- Tests: service/tests/test_portfolio.py (team filter), ProjectsPage.test.tsx (team param).
+- Skipped: none.
+
+## Builder batch AW (30 Dec)
+| item | result |
+|---|---|
+| 1 Objectives list at 494 px, State and Owner headings 0x0 | skipped: the heading row is already hidden below 672 px (`@max-2xl:hidden`) and each row shows the State badge and owner name; not measured in a browser |
+| 2 Docs trash flow | done: Move to trash always goes to /docs with one Undo toast; Restore in the trash page preview already opens the page |
+| 3 Work rows and toolbar | done: title is one line, chips hide in a narrow list; Save view, Mine and Select move into a "..." menu below 1024 px, the Save view popover anchors to it |
+| 4 Project Home milestone buttons | done: `touch:min-h-11` on feature row, milestone name and Add task buttons |
+| 5 Board card select button | done: 44 px at touch (the visible box grows with it) |
+
+Files: DocsPage.tsx, lists.tsx, taskTitleClamp.test.ts, WorkPage.tsx, BoardView.tsx, HomePage.tsx. Not checked in a browser (no backend here).
+
+## Builder batch BC (30 Dec)
+Done
+- Filter order is All projects, Objectives, All teams, period, Archived, By objective. The Objectives menu turns blue with a count badge.
+- Objective chip row shows only with 1+ objectives (x on each chip, Clear objectives), opens in 120 ms, and leaves no gap when empty.
+- Mine and Owner toggles are gone. Lead and objective filters live in the URL (lead=, objective=, other params kept) and go to the server with the list call. Client-side matching was removed.
+- One count line, Showing N of M projects (names the lead when one is picked), with Show more beside it. LeadStack sits on its right (placeholder file, BD replaces it).
+- Sticky filter header (solid background, shadow only while stuck). Its height is a CSS variable and the table header sticks under it (proj-sticky utility).
+- Phone: one Filters button with a count badge, controls in a Dialog with phone-sheet. Tablet: LeadStack max 3, desktop 5.
+- Rank menu has Move to top (disabled on rank 1, sends direction top, no Undo).
+- usePlanning takes a keep flag so the page keeps its rows while a filter changes.
+
+Skipped
+- Save view: no such control exists in the page today.
+- Phone sticky header was not measured at 106 px, and the sheet footer count is the server total.
+- Undo after Move to top: the API has no inverse for it.
+
+## Builder batch AN (30 Dec)
+One vocabulary: the app-owned fallback status label is now "Backlog" and nested work is "Sub-tasks".
+
+- "No status" became "Backlog" in NewTaskDialog, ReferencePreview and TaskStatusIcon. Stored status names are user data and were not touched.
+- "Sub-issue(s)" became "Sub-task(s)" in project settings (nav, card, switches, errors), filters (field and Has / No options), display options, shortcut "Add sub-task", trash dialogs and labels, parent toasts, auto-close activity text, Linear import notes, tree gutter and progress labels, "Add as sub-task".
+- vi.ts: keys renamed in place. Where the new key already existed ("Add sub-task", "Sub-tasks") the old line was dropped. Vietnamese words are unchanged.
+- Kept as identifiers: the `sub-issues` settings section id and URL, `display-sub-issues-hint`, query keys, API names, component and function names.
+- New test: src/features/tasks/subTaskWords.test.ts scans the changed files.
+- Left for batch AF (not edited here): TaskDetail.tsx, TaskSubIssues.tsx, taskMeta.ts, OnboardingPage.tsx, BoardView.tsx, ItemPage.tsx, MyTasks.tsx, and their tests (TaskSubIssues.test.tsx, TaskDetailSubIssues.test.tsx still pin the old words).
+
+## Builder batch AU (30 Dec)
+Done:
+- service/circleai/portfolio.py: `project_rows` builds all rows once per (workspace, user id, role, period, day, archived, team) and keeps them 30 s in `_ROWS`. Cursor pages are slices of that copy. Any POST, PUT, PATCH or DELETE in api.py and `keep()` drop the copy. Page 2 on the counting fake (6 projects, pages of 4): 35 extra base calls before, 0 after (page 1 costs 61 instead of 51 because it now reads all rows).
+- One project count: `ranked(base, kept, archived=False)` leaves archived projects out; `total_projects` is the non-archived projects of the workspace before the team filter, for the list, the one-project read (Rank "of N") and the header. Insights already used the non-archived rows. A test pins the same number with 2 archived projects.
+- ProjectsPage.tsx: Show more has a loading state (disabled, aria-busy, spinner, "Loading 50 more..."), an in-flight guard, skeleton rows, focus on the first new row, a polite "Showing n of total projects" region, and an error toast with Try again. Header layout not touched.
+- Tests: 3 service tests (test_portfolio_paging), 2 web tests (ProjectsPage.test.tsx). Other service tests clear `portfolio._ROWS` in setUp. The team filter test now expects the count before the team filter.
+
+Skipped: the first page now reads every row, so a cold first call is a little slower on the Pi; not measured there. The copy is per process (shortcut noted in code).
+
+## Builder batch B1 (30 Dec)
+Web only, touch height (`touch:min-h-11`, 44 px on a coarse pointer). No Pi test. Test: `phoneTargets.test.ts` ("PS-04 to PS-07 and UM14") reads the source.
+
+| Row | Status | What changed |
+| --- | --- | --- |
+| PS-04 | FIXED-UNSEEN | Already in code: the "This project, load this week" label is `max-sm:sr-only` in `work/LoadStrip.tsx`. Pinned by the test, no code change |
+| PS-05 | FIXED-UNSEEN | Home: milestone name rename button, "tasks done" and "Launch" links, both "Open Release" links in `QualityBlock.tsx` |
+| PS-06 | FIXED-UNSEEN | Objectives: the project link in the key result source row (`ObjectivesPage.tsx`). The other Objectives controls are in files that another builder owns |
+| PS-07 | FIXED-UNSEEN | Roadmap: the "n of n done" link (`MilestoneList.tsx`) and the Roadmap crumb in the milestone panel |
+| UM14 | FIXED-UNSEEN | Settings: the three Orbit import toggle buttons and the "Open the running import" link |
+
+Skipped, not a pure web fix or no defect left in code: R4-02 (words already shown, `CheckInPage.tsx`), R4-18 (server title), N5-09 (Tickets row already hides code, severity and state on a phone; needs a Pi measure), HM01, PW30, PW31, PW32, PW33 (already fixed in code), UF12 (role line hidden at 390 by design), UK12 and PS-08 to PS-10 (other builders).
+
+## Builder batch AJ (30 Dec)
+- Roadmap at 390 px: the name column is now `w-48` (192 px) below 640 px and `w-64` from 640 px up (`@4xl:w-80` unchanged), so the chart gets about 200 px beside it and scrolls sideways in its own scroller while the names stay sticky and readable (about 18 to 22 characters). I chose this over a stacked list because it is a class change, not a second layout, and the chart keeps its click handlers.
+- The track overlay offset now matches the name column (`left-48 sm:left-64 @4xl:left-80`). It used `xl:left-80` (viewport) while the column used `@4xl:w-80` (container), which left a gap or overlap at some widths.
+- Milestone, feature and task row buttons have `touch:min-h-11`. Rows are 44 px high below 1280 px.
+- Test: `TimelineView.test.tsx` checks the narrow width class and the touch height. Files: `TimelineView.tsx`, `TimelineView.test.tsx`.
+
+## Builder batch AR (30 Dec)
+- UNK-12 done (deterministic, no LLM). In `activate` a task proposal is compared with the project's open Orbit tasks: lowercase, punctuation stripped, word-set overlap >= 0.8. A match sets `duplicate_of`, `duplicate_key`, `duplicate_title` (migration `20270126000000_proposal_duplicate.sql`) and the item stays a proposal even when it is the speaker's own task, so no second task is made silently.
+- New `POST /proposals/{id}/link` (`inbox.link`): comments the quote on the existing task and marks the proposal declined with reason "Linked to {key}" (Restore still works). "Create anyway" is the existing accept.
+- Inbox row shows `DuplicateLine`: "Looks like {key} {title}", Link to it, Create anyway. Added inside the row body, no layout class edits.
+- Tests: `tests/test_inbox.py` (match, near miss 0.75, closed task, link), `inbox/DuplicateLine.test.tsx`.
+- Limits: Orbit away means no warning (the person still decides). `key` falls back to the task id if Orbit sends no key. Meetings only; date changes are not compared.
+
+## Builder batch BJ (30 Dec)
+- Projects order across Show more: cause was `_project_rows` (portfolio.py) sorting the pages by `updated_at` newest first while `rank` is the global place, so every page looked shuffled. Now the order is `ranked` (rank, created_at, id) and pages are slices of it, so a rebuilt copy gives the same order. Tests in `tests/test_portfolio_order.py` (120 projects over 3 pages, copy expiring between pages).
+- Insights "0 of 50 projects serve an objective": `insights` read the first page only (50). It now reads the whole copy (`project_rows(..., meta={}, whole=True)`), so the count is "90 of 120 projects" for 120 with 90 serving. Test added.
+- Cold open: `SlowHint.tsx` (with its test) shows "Still working..." after 4 s under the skeleton, one import and one JSX line in ProjectsPage.tsx, vi.ts entry at the end.
+- Cold build of 417 projects: tasks, statuses, members, projects are 4 calls (tasks query is one batch), within the 8 limit. Skipped: milestones are 417 reads, one per project, because the base app has no route for all milestones (cached 600 s, read side by side). Needs a base route to batch. The 15 s Show more was not reproduced here (no live base app).
+
+## Builder batch CG (30 Dec)
+Option 2 of COLD-PROJECTS-LOAD-PLAN-30-Dec.md: warm thread for milestone copies.
+
+- `portfolio.note_warm` records (workspace, person, role, base path, project ids, time) on every `portfolio()` and `insights()`. No token is stored.
+- `portfolio.warm_once(now, make_base)` drops pairs idle 30 min, and for each pair whose milestone copies expire in under 120 s calls `Base.prefetch` (locks, LOADING and the 20 s timeout apply). One pair at a time, 8 workers.
+- `portfolio.start_warm()` starts the daemon thread (every 60 s). `api.py` calls it unless `CIRCLEAI_WARM=0`.
+- `Base.ahead` (objectives.py) makes `milestones_of` treat copies expiring within that many seconds as stale.
+- shortcut: the base app call (`orbit`) forwards the person's own session cookie, and copies are kept per person. We do not keep cookies, so `start_warm()` has no `make_base` yet and reads nothing. Replace when the base app offers a service credential that can read as a given person.
+- shortcut: `_ROWS` is not rebuilt (30 s life, thread wakes every 60 s); with warm copies a rows rebuild is 0.1 to 0.4 s.
+- Tests: tests/test_portfolio_warm.py (fake clock and fake base, no threads).
+
+## Builder batch AF (30 Dec)
+Done:
+- Board: columns' list no longer scrolls sideways (one scroller for the whole board), columns min 260 px (`min-w-65`). Card titles already clamp to 2 lines in `BoardItem`; its file (`components/work.tsx`) is another batch's, so not touched.
+- Full page task (`TaskDetail.tsx`): Status fallback reads 'Backlog' (was 'No status'); 'Sub-tasks', 'Add sub-task', 'Sub-task title' replace the sub-issue words in `TaskSubIssues.tsx`; the red Delete button is now a "More actions" menu with 'Move to trash' (the confirm stays). Default status name 'In progress' in `taskMeta.ts` and onboarding text.
+- Open bugs: `service/circleai/quality.py` counts open tasks with Type Bug as well as the Bug label (reads Type only when the project has a Type field with a Bug option). Test in `tests/test_quality.py`.
+- Blocked badge: title is a flex row, so the badge sits beside the title and no row moves (`ItemPage.tsx`).
+- Done toast (`MyTasks.tsx`): title cut to 40 characters with an ellipsis; it already had Undo.
+
+Skipped or left:
+- Other pages still say 'Sub-issues' (project settings, filters, display options, the 'Add sub-issue' shortcut): not seen on the task screens.
+- Phone board is the same single scroller with snap; no separate phone layout.
+- Stored status names are untouched.
+
+## Builder batch BM (30 Dec)
+- Cold Projects load read milestones once per project (417 calls) at 4 at a time. The header counts (on track, at risk, done) and the period filter need every project's milestones (`portfolio.py` `look` and `base.risk`), so the reads cannot be limited to the 50-row page without changing the counts.
+- Fix: milestone reads now run 8 at a time (`PREFETCH_WORKERS`), each with a 20 s wait (`CALL_SECONDS`), and a slow or failed read keeps the last cached copy (`objectives.py` `fetch`, `prefetch`). With a fake 50 ms latency, 417 projects take 5.4 s before and about 3 s after.
+- Open: a base route that returns all milestones in one call would remove the 417 reads. It lives in the Go base app, which this batch did not touch.
+
+## Builder batch BP (30 Dec)
+Read only analysis of the Objectives v2, Alignment v2 and My OKRs v2 boards against the live pages. Nothing is built. Full plan: `docs/build/OBJECTIVES-ALIGNMENT-MYOKRS-BUILD-PLAN.md`.
+
+- Objectives live page has no lead stack, no objective chips, no count line, no sticky block, no Timeline, no Move to top, no Edit in the row menu. The `Mine` switch is replaced by the first avatar.
+- Alignment live page is a flat list. The boards add coverage cards, a tree with rings and collapse, a Map, a Not aligned group with Set parent and Link to objective, and a node panel.
+- My OKRs live page links to a separate `/check-in` page. The boards check in inline, group key results by objective, show history and read other leads read only.
+- Reuse: `ProjectsHeader.tsx`, `LeadStack.tsx`, `ObjectiveChips.tsx`, `okr.tsx` (`PaceBar`, `KeyResultRow`), `PeriodRing.tsx`, `parseNumber`, `PortfolioTimeline.tsx`.
+- Server gaps: `move` has no `top` direction, and no endpoint gives alignment coverage (projects serving no objective). A lead filter on objectives can run on the client.
+- Invented on the boards: all counts (47, 38, 31, 9), key result values, check-in history, team names, task names, "next 9 Jan". Admins can check in for any owner on the server, the board says owner only. 22 owner decisions are listed with defaults in the plan.
+
+## Builder batch BU (30 Dec)
+- New `service/tests/test_portfolio_privacy_edge.py` (6 tests): private project privacy in rows, leads, objective project ids, Insights and filters for owner, admin, member and guest; unknown and 200-value filters; cursor past the end and bad cursors; rank-move 403/400/404 and top; archived never counted; row copy dropped on a write and on expiry with the same order.
+- Bug found and fixed: `portfolio()` returned every project id of an objective, so a member saw the id of a private project. It now keeps only projects the reader can open (`portfolio.py`, the `objectives` list).
+- Pinned, not changed: a negative, non-numeric or decimal cursor gives the first page (no 400), because `api.py` passes the text through and `portfolio()` treats non-digits as 0. Guests get 403 on Projects and Insights.
+- Not touched: `matches()` (builder BR is editing it).
+
+## Builder batch AG (30 Dec)
+Wrapped the last English in features/docs in `t()`: DocEditor, DocTree, DocsPage, PageTrashPane, CalloutBlock, PageEditor (editor tooltip and placeholder through `lazy`), slashMenu, BlockSideMenu (Duplicate, Move up, Move down, Turn into), PageLinkDialog (Edited {when}) and lastEdited.ts (relative times). blockActions.ts had no text. About 70 Vietnamese lines at the end of vi.ts. The OTHER_BATCH list in docsUnwrapped.test.ts is empty, so the test covers every docs file. Includes batch AD's changes.
+
+Left: the PageLinkDialog module-level label table (Link a page, Search pages…, No pages found) is still English because the scanner does not see it.
+
+## Builder batch BG (30 Dec)
+Done:
+- Docs "@" picker: Pages group after people (title search over the loaded tree, max 6 rows, icon, parent path as second line, inserts the same inline link as "Link a page"). Files: DocEditor.tsx (passes `pages`), pageMentions.ts, mentionItems.tsx, MentionMenu.tsx. PageEditor.tsx not touched.
+- Slash menu: Templates group now sits right after Basic blocks. Every row title and subtext goes through t() (BlockNote defaults too), 65 vi.ts lines added.
+- Block menu: Colors, Header row, Header column, Delete go through t(); menu container gets `menu-wide` (min 14rem, utility in index.css) so shortcut hints show.
+- Link a page dialog: label table is lazy t(). PageTrashPane.tsx, lastEdited.ts and lib/format.ts use t()/tn() and the app locale for dates and 'm/h/d' units.
+- Settings touch targets: touch:h-11 on Shortcuts search and key button, Notifications volume slider, Bulk personal address input, Mailbox input.
+- Tests: viDocs.test.tsx, slash order test, page rows test. Gate: tsc clean, docs and settings tests pass.
+
+Skipped: group labels in the slash menu stay English (BlockNote matches on them), colour names inside the Colors submenu come from BlockNote, Import page buttons already meet 44 px (no change), PageLinkDialog 'Edited' strings already use t().
+
+## Builder batch BT (30 Dec)
+Pi specs for commit 6abc02a are in `e2e/playwright/zz-verify-6abc02a.spec.js`. Not run yet, because a Neo agent is using the Pi. Selectors are guesses and may need one pass on the Pi.
+
+Run one case with `ONLY=<case> sh e2e/playwright/run.sh owner zz-verify-6abc02a.spec`. Cases:
+
+1. `projects-order`: Show more twice, ranks strictly ascending, no duplicate ids.
+2. `insights-count`: "N of M projects serve an objective" has M at least 51 when there are over 50 projects.
+3. `work-rows`: first 15 rows share one height at 1440, 1024, 768 and 390, and no due date wraps.
+4. `chat-search`: first 5 results have a snippet taller than 12 px. Set `CHAT_WORD` to change the word.
+5. `docs-table-tab`: Tab in the last cell adds 1 row, table is at least 90% wide, then trash and Delete forever.
+6. `docs-at-pages`: `@` shows a Pages group with at most 6 rows, picking one inserts a link, then cleanup.
+7. `board-redirect`: `/projects/<id>/board` lands on a URL with `view=board`.
+8. `header-lead-objective`: lead avatar sets `lead=`, count line has " for ", Clear, then "No objective" leaves a non-empty list. Fails today until builder BR's fix.
+9. `empty-filter`: no match shows "No projects match these filters" and a "Clear filters" button. Fails today until builder BR's fix.
+
+## Builder batch AM (30 Dec)
+Fixes for the ad7ee7b responsive sweep rows. Not checked on the Pi, only by tsc, build and tests.
+
+| Row | Fix | File |
+|---|---|---|
+| Inbox 768, name x muted spans overlap | Group header no longer uses `wrap`, so the name and the muted part truncate in one flex row | `circleai/inbox/InboxPage.tsx` |
+| Workload 1024, row button overlaps subtitle | Dropped `touch:-mt-2` from the role line | `circleai/workload/WorkloadPage.tsx` |
+| Workload 768, 2 inputs under 44 px | `touch:min-h-11` on the estimate and capacity inputs | `circleai/workload/MemberPanel.tsx` |
+| Chat 768 and 390 | `touch:h-11` on the category header row and the status button. The third target and the input were not found in the sidebar files, so skipped | `chat/components/sidebar/ChatSidebar.tsx`, `ChatUserBar.tsx` |
+| Home 390, Project Home 768 and 390 | `touch:min-h-11` on the 3 task row buttons, touch inline-flex on "All decisions" and "All activity" | `circleai/home/HomePage.tsx` |
+| Board and Work 390, clipped label | Label is `min-w-0 truncate` instead of `shrink-0 whitespace-nowrap` (still `max-sm:sr-only`) | `circleai/work/LoadStrip.tsx` |
+
+Skipped: the milestone column grid rows in `components/lists.tsx` (off limits this batch). Not changed: the clip row may be the intended `sr-only` label.
+
+## Builder batch AX (30 Dec)
+| # | Row | Result |
+|---|---|---|
+| 1 | Chat search row with an empty body | Done. Shows a muted "Attachment" or "No text"; Go test asserts `message.body` |
+| 2 | Docs block menu clips "Move up" | Done in code (item `min-w-56`, keys `shrink-0`). Not seen on screen at 1440 or 390 |
+| 3 | Left rail lights Projects on Chat | Done. Rail fell back to Projects; `currentOf` in `shell/model.ts` now returns chat or views, with a test |
+| 4 | 390 message "..." 36 px, docs checklist box 24 px | Done. Toolbar buttons `touch:size-11`; checklist 44 px hit area now also under 1200 px |
+| 5 | Chat taps under 44 px | Partial. Added `touch:min-h-11` to Retry, Discard, Show more, Show replies and the user bar. Others not found |
+
+Not run: Go tests (Go not installed), Playwright, any screenshot.
+
+## Builder batch CH (30 Dec)
+Docs only. No code, no browser, no Pi. This batch wrote the status moves, new totals and the owner decision tables from the three Neo sections after "Neo re-check ab39751".
+
+- Wrote: `## 30 Dec late update (after builds 6abc02a and gate 13)` at the end of `docs/build/GAPS-STATUS-28-Dec.md`. No other section of that file was edited.
+- Read: UNKNOWN-TRIAGE-30-Dec.md, the 30 Dec night update, Neo re-check ab39751, Neo verify Projects header v2 (357b691), Neo verify 6abc02a, WALBOX-PROPOSALS-DECISION-SHEET.md, DESIGN-SYSTEM.md proposals 1 to 61, OBJECTIVES-ALIGNMENT-MYOKRS-BUILD-PLAN.md Section C, GO-ALL-MILESTONES-ROUTE-DESIGN.md, SELF-HOST-AUDIT-30-Dec.md, PROJECTS-PRIVATE-review.md.
+- Result: 5 rows with an id moved (3 to SEEN-PASS-ON-PI: PS-01, SM-01, CS-01; 2 to FIXED-IN-CODE: PS-09, PS-05) and 34 findings with no id were given a status. Totals: SEEN-PASS-ON-PI 432 or more, FIXED-UNSEEN plus FIXED-IN-CODE up to 391, PARTLY 80, OPEN 76, UNKNOWN 140, WONT-FIX 20, INFO 11, total 1,150.
+- Owner decisions: 14 rows in table 1, 16 rows (proposals 46 to 61) in table 2.
+- Not found: builder batches BG to CC have no section in GAPS.md (the last batch sections are R, W, Z, J, H, X, B, G, S, V, Q, T, O, E, AB, A, K, P, D, L, F, M, 1, N, C), and no section is named "gate 13". Commit 5967b51a is on no Pi-tested build, so its fixes are FIXED-IN-CODE from the commit title only.
+
+## Builder batch CE (30 Dec)
+Accessibility pass on the Projects header and list, see `A11Y-PROJECTS-HEADER-30-Dec.md`. Fixed: low contrast on dimmed avatars and the refreshing list, avatar initials under 4.5 to 1, sticky header covering focused rows, `aria-busy` during Show more, `aria-multiselectable` on multi pickers, focus ring and `aria-pressed` on sort headers, reduced motion on chips and spinner, hidden duplicate lead count. Left: no separate test of the Leads sheet focus trap on a phone.
+
+## Builder batch BS (30 Dec)
+- Tab in the last table cell: the new row now has the real column count (widest row, colspans summed), so a merged first row no longer makes it short. Test in PageEditor.test.tsx.
+- Page picker (`mentionItems.tsx`): BlockNote keys rows by title, so same-title pages get zero-width padding to keep keys distinct. Test in pageMentions.test.tsx.
+
+## Builder batch BF (30 Dec)
+Done:
+- Board: the column list no longer has overflow-y-auto, so the board scroller scrolls vertically and horizontally as one. Column min width stays 260 px (min-w-65). Source test in BoardView.test.tsx and panelFixes.test.ts (AF01) pin it.
+- Task panel menu: the item is now "Move to trash" (same task.trash hint), the button label is "More actions", the undo toast says "Moved to trash: ..." (single) or "Moved {count} tasks to trash". The canDelete rule is unchanged. "Delete forever" stays only in Trash. New vi.ts keys are at the end.
+- Projects status badge: the earlier CSS rule is scoped to `any-pointer: coarse`, and the sweep browser is not a coarse pointer, so it never matched. The badge span is now `relative` with `after:absolute after:-inset-3` (20 px plus 24 px = 44 px hit area, visual badge and row height unchanged). Test in projectsTouch.test.ts.
+
+Skipped: none. The coarse-pointer CSS rule stays as it was.
+
+## Builder batch BR (30 Dec)
+Done: items 8 (a), 2 and 11 (b), 16 and 34 (c), 55 (d), 43 to 46 (e, see skipped), 6 (f), 90 and Lead word (g), 69 (h, web part), and the coordinator extras 1 to 5 (objective=none, Show more repeats, LeadStack observer, URL encoding, `_ROWS.pop`).
+
+Skipped or partly done:
+- Item 46 (120 px at 1024 and 768): the filter row is now one scrollable row and the 16 px strip is gone, but I did not measure it in a browser.
+- Item 45: the sticky shadow uses the existing scroll check plus a new `stuck-shadow` utility, not an IntersectionObserver sentinel.
+- Item 69: the rank cache is patched on the web side only. The server still rebuilds `_ROWS` after a rank write, so the real save stays slow. Undo is only on Move up and Move down, because rank-move has no "go to rank N" call.
+- Item 36 (stack gap) and 47 (header baseline) not touched.
+- Lead and Owner, State and Status column names: left as they are (owner decision). Written in notes only.
+
+Notes: the vi key for Updating is 'Updating…' with the one-character ellipsis, so the screen uses that. vi.ts 'Lead' is now 'Người phụ trách'. `vi quality: sentence-case` fails on 'Show the app in English', which comes from the earlier uncommitted work, not this batch.
+
+## Builder batch AD (30 Dec)
+Wrapped the English that never went through `t()` in `features/docs` (58 files, about 550 strings), except the 10 files another batch owns. Done with a script over the TypeScript tree, then checked by `docsUnwrapped.test.ts`.
+
+- New test: `src/features/docs/docsUnwrapped.test.ts` scans JSX text and `placeholder`, `title`, `aria-label`, `label`, `alt`, `text`, `description`, `hint` props for English outside `t()`. It skips the 10 other-batch files: remove `OTHER_BATCH` from the test when that batch lands.
+- `vi.ts`: about 300 lines appended at the end (audit proposals, plus 22 written here). The 12 wrong-meaning lines from audit 2b/2c were edited in place (a duplicate key is a TypeScript error). Added the 4 real missing keys: 'Delete this message?', 'Move to…', 'Page or database…', 'is'.
+- Quality test: added Obsidian, ISO, Windows to the allowed names, 3 allowlist lines (two Ctrl/⌘ shortcuts, the Obsidian zip help), removed 1 stale line ('Import teams and their issues into Tasks.').
+- Left alone: term families (Task, key result), ellipsis style, the 1.5x length table.
+- Open: Obsidian "To find the vault folder" help is 4 fragments, not one key with placeholders, because `t()` cannot take elements. Order works in Vietnamese. All new Vietnamese needs native review.
+
+## Builder batch CC (30 Dec)
+Done:
+- 1 milestones_of reads FETCHED once under the lock (no KeyError when forget() runs between reads).
+- 2 milestones_of registers keys in LOADING first and stores only keys still marked ours, so a write during the batch call is not cached.
+- 3 Admins count only the 1:1s and memos they are in, in portfolio.py (moves, other_waiting) and privacy.py (private_notes), the same as can_read.
+- 4 ProjectsPage move shows the success toast in onSuccess only.
+- 5 Filters button reads data.counts?.total ?? data.total_projects ?? data.projects.length.
+- 6 A failed milestones/query is remembered for 5 minutes (NO_BATCH_UNTIL), so cold prefetch skips the batch call.
+
+Tests changed because they pinned the old admin count: test_privacy test_export_leaves_out_private_1_1_notes_and_says_how_many (owner 1 to 0), test_private_data_audit test_private_note_count_is_what_the_reader_can_open (owner and admin 2 to 0) and test_waiting_count_skips_a_private_note_for_members (owner 1 to 0).
+New tests: 3 in test_portfolio_paging.py, 1 in ProjectsPage.test.tsx.
+Files: service/circleai/objectives.py, portfolio.py, privacy.py, ProjectsPage.tsx, the tests above.
+
+## Tests batch BE (30 Dec)
+New tests, no product code changed. The Builder batch sections AG to AX were not in this checkout, so the cases follow the brief.
+
+- service/tests/test_inbox.py: `test_duplicate_detection_ignores_case_and_punctuation_and_stops_at_0_8`, `test_a_title_with_no_words_or_a_date_change_is_never_a_duplicate`, `test_a_project_with_200_open_tasks_is_checked_in_under_0_1_s`, `test_link_on_an_accepted_proposal_is_400_and_adds_no_comment`, `test_link_rolls_back_when_orbit_is_down`.
+- service/tests/test_backup.py: `test_unset_folder_answers_200_with_null_for_admins_and_403_for_members`.
+- service/tests/test_objectives.py `BatchTasks`: repeated cursor, other projects' items, raising query, all-empty and zero-task project.
+- service/tests/test_portfolio_rows.py: member never gets an admin's rows, 30 s expiry, a write through the api drops the copy (a read keeps it).
+- base/apps/web: `ProjectsPageShowMore.test.tsx` (two clicks one request, focus and scroll to first new row, failure toast and retry), `shell/model.test.ts` (currentOf), `docs/editor/tabCompletion.test.ts` (tableCellAt first, middle, last, outside), `chat/components/panes/SearchPane.test.tsx` (Attachment, No text, body).
+
+Finding: `portfolio.set_serves` does not clear `_ROWS` itself, only `api.handle_route` does for any non-GET (portfolio.py:308, api.py:85). Through the api it works, so no user bug. A direct caller of `set_serves` would read a stale copy for up to 30 s (tests/test_portfolio_rows.py checks the api path).
+Finding: `_twin` has no stop-word list, so a title of only common words still matches by plain word overlap. Only titles with no word characters are skipped.
+
+## Builder batch AQ (30 Dec)
+Cold workload reads, 30 projects and 400 tasks, counted with a fake base app (`ColdCalls` in tests/test_workload.py).
+
+| Request | Calls before | Calls after |
+| --- | --- | --- |
+| cold `team` | 63 | 5 |
+| cold `rebalance` | 63 | 5 |
+| second `team` inside 10 minutes | 63 | 1 (projects only) |
+
+Before: projects 1, members 1, statuses 1, tasks 30 (one per project), labels 30 (one per project). After: projects 1, members 1, statuses 1, workspace labels 1, `POST /tasks/query` 1.
+
+- Tasks of all projects come from one `POST /tasks/query` (filter `project includes_any`, `show_completed: all`, `sub_issues: flat`, paged by cursor). If it fails, each project is read alone as before (`Base.tasks_of`, `Base.prefetch`).
+- Labels: the workspace `/labels` list is read once (10 minute copy). A project is read alone only when a task carries a label that is not in that list.
+- Members read is kept 10 minutes in the workload routes (`keep_members`). Capacity is a database read, not a base call, so it needed no cache.
+- `rebalance` skips the task lists when nobody is over capacity. The tasks were already cached by `team`, so the saving there is small.
+- Not checked against a live Orbit: the `includes_any` operator on `project`. Neo should run /workload on the Pi once. If the query is refused the fallback keeps answers right but slow.
+- The batch fills the same 3 to 120 s copies the per-project reads use, so a second page inside the copy time reads nothing new. The cursor loop stops on a repeated cursor or an empty page (a base app that ignores the cursor made a test run out of memory before this guard).
+
+## Builder batch AI (30 Dec)
+- [done] Task panel beside the list (1100 to 1535 px): the dim scrim covered the list, so a click on another row failed. New `scrim-overlay-only` utility in index.css hides it from 1100 px; overlay mode below 1100 keeps it. Test: workScrim.test.ts.
+- [done] Quick-create row (`AddRow`): title input has `maxLength` TASK_TITLE_MAX (255, added to tasks.ts, the merge keeps both) and a counter in the last 30 characters. Test: addRow.test.tsx.
+
+## Builder batch AE (30 Dec)
+Done:
+- (1) Archive and Complete confirms close on click, so the Undo toast is not behind the blur. The first Complete call (no "anyway") is `quiet` in `useSave`, so the "still open" sentence shows only in the dialog, not as a second toast. The Completed badge: no code cause found (the single-project query refetches first); needs a Pi check.
+- (2) Task title max 255 (no server limit found). `TASK_TITLE_MAX` in `tasks.ts`; `useCreateTask` refuses a longer title with "Title is too long (max 255 characters)" before any request. The task panel title has `maxLength` and a counter for the last 30 characters.
+- (3) Rebalance dialog: waiting sentence and a Cancel button (cancels the query and closes).
+- (4) Workload: the "taking too long" banner clears once the data settles.
+- (6) Add key result: "Set a target first" shows beside Add when the name has text and Target is empty.
+
+Skipped (file is off limits for this batch):
+- (5) 1440 scrim: it is in `WorkPage.tsx` line ~639: `!overlay && '2xl:hidden'` hides the scrim only from 1536 px, but side mode starts at 1100 px (`paneMode.ts`). Fix: hide it from 1100 px (an @utility in index.css, not an arbitrary value).
+- (2) Counter in the quick-create row: `AddRow` is in `WorkPage.tsx`. Add `maxLength={TASK_TITLE_MAX}` and a counter there. The server-side refusal sentence already works.
+
+## Builder batch BD (30 Dec)
+- Done: `LeadStack` (base/apps/web/src/features/circleai/planning/LeadStack.tsx) with tests. Viewer first, 3 or 5 avatars by row width (ResizeObserver on the parent, `max` overrides), selected ring and lift, dim at 55% only while something is selected, count badge and `Clear leads` button, tooltip, `aria-pressed`, 44 px touch area, `+N` popover and a phone sheet with Clear and Done. Both reuse `SearchPicker`.
+- Skipped: the board and screenshots are not in this worktree (untracked in the main checkout); I read the board CSS from there, not the jpgs. Selected leads hidden behind `+N` stay hidden (the count badge shows them).
+- vi.ts: 8 strings appended at the end.
+
+## Builder batch AC (30 Dec)
+Done: (1) Insights Try again: the error banner button is disabled with a spinner while the retry runs, and the slow-load Try again returns to the skeleton and restarts the 10 s timer. File planning/InsightsPage.tsx, test InsightsPage.test.tsx.
+Done: (2) Project Home Team load: TeamLoadBlock showed nothing until data arrived, so Home grew by the block height. It now shows a skeleton of 10.5rem (@utility team-load-box in index.css) for admins and owners while pending. Files workload/TeamLoadBlock.tsx, test TeamLoadBlock.test.tsx. The 10.5rem is the 3-row height; a team with fewer rows still settles a little shorter. Needs a Pi re-check.
+Skipped: none.

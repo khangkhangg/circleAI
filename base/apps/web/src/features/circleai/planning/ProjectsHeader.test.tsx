@@ -292,3 +292,35 @@ test('a project moved to the top from page 2 shows once after Show more was used
   await new Promise((resolve) => setTimeout(resolve, 100))
   expect(screen.getAllByText('Delta app')).toHaveLength(1)
 })
+
+test('the Rank menu is a menu, arrow keys move, Escape closes it and focus goes back to its button', async () => {
+  serve()
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects' })
+  const user = userEvent.setup()
+  const trigger = await rankButton(2)
+  await user.click(trigger)
+  expect(await screen.findByRole('menu')).toBeTruthy()
+  await user.keyboard('{ArrowDown}')
+  expect(document.activeElement?.getAttribute('role')).toBe('menuitem')
+  await user.keyboard('{Escape}')
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+  await waitFor(() => expect(document.activeElement).toBe(trigger))
+})
+
+test('on a phone the Filters button opens a dialog that keeps Tab inside and Escape gives focus back', async () => {
+  window.matchMedia = ((query: string) => ({ matches: query.includes('max-width: 639px'), media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
+  serve()
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects' })
+  const user = userEvent.setup()
+  const button = await screen.findByRole('button', { name: /^Filters/ })
+  expect(button.getAttribute('aria-haspopup')).toBe('dialog')
+  await user.click(button)
+  const dialog = await screen.findByRole('dialog')
+  for (let i = 0; i < 8; i++) {
+    await user.tab()
+    expect(dialog.contains(document.activeElement)).toBe(true)
+  }
+  await user.keyboard('{Escape}')
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  await waitFor(() => expect(document.activeElement).toBe(button))
+})

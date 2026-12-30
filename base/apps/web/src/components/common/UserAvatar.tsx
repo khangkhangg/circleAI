@@ -45,7 +45,7 @@ export function UserAvatar({ user, size = 24, status, name, className }: UserAva
   const label = user?.name ?? name ?? '?'
   const fallbackStyle: CSSProperties = user
     ? // the tint sits on the theme's muted surface and the initials lean toward its text colour: readable in both themes
-      { background: `color-mix(in oklch, ${user.color} 26%, var(--muted))`, color: `color-mix(in oklch, ${user.color} 60%, var(--foreground))` }
+      { background: `color-mix(in oklch, ${user.color} 26%, var(--muted))`, color: `color-mix(in oklch, ${user.color} 40%, var(--foreground))` }
     : {}
   return (
     <Avatar

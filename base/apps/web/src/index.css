@@ -1158,6 +1158,10 @@ html[lang='vi'] .rank-col { width: 3.5rem; }
   box-shadow: var(--shadow-md);
 }
 
+/* the sticky header covers the top of the list: focus and scrollIntoView stop below it */
+@utility proj-scroll { scroll-padding-top: var(--proj-top-h, 0px); }
+[data-project-row] { scroll-margin-top: var(--proj-top-h, 0px); }
+
 @utility proj-sticky {
   position: sticky;
   top: var(--proj-head-h, 0px);

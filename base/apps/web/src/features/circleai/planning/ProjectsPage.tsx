@@ -33,7 +33,8 @@ import { amount, count, currentPeriod, periodName, periods } from './words'
 import { byObjective, projectLine, sortProjects, type SortKey } from './rows'
 import { locale, t, tn } from '@/features/circleai/i18n'
 
-import { SlowHint } from './SlowHint'
+import { SlowHint } from './SlowHint'
+import { focusRing } from '../shell/Sidebar'
 
 const HIDE = 'circleai.hide-amounts'
 // the year shows only when it is not this year, as on Portfolio-default-1440
@@ -60,6 +61,7 @@ function useMedia(query: string) {
 
 /** Portfolio-default-1440: every project in 1 row, in rank order. */
 export function ProjectsPage() {
+  const queryClient = useQueryClient()
   const { workspace } = useWorkspace()
   const [params, setParams] = useSearchParams()
   const period = params.get('period') ?? currentPeriod(new Date())
@@ -91,7 +93,11 @@ export function ProjectsPage() {
     const head = headRef.current
     const box = scrollerRef.current
     if (!head || !box || typeof ResizeObserver === 'undefined') return
-    const watch = new ResizeObserver(() => box.style.setProperty('--proj-head-h', `${head.offsetHeight}px`))
+    const watch = new ResizeObserver(() => {
+      box.style.setProperty('--proj-head-h', `${head.offsetHeight}px`)
+      // rows scroll or take focus below the header block and the column header, so both count
+      box.style.setProperty('--proj-top-h', `${head.offsetHeight + (box.querySelector('.proj-sticky')?.clientHeight ?? 0)}px`)
+    })
     watch.observe(head)
     return () => watch.disconnect()
   }, [loaded, phone])
@@ -222,7 +228,6 @@ export function ProjectsPage() {
   const selected = single.data?.projects.find((row) => row.id === picked) ?? data.projects.find((row) => row.id === picked)
   const compact = Boolean(selected) && !overlay
   const zoom = zoomed ?? fitZoom(rows.flatMap((row) => (row.due ? [row.due] : [])), periodStart(data.period))
-  const queryClient = useQueryClient()
   // the rows between the old and the new rank shift by one; page 2 rows keep their global ranks
   const reRank = (rows: ProjectFacts[], id: string, from: number, to: number) =>
     rows
@@ -261,7 +266,7 @@ export function ProjectsPage() {
         badge: row.completed ? 'completed' : BADGE[row.state], due: row.due ? due(row.due) : t('No due date'), lead: row.lead?.name ?? '',
         value: money ? (row.value === null ? t('Not set') : amount(row.value, 'money')) : '', roi: money && row.roi !== null ? `${row.roi}%` : '', reason: row.reason ?? undefined }} />
   )
-  const header = (key: SortKey, label: string, width: string) => <button type="button" className={`text-left touch:min-h-11 ${width}`} onClick={() => setSort(sort === key ? 'rank' : key)}>{t(label)}{sort === key && key !== 'rank' ? <ChevronDownIcon className="inline size-3" /> : null}</button>
+  const header = (key: SortKey, label: string, width: string) => <button type="button" aria-pressed={sort === key} className={`text-left touch:min-h-11 ${focusRing} ${width}`} onClick={() => setSort(sort === key ? 'rank' : key)}>{t(label)}{sort === key && key !== 'rank' ? <ChevronDownIcon className="inline size-3" /> : null}</button>
 
   const controls = (
     <>
@@ -291,7 +296,7 @@ export function ProjectsPage() {
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div ref={scrollerRef} onScroll={onScroll} className="flex min-h-0 flex-1 flex-col gap-4 max-sm:gap-1 overflow-y-auto px-6 pb-4 max-sm:pb-1">
+        <div ref={scrollerRef} onScroll={onScroll} className="proj-scroll flex min-h-0 flex-1 flex-col gap-4 max-sm:gap-1 overflow-y-auto px-6 pb-4 max-sm:pb-1">
 <div className="-mx-6"><PageHeader page="projects" insights={insights?.problems.length} action={<Button render={<Link to="/projects/new" />} nativeButton={false}><PlusIcon />{t('New project')}</Button>} /></div>
           <section aria-label={t('Where the workspace stands')} className="pt-4">
             <h1 className="text-xl font-semibold">{projectLine(data)}</h1>
@@ -303,7 +308,7 @@ export function ProjectsPage() {
               {found.isPlaceholderData ? t('Updating…') : countLine}
               {next ? (
                 <Button variant="ghost" disabled={loadingMore} aria-busy={loadingMore} onClick={showMore}>
-                  {loadingMore ? <SpinnerIcon className="size-4 animate-spin" /> : null}
+                  {loadingMore ? <SpinnerIcon className="size-4 animate-spin motion-reduce:animate-none" /> : null}
                   {loadingMore ? t('Loading {n} more...', { n: PAGE_ROWS }) : t('Show more')}
                 </Button>
               ) : null}
@@ -312,7 +317,7 @@ export function ProjectsPage() {
           </div>
           {phone ? (
             <div className="flex items-center gap-2">
-              <Button variant="outline" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(true)}>
+              <Button variant="outline" aria-haspopup="dialog" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(true)}>
                 {t('Filters')}
                 {activeFilters ? <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{activeFilters}</span> : null}
               </Button>
@@ -357,7 +362,7 @@ export function ProjectsPage() {
             />
           ) : <EmptyState title={t('No projects yet')} sentence={t('A project holds the notes, tasks and dates of one piece of work.')} action={<Button render={<Link to="/projects/new" />} nativeButton={false}>{t('New project')}</Button>} />
           ) : layout === 'timeline' ? <Timeline data={data} rows={rows} compact={Boolean(selected) && !overlay && layout !== 'timeline'} sections={grouped ? byObjective(data, rows) : undefined} zoom={zoom} onOpen={setPicked} /> : (
-            <div className={cn('@container flex flex-col', found.isPlaceholderData && 'opacity-60')} aria-busy={found.isPlaceholderData}>
+            <div className={cn('@container flex flex-col', found.isPlaceholderData && 'opacity-85')} aria-busy={found.isPlaceholderData || loadingMore}>
               <div className={cn('proj-sticky proj-cols @max-2xl:hidden! bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground', money && !compact && 'proj-cols-money', compact && 'proj-cols-compact')}>
                 {header('rank', 'Rank', 'w-8 touch:w-11 [html[lang=vi]_&]:w-16')}<span className="w-44 @max-5xl:flex-1">{t('Project')}</span><span className="min-w-0 flex-1 @max-5xl:hidden">{compact ? null : t('Serves')}</span>{header('progress', t('Progress'), 'w-24')}{header('state', 'State', 'w-24')}{header('due', t('Due'), 'w-24')}{compact ? null : <span className="w-16 truncate whitespace-nowrap @max-5xl:hidden">{t('Lead')}</span>}
                 {money && !compact ? <><span className="w-20 text-right @max-5xl:hidden">{t('Value')}</span>{header('roi', 'ROI', 'w-10 @max-5xl:hidden')}</> : null}

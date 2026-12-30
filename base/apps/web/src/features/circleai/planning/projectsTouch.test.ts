@@ -4,7 +4,7 @@ import { expect, test } from 'bun:test'
 const source = (path: string) => Bun.file(new URL(path, import.meta.url)).text()
 
 test('sort headers and timeline rows carry the touch height', async () => {
-  expect(await source('./ProjectsPage.tsx')).toContain('text-left touch:min-h-11 ${width}')
+  expect(await source('./ProjectsPage.tsx')).toContain('text-left touch:min-h-11 ${focusRing} ${width}')
   expect(await source('./PortfolioTimeline.tsx')).toContain('min-w-0 flex-1 touch:min-h-11')
 })
 

@@ -55,7 +55,7 @@ export function ObjectiveChips({ objectives, picked, onChange }: {
   if (!picked.length) return null
   const items = withNone(objectives)
   return (
-    <div className="flex flex-wrap items-center gap-2 animate-chips-row-enter" role="group" aria-label={t('Objectives')}>
+    <div className="flex flex-wrap items-center gap-2 animate-chips-row-enter motion-reduce:animate-none" role="group" aria-label={t('Objectives')}>
       {picked.map((id) => {
         const name = items.find((item) => item.id === id)?.name ?? ''
         return (
