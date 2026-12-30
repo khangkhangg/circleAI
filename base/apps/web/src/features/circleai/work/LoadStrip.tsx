@@ -22,7 +22,7 @@ export function LoadStrip({ members, unit, numbers, me, active = new Set(), onPi
   const firsts = members.map(({ user }) => user.name.split(' ')[0])
   return (
     <div className="flex items-center gap-2 pb-3">
-      <span className="shrink-0 whitespace-nowrap text-xs font-medium text-muted-foreground max-sm:sr-only">{scope === 'all' ? t('All projects, load this week') : t('This project, load this week')}</span>
+      <span className="min-w-0 truncate text-xs font-medium text-muted-foreground max-sm:sr-only">{scope === 'all' ? t('All projects, load this week') : t('This project, load this week')}</span>
       {onScope ? <div role="group" aria-label={t('Load scope')} className="flex shrink-0 rounded-full border border-border p-0.5 text-xs">
         {(['project', 'all'] as const).map((one) => <button key={one} type="button" aria-pressed={scope === one} onClick={() => onScope(one)} className={cn('min-h-control max-sm:min-h-11 rounded-full px-2 focus-visible:outline-2 focus-visible:outline-accent', scope === one ? 'bg-hover font-medium' : 'text-muted-foreground')}>{one === 'all' ? t('All projects') : t('This project')}</button>)}
       </div> : null}

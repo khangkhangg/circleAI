@@ -1,3 +1,4 @@
+import { t } from '@/features/circleai/i18n'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { databaseErrorMessage } from '@orbit/database/errors'
@@ -90,11 +91,11 @@ export function PageTrashPane({ workspaceId }: { workspaceId: string }) {
       <div className="flex flex-1 flex-col p-6">
         <EmptyState
           icon={Trash2}
-          title="Trash unavailable"
-          description="The server could not load deleted pages."
+          title={t('Trash unavailable')}
+          description={t('The server could not load deleted pages.')}
           action={
             <Button type="button" variant="outline" onClick={() => void trash.refetch()}>
-              Retry
+              {t('Retry')}
             </Button>
           }
         />
@@ -109,13 +110,13 @@ export function PageTrashPane({ workspaceId }: { workspaceId: string }) {
   } else if (trash.data.length === 0) {
     body = (
       <div className="flex flex-1 flex-col p-6">
-        <EmptyState icon={Trash2} title="Trash is empty" description="Pages you move to the trash appear here until restored." />
+        <EmptyState icon={Trash2} title={t('Trash is empty')} description={t('Pages you move to the trash appear here until restored.')} />
       </div>
     )
   } else if (shown.length === 0) {
     body = (
       <div className="flex flex-1 flex-col p-6">
-        <EmptyState icon={Search} title="No results" description="No page in the trash has this title." />
+        <EmptyState icon={Search} title={t('No results')} description={t('No page in the trash has this title.')} />
       </div>
     )
   } else {
@@ -138,7 +139,7 @@ export function PageTrashPane({ workspaceId }: { workspaceId: string }) {
               {spaceKey(page) === PRIVATE_SPACE ? <Lock className="size-3 shrink-0" aria-hidden="true" /> : null}
               <span className="truncate">{spaceLabel(spaceKey(page), teamspaces.data)}</span>
             </span>
-            <span className="shrink-0 text-xs text-muted-foreground/70 max-[899px]:hidden">Deleted {relativeTime(page.deleted_at)}</span>
+            <span className="shrink-0 text-xs text-muted-foreground/70 max-[899px]:hidden">{t('Deleted {when}', { when: relativeTime(page.deleted_at) })}</span>
             <Button
               type="button"
               variant="outline"
@@ -161,7 +162,7 @@ export function PageTrashPane({ workspaceId }: { workspaceId: string }) {
               }
             >
               <RotateCcw className="size-3.5" />
-              Restore
+              {t('Restore')}
             </Button>
             {page.can_purge ? (
               <Button
@@ -174,7 +175,7 @@ export function PageTrashPane({ workspaceId }: { workspaceId: string }) {
                 onClick={() => void requestPurge(page)}
               >
                 <Trash2 className="size-3.5" />
-                <span className="max-[899px]:hidden">Delete forever</span>
+                <span className="max-[899px]:hidden">{t('Delete forever')}</span>
               </Button>
             ) : null}
           </div>
@@ -191,17 +192,17 @@ export function PageTrashPane({ workspaceId }: { workspaceId: string }) {
           variant="ghost"
           size="icon-sm"
           className="hidden text-muted-foreground/70 max-[899px]:inline-flex"
-          aria-label="Back to docs"
+          aria-label={t('Back to docs')}
           onClick={() => navigate('/docs')}
         >
           <ArrowLeft className="size-4" />
         </Button>
-        <PaneTitle className="min-w-0 flex-1">Trash</PaneTitle>
+        <PaneTitle className="min-w-0 flex-1">{t('Trash')}</PaneTitle>
         {trash.data?.length ? (
           <Input
             type="search"
-            aria-label="Search the trash"
-            placeholder="Search pages…"
+            aria-label={t('Search the trash')}
+            placeholder={t('Search pages…')}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             className="h-8 w-52 max-[899px]:w-36"
@@ -216,7 +217,7 @@ export function PageTrashPane({ workspaceId }: { workspaceId: string }) {
             disabled={busy}
             onClick={() => void requestEmpty()}
           >
-            Empty trash
+            {t('Empty trash')}
           </Button>
         ) : null}
       </div>

@@ -232,6 +232,36 @@ class Inbox(unittest.TestCase):
         self.assertEqual(self.titles(), ["Send the revised quote to the client"])
         self.assertEqual(self.lists()["waiting"], [])
 
+    def duplicates(self):
+        tasks = self.orbit["tasks"]
+        tasks["f1"] = {"id": "f1", "project_id": "p1", "title": "Update the privacy page!", "version": 1}
+        tasks["f2"] = {"id": "f2", "project_id": "p1", "title": "Book the meeting room for the demo", "done": True, "version": 1}
+        tasks["f3"] = {"id": "f3", "project_id": "p1", "title": "Fix login bug", "version": 1}
+        self.name(self.upload())
+        return {item["title"]: item for item in self.lists()["waiting"]}
+
+    def test_a_task_that_repeats_an_open_one_is_marked_a_duplicate(self):
+        waiting = self.duplicates()
+        self.assertEqual(waiting["Update the privacy page"]["duplicate_of"], "f1")
+        self.assertEqual(waiting["Update the privacy page"]["duplicate_title"], "Update the privacy page!")
+
+    def test_a_closed_task_and_a_near_miss_are_not_duplicates(self):
+        waiting = self.duplicates()
+        self.assertIsNone(waiting["Book the meeting room for the demo"]["duplicate_of"])
+        # "Fix login bug" is 3 of 4 words (0.75), under the 0.8 bar, so the new task is made
+        self.assertIn("Fix the login bug", self.titles())
+
+    def test_link_adds_the_quote_to_the_open_task_and_makes_no_new_one(self):
+        item = self.duplicates()["Update the privacy page"]
+        path = f"/proposals/{item['id']}/link"
+        self.assertEqual(self.call("POST", path, {}, "daniel")[0], 403)
+        self.assertEqual(self.call("POST", path, {}, "maya")[0], 200)
+        self.assertEqual(self.titles().count("Update the privacy page"), 0)
+        self.assertEqual([task for task, _ in self.orbit["comments"]], ["f1"])
+        self.assertEqual(self.sql("SELECT state FROM proposals WHERE id = ?", item["id"]), [("declined",)])
+        other = self.proposal("Book")
+        self.assertEqual(self.call("POST", f"/proposals/{other['id']}/link", {}, "maya")[0], 400)
+
     def test_a_quote_nobody_said_is_dropped_and_other_transcripts_get_nothing(self):
         self.httpd.extractor = lambda segments: json.dumps({"tasks": [
             {"title": "Invented", "owner": "Linh", "quote": "we ship tonight", "speaker": "Linh", "time": 2}]})

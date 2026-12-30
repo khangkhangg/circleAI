@@ -42,7 +42,7 @@ function TaskLine({ task, owner, others, unit, workspaceId }: { task: Omit<WorkT
       <span className="line-clamp-2 min-w-0 flex-1" title={task.title}>{task.title}</span>
         <ItemMenu name={task.title} items={others.filter((p) => p.id !== owner.id).map((p) => ({ label: t('Move to {name}', { name: p.name }), onSelect: () => patch({ assignee_ids: [p.id] }) }))} />
         <div className="flex w-full flex-wrap items-center gap-2">
-      <Input type="number" min={0} aria-label={t('Estimate for {title}', { title: task.title })} className="w-16 border-transparent bg-transparent hover:border-border focus-visible:border-border" defaultValue={task.points}
+      <Input type="number" min={0} aria-label={t('Estimate for {title}', { title: task.title })} className="touch:min-h-11 w-16 border-transparent bg-transparent hover:border-border focus-visible:border-border" defaultValue={task.points}
         onBlur={(event) => { const next = Number(event.target.value); if (event.target.value !== '' && next !== task.points) estimate.mutate({ task_id: task.id, estimate: next }) }} />
       <span className="w-8 shrink-0 text-sm text-muted-foreground">{countUnit(unit, task.points)}</span>
       {dating ? (
@@ -118,7 +118,7 @@ function MemberPanelBody({ userId, tab, onTab, filter, onFilter, phone, query, m
             <>
               <form className="flex items-center gap-2" onSubmit={(event) => { event.preventDefault(); if (capacity !== '') setCapacity.mutate({ user_id: userId, amount: Number(capacity) }) }}>
                 <label htmlFor="panel-capacity" className="text-sm text-muted-foreground">{t('Capacity a week')}</label>
-                <Input id="panel-capacity" type="number" min={0} max={1000} className="w-24" placeholder={String(row?.capacity ?? '')} value={capacity} onChange={(event) => setCapacityText(event.target.value)} onBlur={() => { if (capacity !== '') setCapacity.mutate({ user_id: userId, amount: Number(capacity) }) }} />
+                <Input id="panel-capacity" type="number" min={0} max={1000} className="touch:min-h-11 w-24" placeholder={String(row?.capacity ?? '')} value={capacity} onChange={(event) => setCapacityText(event.target.value)} onBlur={() => { if (capacity !== '') setCapacity.mutate({ user_id: userId, amount: Number(capacity) }) }} />
                 <span className="text-sm text-muted-foreground">{unitLabel(unit)}</span>
               </form>{data.days?.length ? <DayStrip days={data.days} unit={unit} /> : null}
               {data.weeks.length ? groupByDue(data.weeks.flatMap((w) => w.tasks), todayIso()).map((group) => (

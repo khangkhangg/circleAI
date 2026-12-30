@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tip } from '@/components/common/Tip'
 import { cn } from 'cn'
+import { t } from '@/features/circleai/i18n'
 
 /**
  * Actions at the end of a docs tree row (a `group/row`). On a mouse they take no width until the row is hovered,
@@ -60,11 +61,11 @@ export function TreeCreateMenu({ tip, label, onCreate }: { tip: string; label: s
       <DropdownMenuContent align="start" className="w-auto min-w-36">
         <DropdownMenuItem onClick={() => onCreate('page')}>
           <DocumentText className="size-[14px]" />
-          New page
+          {t('New page')}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => onCreate('database')}>
           <Grid className="size-[14px]" />
-          New database
+          {t('New database')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

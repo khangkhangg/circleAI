@@ -583,19 +583,19 @@ const childOf = (child: Task, parent: Task): Task => ({
   ...child, parentTaskId: parent.id, parent: { id: parent.id, title: parent.title, projectKey: 'ORB' },
 })
 
-test('nested: sub-issues sit under their parent with a chevron; an orphan shows its parent before the title', () => {
+test('nested: sub-tasks sit under their parent with a chevron; an orphan shows its parent before the title', () => {
   const opened: string[] = []
   const orphan = { ...task(3), parentTaskId: 'task-99', parent: { id: 'task-99', title: 'Launch plan', projectKey: 'ORB' } }
   const view = renderList([task(1), childOf(task(2), task(1)), orphan], { onOpen: (id) => opened.push(id) })
   const rows = Array.from(view.container.querySelectorAll<HTMLElement>('[data-task-row]'))
   expect(rows.map((row) => row.getAttribute('data-depth'))).toEqual(['0', '1', '0'])
-  expect(within(rows[0]!).getByRole('button', { name: 'Collapse sub-issues of ORB-1' }).getAttribute('aria-expanded')).toBe('true')
+  expect(within(rows[0]!).getByRole('button', { name: 'Collapse sub-tasks of ORB-1' }).getAttribute('aria-expanded')).toBe('true')
   expect(within(rows[1]!).queryAllByRole('button', { name: 'Task 1' })).toHaveLength(0)
   fireEvent.click(within(rows[2]!).getByRole('button', { name: 'Launch plan' }))
   expect(opened).toEqual(['task-99'])
 })
 
-test('nested: a sub-issue stays in its root\'s group and the group count includes it', () => {
+test('nested: a sub-task stays in its root\'s group and the group count includes it', () => {
   const view = renderList([task(1), { ...childOf(task(2), task(1)), statusId: 'doing' }], { statuses: [status, doingStatus] })
   const header = view.getByRole('button', { name: 'Collapse Todo' }).parentElement!
   expect(header.querySelector('.tabular-nums')!.textContent).toBe('2')
@@ -603,30 +603,30 @@ test('nested: a sub-issue stays in its root\'s group and the group count include
   expect(within(zoneOf(view, 'Todo')).getByText('Task 2')).toBeTruthy()
 })
 
-test('collapsing a parent hides its sub-issues and is remembered for the workspace', () => {
+test('collapsing a parent hides its sub-tasks and is remembered for the workspace', () => {
   const tasks = [task(1), childOf(task(2), task(1))]
   const view = renderList(tasks)
-  fireEvent.click(view.getByRole('button', { name: 'Collapse sub-issues of ORB-1' }))
+  fireEvent.click(view.getByRole('button', { name: 'Collapse sub-tasks of ORB-1' }))
   expect(view.queryAllByText('Task 2')).toHaveLength(0)
   expect(window.localStorage.getItem('orbit:task_tree_collapsed:workspace-1')).toBe('["task-1"]')
   view.unmount()
   const again = renderList(tasks, { scope: 'project:project-1' })
-  expect(again.getByRole('button', { name: 'Expand sub-issues of ORB-1' }).getAttribute('aria-expanded')).toBe('false')
+  expect(again.getByRole('button', { name: 'Expand sub-tasks of ORB-1' }).getAttribute('aria-expanded')).toBe('false')
 })
 
-test('flat: every sub-issue shows its parent before the title and no row has a chevron', () => {
+test('flat: every sub-task shows its parent before the title and no row has a chevron', () => {
   const view = renderList([task(1), childOf(task(2), task(1))], { display: { sub_issues: 'flat' } })
   expect(within(rowOf(view, 'Task 2') as HTMLElement).getByRole('button', { name: 'Task 1' })).toBeTruthy()
-  expect(view.queryAllByRole('button', { name: /sub-issues of/ })).toHaveLength(0)
+  expect(view.queryAllByRole('button', { name: /sub-tasks of/ })).toHaveLength(0)
 })
 
-test('a parent row shows sub-issue progress while the property is on', () => {
+test('a parent row shows sub-task progress while the property is on', () => {
   const parent = { ...task(1), subIssueCount: 5, subIssueClosedCount: 2 }
   const view = renderList([parent])
-  expect(view.getByRole('img', { name: '2 of 5 sub-issues closed' }).textContent).toBe('2/5')
+  expect(view.getByRole('img', { name: '2 of 5 sub-tasks closed' }).textContent).toBe('2/5')
   view.unmount()
   const off = renderList([parent], { display: { properties: ['id', 'status'] } })
-  expect(off.queryAllByRole('img', { name: /sub-issues closed/ })).toHaveLength(0)
+  expect(off.queryAllByRole('img', { name: /sub-tasks closed/ })).toHaveLength(0)
 })
 
 function overAt(target: Element, clientY: number) {
@@ -635,7 +635,7 @@ function overAt(target: Element, clientY: number) {
   fireEvent(target, event)
 }
 
-test('dropping a row on the middle of another row makes it a sub-issue, with Undo', async () => {
+test('dropping a row on the middle of another row makes it a sub-task, with Undo', async () => {
   const calls: Call[] = []
   relationsApi(calls)
   const success = spyOn(toast, 'success').mockImplementation(() => 0)
@@ -643,12 +643,12 @@ test('dropping a row on the middle of another row makes it a sub-issue, with Und
   fireEvent.dragStart(rowOf(view, 'Task 2'), { dataTransfer })
   overAt(rowOf(view, 'Task 1'), 0)
   expect(rowOf(view, 'Task 1').getAttribute('data-nest')).toBe('inside')
-  expect(within(rowOf(view, 'Task 1') as HTMLElement).getByText('Add as sub-issue')).toBeTruthy()
+  expect(within(rowOf(view, 'Task 1') as HTMLElement).getByText('Add as sub-task')).toBeTruthy()
   dropAt(rowOf(view, 'Task 1'), 0)
   await waitFor(() => expect(writes(calls)).toHaveLength(1))
   expect(writes(calls)[0]).toEqual({ method: 'PATCH', path: '/api/v1/workspaces/workspace-1/tasks/task-2', body: { expected_version: 1, parent_task_id: 'task-1' } })
   await waitFor(() => expect(success).toHaveBeenCalledTimes(1))
-  expect(success.mock.calls[0]![0]).toBe(keepIdentifiersTogether('ORB-2 is now a sub-issue of ORB-1'))
+  expect(success.mock.calls[0]![0]).toBe(keepIdentifiersTogether('ORB-2 is now a sub-task of ORB-1'))
   expect((success.mock.calls[0]![1] as { duration?: number }).duration).toBe(UNDO_TOAST_DURATION)
   ;(success.mock.calls[0]![1] as unknown as { action: { onClick: () => void } }).action.onClick()
   await waitFor(() => expect(writes(calls)).toHaveLength(2))
@@ -656,7 +656,7 @@ test('dropping a row on the middle of another row makes it a sub-issue, with Und
   success.mockRestore()
 }, 20000)
 
-test('a row cannot be nested into itself or its own sub-issue', async () => {
+test('a row cannot be nested into itself or its own sub-task', async () => {
   const calls: Call[] = []
   relationsApi(calls)
   const view = renderList([task(1), { ...task(2), parentTaskId: 'task-1' }], { display: { order_by: 'created' } })
@@ -667,7 +667,7 @@ test('a row cannot be nested into itself or its own sub-issue', async () => {
   await staysTrue(() => expect(writes(calls)).toEqual([]))
 })
 
-test('nested: dropping on the edge of a sub-issue makes the task its sibling', async () => {
+test('nested: dropping on the edge of a sub-task makes the task its sibling', async () => {
   const calls: Call[] = []
   relationsApi(calls)
   const success = spyOn(toast, 'success').mockImplementation(() => 0)
@@ -679,7 +679,7 @@ test('nested: dropping on the edge of a sub-issue makes the task its sibling', a
   success.mockRestore()
 })
 
-test('nested: dropping a sub-issue between root rows detaches it', async () => {
+test('nested: dropping a sub-task between root rows detaches it', async () => {
   const calls: Call[] = []
   relationsApi(calls)
   const view = renderList([task(1), { ...task(2), parentTaskId: 'task-1' }], { display: { order_by: 'created' } })
@@ -689,7 +689,7 @@ test('nested: dropping a sub-issue between root rows detaches it', async () => {
   expect(writes(calls)[0]).toEqual({ method: 'PATCH', path: '/api/v1/workspaces/workspace-1/tasks/task-2', body: { expected_version: 1, parent_task_id: null } })
 })
 
-test('nested: dropping a sub-issue on another group detaches it there, in one write', async () => {
+test('nested: dropping a sub-task on another group detaches it there, in one write', async () => {
   const calls: Call[] = []
   relationsApi(calls)
   const view = renderList(
@@ -702,7 +702,7 @@ test('nested: dropping a sub-issue on another group detaches it there, in one wr
   expect(writes(calls)[0]).toEqual({ method: 'PATCH', path: '/api/v1/workspaces/workspace-1/tasks/task-2', body: { expected_version: 1, status_id: 'doing', parent_task_id: null } })
 })
 
-test('nested: a sub-issue dropped into its root\'s group moves from its own group there', async () => {
+test('nested: a sub-task dropped into its root\'s group moves from its own group there', async () => {
   const calls: Call[] = []
   relationsApi(calls)
   const success = spyOn(toast, 'success').mockImplementation(() => 0)
@@ -725,14 +725,14 @@ test('nested: a root-level detach drop shows a toast whose Undo restores the par
   fireEvent.dragStart(rowOf(view, 'Task 2'), { dataTransfer })
   dropAt(zoneOf(view, 'Todo'), 0)
   await waitFor(() => expect(success).toHaveBeenCalledTimes(1))
-  expect(success.mock.calls[0]![0]).toBe(keepIdentifiersTogether('ORB-2 is no longer a sub-issue'))
+  expect(success.mock.calls[0]![0]).toBe(keepIdentifiersTogether('ORB-2 is no longer a sub-task'))
   ;(success.mock.calls[0]![1] as unknown as { action: { onClick: () => void } }).action.onClick()
   await waitFor(() => expect(writes(calls)).toHaveLength(2))
   expect(writes(calls)[1]).toEqual({ method: 'PATCH', path: '/api/v1/workspaces/workspace-1/tasks/task-2', body: { expected_version: 2, parent_task_id: 'task-1' } })
   success.mockRestore()
 }, 20000)
 
-test('nested, manual order: a drop below a sub-issue places the task after it among the siblings', async () => {
+test('nested, manual order: a drop below a sub-task places the task after it among the siblings', async () => {
   const calls: Call[] = []
   relationsApi(calls)
   const success = spyOn(toast, 'success').mockImplementation(() => 0)
@@ -791,7 +791,7 @@ test('the bulk bar sets one parent for the whole selection in one call', async (
     { id: 'task-2', expected_version: 1, parent_task_id: 'task-91c0' },
   ] } })
   await waitFor(() => expect(success).toHaveBeenCalledTimes(1))
-  expect(success.mock.calls[0]![0]).toBe(keepIdentifiersTogether('2 tasks are now sub-issues of ORB-91C0'))
+  expect(success.mock.calls[0]![0]).toBe(keepIdentifiersTogether('2 tasks are now sub-tasks of ORB-91C0'))
   success.mockRestore()
 }, 20000)
 
@@ -807,7 +807,7 @@ test('Remove parent detaches only the selected tasks that have one', async () =>
     { id: 'task-2', expected_version: 1, parent_task_id: null },
     { id: 'task-3', expected_version: 1, parent_task_id: null },
   ] })
-  await waitFor(() => expect(success.mock.calls[0]?.[0]).toBe('2 tasks are no longer sub-issues'))
+  await waitFor(() => expect(success.mock.calls[0]?.[0]).toBe('2 tasks are no longer sub-tasks'))
   success.mockRestore()
 }, 20000)
 

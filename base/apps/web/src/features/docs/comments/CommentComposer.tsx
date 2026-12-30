@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Tip } from '@/components/common/Tip'
 import { CommentEditor } from './CommentEditor'
+import { t } from '@/features/circleai/i18n'
 
 export type AnyCommentEditor = BlockNoteEditor<any, any, any>
 
@@ -102,7 +103,7 @@ export function CommentComposer({
                   variant="ghost"
                   size="icon-xs"
                   className="size-7 text-muted-foreground"
-                  aria-label="Mention someone"
+                  aria-label={t('Mention someone')}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={openMentionPicker}
                 />
@@ -110,13 +111,13 @@ export function CommentComposer({
             >
               <AtSign className="size-4" />
             </TooltipTrigger>
-            <TooltipContent>Mention someone</TooltipContent>
+            <TooltipContent>{t('Mention someone')}</TooltipContent>
           </Tooltip>
         ) : null}
         <span className="flex-1" />
         {onCancel ? (
           <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={onCancel}>
-            Cancel
+            {t('Cancel')}
           </Button>
         ) : null}
         <Tip label={submitTitle}>

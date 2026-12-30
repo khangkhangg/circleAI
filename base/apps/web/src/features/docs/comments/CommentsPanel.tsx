@@ -53,7 +53,7 @@ export function CommentsPanel({
   return (
     <div data-comments-panel="" data-print-hide="" className={phone ? undefined : panelClass}>
       <PanelShell
-        label="Comments"
+        label={t('Comments')}
         phone={phone}
         onClose={onClose}
         crumb={

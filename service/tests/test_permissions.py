@@ -34,6 +34,7 @@ def code(call):
 
 class Base(unittest.TestCase):
     def setUp(self):
+        portfolio._ROWS.clear()
         self.db = connect(":memory:")
         self.id = decisions.add(self.db, MAYA, "p1", {"title": "Upload moves", "why": "Booking first"}, "Maya", OPEN)["id"]
 
@@ -101,6 +102,7 @@ class DecisionWrites(Base):
 
 class ScopeWrites(unittest.TestCase):
     def setUp(self):
+        portfolio._ROWS.clear()
         self.db = connect(":memory:")
         self.line = home.add(self.db, MAYA, "p1", {"title": "Billing", "in_scope": True}, "Maya")
 
@@ -143,6 +145,7 @@ class ScopeWrites(unittest.TestCase):
 
 class MemorySearch(unittest.TestCase):
     def setUp(self):
+        portfolio._ROWS.clear()
         self.db = connect(":memory:")
         section = sorted(context.SECTIONS)[0]
         for project in ("p1", "p2"):
@@ -179,6 +182,7 @@ class MemorySearch(unittest.TestCase):
 
 class ContextWrites(unittest.TestCase):
     def setUp(self):
+        portfolio._ROWS.clear()
         self.db = connect(":memory:")
         self.id = context.add(self.db, MAYA, "p1", {"section": sorted(context.SECTIONS)[0], "text": "Rule"}, "Maya", OPEN)["id"]
 
@@ -206,6 +210,7 @@ class ContextWrites(unittest.TestCase):
 
 class Planning(unittest.TestCase):
     def setUp(self):
+        portfolio._ROWS.clear()
         self.db = connect(":memory:")
         self.objective = objectives.add(self.db, MAYA, {"period": "2026-Q4", "name": "Grow", "visible": "everyone"})["id"]
         self.kr = objectives.add_key_result(self.base(MAYA), self.objective, {"name": "Signups", "unit": "number", "target": 10, "how": "typed", "owner_id": "daniel"})["id"]
@@ -262,6 +267,7 @@ class Planning(unittest.TestCase):
 
 class Portfolio(unittest.TestCase):
     def setUp(self):
+        portfolio._ROWS.clear()
         self.db = connect(":memory:")
 
     def base(self, reader):
@@ -312,6 +318,7 @@ class Fake(BaseHTTPRequestHandler):
 
 class Routes(unittest.TestCase):
     def setUp(self):
+        portfolio._ROWS.clear()
         fake = ThreadingHTTPServer(("127.0.0.1", 0), Fake)
         self.httpd = server(f"http://127.0.0.1:{fake.server_port}", 0)
         for httpd in (fake, self.httpd):

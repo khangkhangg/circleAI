@@ -8776,3 +8776,180 @@ Pi, owner login, widths 1440/1280/1024/768/390, all 14 routes re-run on bundle `
 | Objectives | 1440-768 | ad7ee7b | progress ring circles overlap (likely by design) | `circle.stroke-border x circle.stroke-accent` | none unless ring looks wrong |
 | project Roadmap | all | ad7ee7b | bar rect and foreignObject overlap (by design) | `rect.fill-primary x text` | none |
 | /projects, /work, /docs, project Work | 768, 390 | ad7ee7b | only a 1-px sr-only skip link under 44 px | `a.sr-only.focus:not-sr-only` | none |
+
+## Neo re-check ad7ee7b (30 Dec)
+
+Agent neo-y. Build read on /settings footer: `CircleAI v0.6.0 · ad7ee7b`. Pi load at start 1.26 (below 5). Tool: Neo (`mcp__browseros-neo__run`), pictures by Neo `page.screenshot` in `docs/build/shots-pi/2026-12-30-neo11/`. Neo cannot do real hover or coarse pointer, so hover menus were opened with synthetic events and `pointer:coarse` rules are marked not tested. Test data is named `UX test 2026-12-30 neo-y ...`. Walbox = `DESIGN-SYSTEM.md` rules, cited by Part B/C names and by proposal numbers 1 to 29.
+
+### Screen 1: Docs (kickoff doc, 1440 / 1280 / 1024 / 768 / 390)
+
+Doc written like a real team: 190-character title, Vietnamese paragraph with accents, heading, table (3 columns, owners, dates), callout, 4-item checklist, page link. Tools: Neo.
+
+| Fix | Result | Evidence |
+|---|---|---|
+| Long wrapping title grows | PASS at load on 1440/1280/1024/768/390 (140/140/140/210/240 px, line height 1.25) | docs-longtitle-1440.png, docs-doc-reload-390.png |
+| Title after resize without reload | FAIL (see D1) | docs-doc-768.png |
+| New table has header row | PASS (TH, 600, sunken fill) | docs-table-new-1440.png |
+| Tab in last cell adds a row | FAIL (D2) | docs-table-tab-addrow-1440.png |
+| Table as last block has a line below | PASS (empty paragraph below, typing there works) | DOM check |
+| Callout icon is not an emoji | FAIL (D3): it is a Font Awesome `<i>` that draws nothing | docs-callout-1440.png |
+| Slash menu near right edge | PASS (caret x 1342, menu right edge 1348 of 1440, flips left) | docs-slash-rightedge-1440.png |
+| Block menu Duplicate / Move up / Move down | PASS (all three work; Delete too) with D6 | docs-blockmenu-1440.png |
+| Link a page rows show their parent | FAIL (D4): second line is still "Edited 13 hours ago" | docs-linkpage-search-1440.png |
+| Trash "Delete forever" quiet, not red | PASS (grey text + icon, confirm dialog, red only inside the confirm) | docs-trash-1440.png, docs-deleteforever-confirm-1440.png |
+| At 768 doc list stays beside the doc | PASS (list 260, doc 436) | docs-doc-768.png |
+| At 390 checklist box hit area | NOT TESTED for coarse pointer. Width-only 390: wrapper 24x24, input 12x24 (squashed), row 54 high | D5 |
+
+Findings
+
+- D1 (medium, Docs, 768 and 390 after a resize or rotate, docs-doc-768.png): title textarea keeps the old pixel height (140 px) so the third line is cut ("rules, data migration and the" is clipped). A reload draws it right. Cause: height measured only on input/load. Fix: re-measure on `resize` (ResizeObserver on the textarea).
+- D2 (high, Docs, all widths, docs-table-tab-addrow-1440.png): Tab in the last cell does nothing (rows stay 2, caret stays). Cause: `PageEditor.tsx` onKeyDownCapture uses `event.target.closest('td,th')`, but the target is the contenteditable root, so `cell` is always null. Fix: find the cell from `window.getSelection().anchorNode.closest('td,th')`. Tab between other cells works.
+- D3 (high, Docs, all widths, docs-callout-1440.png): callout icon renders 0x0 because the page has no Font Awesome CSS or font (`i.fa-regular.fa-lightbulb` has `::before content: none`, 3 `i.fa-*` elements on the page, also "Add icon" and "Add cover" icons). Callout text is indented 44 px beside an empty slot. Fix: use a bundled SVG icon (lucide) in `CalloutBlock.tsx`, or load the FA kit. Also breaks the owner rule "Font Awesome icons" in the project CLAUDE.md for web.
+- D4 (medium, Docs, 1440, docs-linkpage-search-1440.png): Link a page rows show "Edited ..." only, no space or parent, so five "Untitled" and several "Test matrix" rows cannot be told apart. Fix: second line "Space / Parent - edited 3 days ago".
+- D4b (medium): Link a page is still a centred modal with a blurred page behind it (proposal 6 asked for a popover at the caret), and the chosen page is inserted as its own block, so "Related: [page] and the rollout risk log." splits into three blocks (docs-linkpage-inserted-1440.png). Fix: inline page-link node and anchor the picker at the caret.
+- D4c (low): the picker for "/link" lists "Linked view of database" first, so Enter opens the wrong dialog (Link a database). Fix: rank "Link a page" first for "link".
+- D5 (medium, Docs, 390): checkbox input is 12x24 (squashed oval) inside a 24x24 wrapper; on a mouse at 390 the target is 24 px. Fix: `min-width:16px` on the input, and a 44 px row hit area also when the window is narrow, not only on `pointer:coarse`.
+- D6 (low, Docs, 1440, docs-blockmenu-1440.png): block menu is about 128 px wide, "Move up" wraps to two lines and the shortcut text "Ctrl+Shift+" is cut. Fix: `min-width:200px` on the menu.
+- D7 (low, Docs, 1440): a new table is as wide as its content (361 of 793 px) and grows only when text is long; proposal 4 wants 100 percent. Fix: `width:100%` on `table`.
+- D8 (low): after "Move to trash" the app jumps to another real page (Clinic staff roles), and a second click in the same place trashes that one too (I did this by mistake and restored it from Trash with Restore, one toast "Restored" with Open). Improvement: after trash, land on the list, not on a real page. Two stacked "Moved to trash Undo" toasts also appeared (breaks proposal 19 one-message rule).
+- D9 (low, Docs 768): list pane title "Documents" is cut to "Docum..." next to the 44 px icons. Fix: drop the options icon at 768 or shrink the title.
+- D10 (low): the docs list has 140+ "PW test" and "Untitled" rows with no grouping, so finding the doc just made needs scrolling to the bottom. Improvement: sort by last edited, show a search box at the top of the list pane.
+- Good: Vietnamese typed and shown with correct accents everywhere, long title shows in the breadcrumb with an ellipsis, undo toast on trash, restore works, confirm text names the page and says "can't be undone".
+
+Walbox rules: follows touch row sizes (header icons 44 px at 768 and 390, 32 px at 1440), single accent, 1100 px list collapse and 768 list kept; breaks icon rule (no emoji, tokens SVG) because the callout icon is empty, proposal 3 (trailing paragraph kept, followed), proposal 4 (Tab adds a row and 100 percent width broken), proposal 6 (picker is a blurring modal), proposal 11 (checkbox 44 px not met under 640 without coarse pointer), proposal 19 (two toasts).
+
+Counts for Docs: PASS 6, FAIL 5 (title after resize, Tab, callout icon, link rows, checkbox hit area partial), NOT TESTED 1 (coarse pointer).
+
+### Screen 2: Chat (checked on ad7ee7b, before the ea6e142 deploy)
+
+Channel `ux-test-2026-12-30-neo-y-rollout` with a 90-character topic, 3 channel messages (English, Vietnamese with accents, a question), thread with 2 replies, delete of a message with replies, search, emoji search. Tool: Neo, widths 1440/1280/1024/768/390.
+
+| Fix | Result | Evidence |
+|---|---|---|
+| Header icons stay on screen with 90-char topic | FAIL at 1440 (icons start x 1531), 1280 (x 1531), 768 (Members x 1119); PASS at 1024 and 390; PASS at 1440 when the thread panel is open | chat-topic90-1440.png, chat-channel-768.png |
+| Search shows message text | FAIL: 3 rows "Maya Okafor 1m ago", no text, no match in bold | chat-search-1440.png |
+| Delete a message with replies asks first | PASS ("Delete this message? 2 replies", Cancel focused) | chat-delete-with-replies-1440.png |
+| Reconnecting pill must not shift the list | NOT TESTED (cannot force a disconnect) | |
+| Message toolbar below 900 px shows "..." | PASS at 768 and 390 (More actions visible); button is 36x36, not 44 | chat-channel-768.png |
+| Emoji search "thumbs" puts thumbs up first | PASS (thumbs up, then thumbs down) | chat-emoji-thumbs-1440.png |
+| 390 tap sizes | PARTIAL: header Search 44, Members 32, "..." 36 (Neo is not a coarse pointer, so the 44 px touch rules may not apply here; marked not tested for touch) | chat-channel-390.png |
+
+Findings
+
+- C1 (high, Chat, 1440 and 1280 with no panel, 768, chat-topic90-1440.png): header icons (Search, Threads, Pinned, Files, Members, Options) are pushed 100 to 400 px off the screen by a long topic. Cause: the title+topic cell is `min-w-48 shrink-0 flex-auto` and only gets `shrink` below a 660 px container (`@max-[660px]/header:shrink`); at 920 px it is 847 px wide next to a 128 px search form and 192 px of icons. Fix: `shrink min-w-0` always on that cell (topic span already has `truncate`).
+- C2 (high, Chat search, 1440, chat-search-1440.png): results list shows author and "1m ago" only. Fix: render the message body with the match in bold (proposal 10).
+- C3 (medium, Chat, first line of any search): clicking the sidebar "Search" and typing sends letters to app shortcuts when the input has no focus (a "New task" dialog opened after I typed "sender ID"). The chat Search button also needs a second press to focus its input. Fix: focus the input on open.
+- C4 (low, Chat 768): the left rail highlights Projects while Chat is open (chat-channel-768.png). Fix: match the active rail item by route.
+- C5 (low, Chat 390): reply preview avatar overlaps the line above it; the "..." message button is only 36 px and three tiny dots with low contrast. Fix: 44 px hit area, `text-muted-foreground` darker.
+- C6 (low): topic field in New channel has no max or counter (input allows 250); name allows 80 (proposal 25). The topic also truncates in the channel intro ("across all thre") because the 90th character is cut, as typed.
+- C7 (low): "Mark as unread" menu row uses a check mark icon, which reads as a selected state. Fix: use an unread-dot icon.
+- C8 (low, header): a paintbrush "Custom theme" button sits next to New in the Chat list header (unlabeled for a first-time user). Improvement: move it to the channel "..." menu.
+- C9 (low): typing dropped single letters in two places ("Minh s still", header "neo-y-roolout") when Neo typed fast; not reproduced by hand, so recorded as not confirmed.
+- Delete dialog says only "2 replies"; suggest "Delete this message and its 2 replies? This cannot be undone."
+
+Walbox: follows proposal 7/8 (confirm names the replies), proposal 10 (emoji search ok), touch hit "..." present at <900 (proposal 11, 36 px short of 44); breaks proposal 28 (header icons never leave the screen), proposal 10 (search shows matched text), proposal 25 (limits before they fail).
+
+Counts for Chat: PASS 3, FAIL 2 (header icons, search text), PARTIAL 1 (390 taps), NOT TESTED 1 (Reconnecting pill).
+
+### Screen 3: Roadmap on Meridian patient portal (checked on ea6e142 for widths, ad7ee7b for the panel at 1024 and 390)
+
+Tool: Neo, widths 1440/1280/1024/768/640/390. Pictures: roadmap-1440.png, roadmap-panel-1024.png, roadmap-panel-390.png (taken on ad7ee7b). After the ea6e142 deploy Neo screenshots hung ("waiting for fonts", the tabs stopped painting), so the later widths are DOM measurements only.
+
+- Name column width (ea6e142): 320 px at 1440, 256 px at 1280/1024/768/640, 192 px at 390 (49 percent of the screen). Names M1 to M5 are readable at all widths; "M4 Records and messaging" is cut with an ellipsis at 390 only (123 of 174 px).
+- Panel open at 1024 (ad7ee7b): name column 256, names not cut, but the chart behind is mostly covered (roadmap-panel-1024.png), the panel is 400 px. At 390 the panel is a full-screen page with Back (roadmap-panel-390.png), correct for the phone.
+- Fix 3: PASS at 640 to 1440 (name column 256 or more, no cut names). At 390: PARTIAL, the column is narrower (192) but still half the screen; the chart then shows about 2 months. Improvement: at 390 show names only and a date text list (proposal 23).
+- R1 (low, Roadmap 1440): row height is 32 px against the 40 px list-row rule; "No milestone" group has no date. Fix: 40 px rows or document the compact chart exception.
+- R2 (low): the headline sentence "Fix the timezone bug in slot picker waits on a task due 11 days after it." reads as a title but is a status line, at 20 px bold; it competes with the project tab bar. Improvement: make it a quiet banner.
+
+Counts: PASS 2 (640+ name column, panel behaviour), PARTIAL 1 (390).
+
+### Screen 4: Objectives at 1024 with a key result panel open (ea6e142 for numbers)
+
+Tool: Neo DOM measurement; screenshot hung (objectives-kr-panel-1024.png was not saved).
+
+- 1440: list 870 wide, State at x 572 and Owner at x 814 visible. 1280: list 710, State x 456, Owner x 654. 768: panel fills the page (list 638 under it).
+- 1024 with the panel: list 494 wide (x 96 to 590), the State and Owner headings measure 0 x 0, so both columns are hidden, and the panel is 399 wide. Fix 4 is FAIL at 1024: list is squeezed and State and Owner are not visible.
+- O1 (high, Objectives 1024): fix: below 1100 px collapse the Actual column instead of State and Owner, or push the panel over the list with a Back button (proposal 14 and 20).
+- O2 (low): "Q4 2026, 1 day left. 19 of 86 key results on track." is shown above and below the tabs in two forms (page and list heading). Fix: one number (Walbox principle 3).
+
+### Screen 5: Projects at 390 (ea6e142)
+
+- Row buttons: Rank 44 x 44, name 237 x 44 (`touch:min-h-11`). I found no separate status badge control on the rows, so "badge tap size 44" is NOT TESTED (nothing to tap). Header buttons New project 44, Show more 44, Filters 44. No sideways scroll (scrollWidth 390).
+- P1 (medium): 417 projects with 50 loaded, "Showing 50 of 417" and Show more; 370+ "PW test" rows make the list useless for a person. Improvement: hide archived and test projects by default, add a search box above the list.
+- P2 (low): each row is about 84 px high at 390 (Rank 368 at y 310, 369 at y 394) because the title wraps with the rank; fine for touch, heavy for scanning.
+
+## Neo re-check ad7ee7b summary (30 Dec, agent neo-y)
+
+Builds: Docs, Chat and the Roadmap panel at 1024 and 390 on ad7ee7b; the ea6e142 deploy landed during the Chat to Roadmap hand-over (footer read again: `CircleAI v0.6.0 · ea6e142`). Roadmap name widths, Objectives and Projects on ea6e142. After the deploy Neo screenshots hung and menus (Base UI, needs paint frames) stopped opening from synthetic clicks, so I could not delete my test data (see below).
+
+Fix scorecard
+
+| # | Fix | Result |
+|---|---|---|
+| 1 | Docs long title grows | PASS on load, FAIL after resize without reload |
+| 1 | Table header row | PASS |
+| 1 | Tab in last cell adds a row | FAIL |
+| 1 | Line below a last table | PASS |
+| 1 | Callout icon not an emoji | FAIL (icon does not render) |
+| 1 | Slash menu at right edge | PASS |
+| 1 | Block menu Duplicate / Move up / down | PASS |
+| 1 | Link a page rows show parent | FAIL |
+| 1 | Trash Delete forever quiet | PASS |
+| 1 | 768 list stays beside doc | PASS |
+| 1 | 390 checklist hit area | NOT TESTED (coarse pointer); 24 px at 390 without it |
+| 2 | Header icons stay with 90-char topic | FAIL at 1440, 1280, 768; PASS 1024, 390 |
+| 2 | Search shows message text | FAIL |
+| 2 | Delete with replies asks | PASS |
+| 2 | Reconnecting pill | NOT TESTED |
+| 2 | Toolbar "..." below 900 | PASS (36 px) |
+| 2 | Emoji "thumbs" | PASS |
+| 2 | 390 tap sizes | PARTIAL |
+| 3 | Roadmap name column | PASS 640+, PARTIAL 390 |
+| 4 | Objectives 1024 with KR panel | FAIL |
+| 5 | Projects 390 badge 44 px | NOT TESTED (no badge control); row buttons 44 PASS |
+
+Test data left behind (could not delete, menus stopped opening): doc `UX test 2026-12-30 neo-y Kickoff: ...` at /docs/01a2c66a-42fd-7f1d-8a62-5c43830f5d79 and channel `ux-test-2026-12-30-neo-y-rollout` at /chat/01a2c674-14b3-70c2-bef9-9cef7147fb31 (3 messages and a thread). The scratch doc was deleted forever. By mistake I moved "Clinic staff roles" to trash for a minute and restored it (Restore toast confirmed, back at the top of the list).
+
+## Show more diagnosis (30 Dec)
+
+Cause: Show more works but is slow and silent. `ProjectsPage.tsx:56` `showMore` calls the server and sets no loading state. The button at `:186` stays enabled and unchanged, so the owner sees nothing happen and can click again (no in-flight guard). The new rows land below the fold, the viewport does not scroll, and the count line only changes when the response arrives. The server work is the slow part: `service/circleai/portfolio.py:91` `project_rows` rebuilds every project on each cursor call (`:109` only slices after) so each page costs a full portfolio load.
+
+Measured on the Pi (load 2.0, owner, `e2e/playwright/zz-show-more.spec.js`, read-only):
+- 1440 wide: 50 to 100 rows, first new row 25.9 s, count line 25.9 s. Call `/portfolio?period=2026-Q4&cursor=50` took 25.7 s, status 200.
+- 390 wide: first new row 13.2 s, same call 13.1 s.
+- Both: button not disabled, no text change, no scroll, no console errors, no failed calls.
+
+Smallest fix: (1) loading state on the button at click ("Loading...", disabled, aria-busy), (2) scroll the first new row into view and move focus there, (3) announce "Showing 100 of 417" in an aria-live region, (4) server: cache the computed rows per period so cursor pages are a slice, or prefetch the next page after first render.
+
+## Chat search text diagnosis (30 Dec)
+
+Read only trace. No code mismatch found. The text should show, so the cause is the data or the running build, not the field names.
+
+Path checked, each step matches:
+- Web request: `base/apps/web/src/features/chat/api/queries.ts:268` (`useSearchMessages`) then `api/httpClient.ts:278` (`searchMessages`) sends `query`, `conversation_id`, `author_id`, `has_file`, `cursor` to `GET /chat/search`.
+- Route: `server/internal/chat/routes.go:88`, handler `routes_messages.go:315`, store `search.go:45`.
+- Query: `search.go` selects only `m.id` and a `marked` string (the match marks), then re-reads full rows with `messageSelect` at `search.go:174`. `messageSelect` includes `m.body` (`store.go:465`). So `body` is sent, plain Markdown text, not rich JSON. No `body_text` column.
+- Response: `SearchPage{items:[{message, conversation_id, ranges}], cursor}` (`search.go:31-41`). Web reads the same names at `httpClient.ts:286-295` and `toMessage` copies `record.body` (`api/wire.ts:141`).
+- Ranges are UTF-16 offsets into `message.body`, and `splitMarks` (`search.go:262`) and `splitByRanges` (`panes/highlight.ts:17`) agree.
+- Deleted messages are skipped by `m.deleted_at IS NULL` (`search.go:99`), so no empty deleted rows. Edited rows use the new body.
+- Go test already shows the shape: `api_b_test.go:446` `TestA2SearchFindsMessagesInReadableConversationsOnly` checks `items[].message.id`, `ranges`, `cursor`. It does not check `message.body`.
+
+Where the row can still be empty:
+1. `SearchPane.tsx:345` prints the text only when `message.body` is truthy. A hit with an empty body (file only message, sticker, or an integration message that has `blocks` and no body) shows only the byline and time. Rows from a filter with no words (has file, or from a member) look like this.
+2. The Pi may run an older web or Go build than this tree. Not checked here.
+
+Smallest fix (web, no Go change):
+- In `SearchPane.tsx` `SearchResult`, when `message.body` is empty and there are no files, show a muted line from `message.blocks` text or "(no text)". Files already show a paperclip line.
+- Add the missing Go assertion: in `TestA2SearchFindsMessagesInReadableConversationsOnly`, assert `page["items"][0]["message"]["body"]` equals the sent text, so a body regression fails.
+- Next step to confirm: call `GET /chat/search?query=release` on the Pi with curl and check `items[0].message.body`.
+
+## Playwright verify ea6e142 (30 Dec)
+
+Live Pi app, bundle index-B8IV2xqJ.js, owner account. Spec e2e/playwright/zz-verify-ea6e142.spec.js, pictures in docs/build/shots-pi/2026-12-30-ea6e142/.
+
+- (1) PASS. Team filter on /projects: list went from "Showing 50 of 417 projects" to "0 projects" for team "UX test 2026-12-30 Growth". Request had `/ai/workspaces/.../portfolio?period=2026-Q4&team=<id>`. That team owns no projects, so the 0 is expected.
+- (2) PASS. Row menu says "Complete project" and after completing says "Reopen project". The dialog ("Complete ... anyway? 1 task and 0 objectives still open") closed 212 ms after the click, 0 dialogs left.
+- (3) PASS. Archive (it asks first, then archives) showed exactly 1 toast ("Archived ... Undo"). Complete also showed exactly 1 toast ("Completed ... Undo"). Note: my own cleanup PATCH on the already-archived project returned 400, which is the test harness, not the app.
+- (4) PASS. In the task panel, pasting 400 characters into Title gave a field of 255 characters, the counter showed "255/255", 0 alerts or toasts, saved title is 255 characters. Picture: 4-typed.png. Harness note: my first cleanup used a wrong archive call, fixed (PATCH /ai/workspaces/.../projects/{id}/archive); 8 leftover PW test ea6e142 projects were archived.
+- (5) PASS. Task panel title with a 255-character wrapping title grows to 168 px (6 lines, scrollHeight 168, so no clipping) at both 1440 and 390; old cap was 64 px. Pictures 5-w1440.png, 5-w390.png.
+- (6) FAIL. Board at 1440 with 26 tasks in Backlog and 15 in Todo: columns are 274 px wide (at least 260, OK) and the page itself does not scroll, but 2 elements have overflow-y auto and really scroll (one inner column list per long column: heights 590 px visible, 2774 and 1597 px content). So every long column has its own vertical scrollbar. The one horizontal scroller is NOT TESTED: 4 columns fit at 1440, so no horizontal overflow exists (0 horizontal scrollers). Picture 6-board.png.

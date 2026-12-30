@@ -5,6 +5,7 @@ import { options } from '@orbit/database/values'
 import type { Property, SelectOption } from '@orbit/database/types'
 import { OptionMenu, withNewOption } from './cells/CellEditor'
 import { Pill } from './cells/Pill'
+import { t } from '@/features/circleai/i18n'
 
 /** The options of a select, multi-select or status in the "Edit property" menu: add, rename, recolor, delete. */
 export function PropertyOptions({ property, onOptions }: { property: Property; onOptions: (options: SelectOption[]) => Promise<void> }) {
@@ -19,7 +20,7 @@ export function PropertyOptions({ property, onOptions }: { property: Property; o
 
   return (
     <DropdownMenuGroup>
-      <DropdownMenuLabel>Options</DropdownMenuLabel>
+      <DropdownMenuLabel>{t('Options')}</DropdownMenuLabel>
       {/* The menu must not take the keys typed in the name fields. */}
       <div className="flex flex-col gap-0.5 px-1 pb-1" onKeyDown={(event) => event.stopPropagation()}>
         {list.map((option) => (
@@ -30,8 +31,8 @@ export function PropertyOptions({ property, onOptions }: { property: Property; o
           </div>
         ))}
         <Input
-          aria-label="New option"
-          placeholder="Add an option…"
+          aria-label={t('New option')}
+          placeholder={t('Add an option…')}
           value={name}
           maxLength={200}
           onChange={(event) => setName(event.target.value)}

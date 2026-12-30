@@ -26,6 +26,7 @@ import { DatabaseFormView } from './DatabaseForm'
 import { formConfig } from '@orbit/database/form'
 import { ViewToolbar } from './ViewToolbar'
 import { downloadViewCsv } from './csvExport'
+import { t } from '@/features/circleai/i18n'
 
 const SAVE_DELAY_MS = 500
 /** The URL parameter that names the database block whose row the peek shows (blocks only; the full page has one). */
@@ -231,8 +232,8 @@ export function DatabaseSurface({ database, views: unsorted, env: baseEnv, locke
         <ViewTabs views={views} activeId={view.id} onSelect={selectView} />
         {/* Checked rows replace the toolbar: a bar above the table would be clipped by a block's scroller. */}
         {selectedRows.length > 0 ? (
-          <div role="toolbar" aria-label="Selected rows" className="ml-auto flex h-7 shrink-0 items-center gap-1 text-sm">
-            <span className="px-1 text-primary tabular-nums">{selectedRows.length} selected</span>
+          <div role="toolbar" aria-label={t('Selected rows')} className="ml-auto flex h-7 shrink-0 items-center gap-1 text-sm">
+            <span className="px-1 text-primary tabular-nums">{selectedRows.length} {t('selected')}</span>
             {canEditValues ? (
               <Button
                 type="button"
@@ -245,11 +246,11 @@ export function DatabaseSurface({ database, views: unsorted, env: baseEnv, locke
                   setSelected(new Set())
                 }}
               >
-                Delete
+                {t('Delete')}
               </Button>
             ) : null}
             <Button type="button" variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
-              Clear
+              {t('Clear')}
             </Button>
           </div>
         ) : (
@@ -276,10 +277,10 @@ export function DatabaseSurface({ database, views: unsorted, env: baseEnv, locke
       </div>
       {draft && !canEditViews ? (
         <div role="status" className="flex items-center gap-1.5 py-1.5 text-xs text-muted-foreground">
-          Changes are only visible to you
+          {t('Changes are only visible to you')}
           <span aria-hidden="true">·</span>
           <Button type="button" variant="link" size="xs" className="h-auto px-0 text-xs" onClick={() => setDrafts((current) => omit(current, view.id))}>
-            Reset
+            {t('Reset')}
           </Button>
         </div>
       ) : null}
@@ -297,7 +298,7 @@ export function DatabaseSurface({ database, views: unsorted, env: baseEnv, locke
   const loadMore =
     block && hiddenRows > 0 ? (
       <Button type="button" variant="ghost" size="sm" className="mt-1 text-muted-foreground" onClick={() => setRowLimit((limit) => limit + block.rowLimit)}>
-        Load more
+        {t('Load more')}
       </Button>
     ) : null
   const content = view.type === 'gallery' ? (

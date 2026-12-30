@@ -9,6 +9,7 @@ import { repairConfig } from '@orbit/database/view'
 import { useDatabase } from './api'
 import { DatabaseEnvContext, useDatabaseEnvValue } from './context'
 import { FormFill, type FormPageState } from './DatabaseForm'
+import { t } from '@/features/circleai/i18n'
 
 /**
  * The full-page form of a form view (`/docs/<database>/form/<view>`, spec P3 18.2), for members who can open the
@@ -34,8 +35,8 @@ export function DatabaseFormPage({ workspaceId, databaseId, viewId }: { workspac
     content = (
       <EmptyState
         icon={ClipboardText}
-        title={query.isError ? 'Form unavailable' : 'Form not found'}
-        description={query.isError ? 'The form could not load. You need access to its database.' : 'This form was deleted.'}
+        title={query.isError ? t('Form unavailable') : t('Form not found')}
+        description={query.isError ? t('The form could not load. You need access to its database.') : t('This form was deleted.')}
         action={
           <Link className={buttonVariants({ variant: 'outline' })} to={database ? `/docs/${databaseId}` : '/docs'}>
             {database ? 'Open the database' : 'Back to Docs'}
@@ -47,10 +48,10 @@ export function DatabaseFormPage({ workspaceId, databaseId, viewId }: { workspac
   return (
     <DatabaseEnvContext.Provider value={env}>
       <PaneHeader>
-        <Link className={buttonVariants({ variant: 'ghost', size: 'icon-sm', className: 'text-muted-foreground/70' })} to={back} aria-label="Back">
+        <Link className={buttonVariants({ variant: 'ghost', size: 'icon-sm', className: 'text-muted-foreground/70' })} to={back} aria-label={t('Back')}>
           <ArrowLeft className="size-4" />
         </Link>
-        <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1 items-center gap-1.5 text-[0.8125rem]">
+        <nav aria-label={t('Breadcrumb')} className="flex min-w-0 flex-1 items-center gap-1.5 text-[0.8125rem]">
           {database ? (
             <Link className="min-w-0 truncate text-muted-foreground hover:text-foreground" to={`/docs/${databaseId}`}>
               {databaseTitle}

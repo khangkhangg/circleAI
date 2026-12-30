@@ -1,6 +1,7 @@
-import { afterEach, expect, test } from 'bun:test'
+import { afterEach, expect, spyOn, test } from 'bun:test'
 import userEvent from '@testing-library/user-event'
 import { cleanup, screen, waitFor } from '@testing-library/react'
+import { toast } from 'sonner'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { ProjectsPage } from './ProjectsPage'
 
@@ -170,4 +171,52 @@ test('the Team filter asks the server for that team, so counts and Show more fol
   await user.click(await screen.findByRole('option', { name: 'Growth' }))
   await waitFor(() => expect(urls.some((u) => u.includes('team=t1'))).toBe(true))
   expect((await screen.findAllByText(/^1 project/)).length).toBeGreaterThan(0)
+})
+
+// the second page: `later` answers the cursor call, `calls` counts how often it was asked
+function twoPages(later: () => Promise<Response>) {
+  const cursorCalls: string[] = []
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
+    if (/\/insights/.test(url.pathname)) return Response.json({ problems: [], improvements: [], due: [] })
+    if (/\/portfolio/.test(url.pathname)) {
+      if (url.searchParams.get('cursor')) {
+        cursorCalls.push(url.search)
+        return later()
+      }
+      return Response.json({ period: '2026-Q4', days_left: 10, starts_in: 0, can_rank: true, projects: [{ ...row, id: 'p1', name: 'Alpha site' }], counts: { total: 3, on_track: 1, at_risk: 0, done: 0 }, objectives: [], members: [], sum: { projects: 1, value: 0, cost: 0, roi: null }, truncated: true, total_projects: 3, next_cursor: '1' })
+    }
+    return Response.json({ items: [], next_cursor: null, comments: [] })
+  }) as unknown as typeof fetch
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects' })
+  return cursorCalls
+}
+const secondPage = () => Response.json({ projects: [{ ...row, id: 'p2', name: 'Beta site' }], next_cursor: null })
+
+test('Show more is disabled while loading, asks once, then announces the count', async () => {
+  let release = () => {}
+  const cursorCalls = twoPages(() => new Promise<Response>((done) => { release = () => done(secondPage()) }))
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'Show more' }))
+  const busy = await screen.findByRole('button', { name: /Loading 50 more/ })
+  expect(busy.hasAttribute('disabled')).toBe(true)
+  expect(busy.getAttribute('aria-busy')).toBe('true')
+  await user.click(busy)
+  release()
+  expect((await screen.findAllByText('Beta site')).length).toBeGreaterThan(0)
+  expect(cursorCalls.length).toBe(1)
+  await waitFor(() => expect(screen.getByRole('status', { name: '' }).textContent).toBe('Showing 2 of 3 projects'))
+})
+
+test('a failed Show more says so and Try again asks again', async () => {
+  let n = 0
+  const cursorCalls = twoPages(async () => (++n === 1 ? new Response('no', { status: 400 }) : secondPage()))
+  const error = spyOn(toast, 'error').mockImplementation((() => '') as typeof toast.error)
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'Show more' }))
+  await waitFor(() => expect(error).toHaveBeenCalled())
+  const options = error.mock.calls[0]?.[1] as unknown as { action: { onClick: () => void } }
+  options.action.onClick()
+  expect((await screen.findAllByText('Beta site')).length).toBeGreaterThan(0)
+  expect(cursorCalls.length).toBe(2)
+  error.mockRestore()
 })

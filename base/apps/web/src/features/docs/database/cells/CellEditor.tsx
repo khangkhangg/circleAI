@@ -17,6 +17,7 @@ import { OPTION_COLOR_LABELS } from '@orbit/database/meta'
 import { Pill } from './Pill'
 import { FilesEditor } from './FilesCell'
 import { RelationEditor } from './RelationCell'
+import { t } from '@/features/circleai/i18n'
 
 export type EditEnd = 'stay' | 'down' | 'next' | 'previous'
 
@@ -39,7 +40,7 @@ export function CellEditor(props: CellEditorProps) {
   const value = cellOf(row, property)
   switch (property.type) {
     case 'title':
-      return <InlineEditor initial={row.title} label="Title" onSave={(text) => { if (text !== row.title) onTitle(text) }} onClose={onClose} />
+      return <InlineEditor initial={row.title} label={t('Title')} onSave={(text) => { if (text !== row.title) onTitle(text) }} onClose={onClose} />
     case 'number':
       return (
         <InlineEditor
@@ -257,7 +258,7 @@ function ChoiceEditor({ property, row, anchor, onCommit, onOptions, onClose }: C
           <CommandInput
             autoFocus
             aria-label={`Search ${property.name}`}
-            placeholder={onOptions ? 'Search or create an option…' : 'Search options…'}
+            placeholder={onOptions ? t('Search or create an option…') : t('Search options…')}
             value={query}
             onValueChange={setQuery}
             onKeyDown={(event) => {
@@ -268,7 +269,7 @@ function ChoiceEditor({ property, row, anchor, onCommit, onOptions, onClose }: C
             }}
           />
           <CommandList>
-            <CommandEmpty className="py-3 text-center text-xs text-muted-foreground">No options</CommandEmpty>
+            <CommandEmpty className="py-3 text-center text-xs text-muted-foreground">{t('No options')}</CommandEmpty>
             <CommandGroup>
               {shown.map((option) => (
                 <CommandItem
@@ -285,7 +286,7 @@ function ChoiceEditor({ property, row, anchor, onCommit, onOptions, onClose }: C
               ))}
               {canCreate ? (
                 <CommandItem value="create" onSelect={() => void create()}>
-                  <span className="text-muted-foreground">Create</span>
+                  <span className="text-muted-foreground">{t('Create')}</span>
                   <Pill color="default">{trimmed}</Pill>
                 </CommandItem>
               ) : null}
@@ -325,7 +326,7 @@ export function OptionMenu({ option, list, onOptions }: { option: SelectOption; 
       </PopoverTrigger>
       <PopoverContent align="start" side="right" className="w-52 gap-1 p-1.5" onKeyDown={(event) => event.stopPropagation()}>
         <Input
-          aria-label="Option name"
+          aria-label={t('Option name')}
           value={name}
           maxLength={200}
           onChange={(event) => setName(event.target.value)}
@@ -340,10 +341,10 @@ export function OptionMenu({ option, list, onOptions }: { option: SelectOption; 
           onClick={() => void onOptions(list.filter((other) => other.id !== option.id)).catch(() => undefined)}
         >
           <Trash />
-          Delete
+          {t('Delete')}
         </Button>
-        <div className="px-1.5 pt-1 text-xs text-muted-foreground">Colors</div>
-        <div role="radiogroup" aria-label="Option color" className="flex flex-col">
+        <div className="px-1.5 pt-1 text-xs text-muted-foreground">{t('Colors')}</div>
+        <div role="radiogroup" aria-label={t('Option color')} className="flex flex-col">
           {OPTION_COLORS.map((color: OptionColor) => (
             <Button
               key={color}
@@ -405,7 +406,7 @@ function DateEditor({ anchor, value, onCommit, onClose }: CellEditorProps & { va
             />
           )}
           <label className="flex items-center justify-between gap-3 text-sm">
-            End date
+            {t('End date')}
             <Switch
               checked={hasEnd}
               onCheckedChange={(checked) => {
@@ -415,7 +416,7 @@ function DateEditor({ anchor, value, onCommit, onClose }: CellEditorProps & { va
             />
           </label>
           <label className="flex items-center justify-between gap-3 text-sm">
-            Include time
+            {t('Include time')}
             <Switch
               checked={withTime}
               onCheckedChange={(checked) => {
@@ -428,7 +429,7 @@ function DateEditor({ anchor, value, onCommit, onClose }: CellEditorProps & { va
             <div className="flex items-center gap-2">
               <Input
                 type="time"
-                aria-label="Start time"
+                aria-label={t('Start time')}
                 value={startTime}
                 onChange={(event) => setStartTime(event.target.value)}
                 onBlur={() => { if (current.start && startTime) save({ ...current, start: current.start }) }}
@@ -436,7 +437,7 @@ function DateEditor({ anchor, value, onCommit, onClose }: CellEditorProps & { va
               {hasEnd && current.end ? (
                 <Input
                   type="time"
-                  aria-label="End time"
+                  aria-label={t('End time')}
                   value={endTime}
                   onChange={(event) => setEndTime(event.target.value)}
                   onBlur={() => { if (current.start && endTime) save({ ...current, start: current.start }) }}
@@ -454,7 +455,7 @@ function DateEditor({ anchor, value, onCommit, onClose }: CellEditorProps & { va
               onClose('stay')
             }}
           >
-            Clear
+            {t('Clear')}
           </Button>
         </div>
       </PopoverContent>
@@ -473,9 +474,9 @@ function PersonEditor({ property, anchor, ids, onCommit, onClose }: CellEditorPr
     <Popover open onOpenChange={onOpenChange}>
       <PopoverContent anchor={anchor} align="start" className="w-64 gap-0 p-0">
         <Command label={property.name} loop onKeyDown={(event) => event.stopPropagation()}>
-          <CommandInput autoFocus aria-label={`Search ${property.name}`} placeholder="Search people…" />
+          <CommandInput autoFocus aria-label={`Search ${property.name}`} placeholder={t('Search people…')} />
           <CommandList>
-            <CommandEmpty className="py-3 text-center text-xs text-muted-foreground">No people</CommandEmpty>
+            <CommandEmpty className="py-3 text-center text-xs text-muted-foreground">{t('No people')}</CommandEmpty>
             <CommandGroup>
               {[...users.values()].map((user) => (
                 <CommandItem key={user.id} value={user.id} keywords={[user.name, user.email]} data-checked={ids.includes(user.id) || undefined} onSelect={() => toggle(user.id)}>

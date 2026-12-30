@@ -5,7 +5,7 @@ import { t } from '@/features/circleai/i18n'
 export function NestChip({ className }: { className?: string }) {
   return (
     <span aria-hidden className={cn('pointer-events-none absolute z-[2] animate-filter-chip-enter rounded-full bg-primary px-2 py-0.5 text-xs leading-4 font-medium whitespace-nowrap text-primary-foreground shadow-sm', className)}>
-      {t('Add as sub-issue')}
+      {t('Add as sub-task')}
     </span>
   )
 }

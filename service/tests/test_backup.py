@@ -227,7 +227,7 @@ class Routes(Base):
     def test_off_when_no_folder_is_set(self):
         with mock.patch.dict(os.environ):
             del os.environ["CIRCLEAI_BACKUP_DIR"]
-            self.assertEqual(self.call("owner", "GET", "/ai/admin/backups")[0], 404)
+            self.assertEqual(self.call("owner", "GET", "/ai/admin/backups"), (200, {"backups": None}))
 
 
     def test_backup_admins_list_replaces_the_role_rule(self):

@@ -30,7 +30,7 @@ export function ChatUserBar() {
     <div data-slot="chat-user-bar" className="flex h-12 shrink-0 items-center border-t px-2">
       <DropdownMenu>
         <DropdownMenuTrigger
-          render={<Button type="button" variant="ghost" className="h-9 w-full min-w-0 justify-start gap-2 px-1.5 font-normal transition-none" aria-label={t('Status menu for {name}', { name })} />}
+          render={<Button type="button" variant="ghost" className="h-9 touch:h-11 w-full min-w-0 justify-start gap-2 px-1.5 font-normal transition-none" aria-label={t('Status menu for {name}', { name })} />}
         >
           <UserAvatar user={{ name, color: userColor(me.id), avatarUrl: me.avatar_url }} size={28} status={status.presence} />
           <span className="flex min-w-0 flex-1 flex-col text-left leading-tight">

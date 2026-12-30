@@ -45,7 +45,7 @@ export function VersionPreview({
           {t('Back to current')}
         </Button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-16 pt-6" aria-label="Version preview" role="region">
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-16 pt-6" aria-label={t('Version preview')} role="region">
         <div className="mx-auto max-w-[680px]">
           {preview.icon ? (
             <div className="mb-2 text-[2.75rem] leading-none">

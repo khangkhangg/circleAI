@@ -137,7 +137,7 @@ test('activity names a loaded task by its number', () => {
   expect(task.activity[0]!.related).toEqual({ taskId: 'task-91c0', identifier: 'LCH-91' })
 })
 
-test('parent, ancestors and sub-issue counts reach the task view model', () => {
+test('parent, ancestors and sub-task counts reach the task view model', () => {
   const task = taskFromRecord({
     ...record,
     parent_task_id: '01HZYPARENT0000000000012',
@@ -158,7 +158,7 @@ test('parent, ancestors and sub-issue counts reach the task view model', () => {
   expect(task.ancestors!.map((ref) => refIdentifier(ref))).toEqual(['ORB-9', 'ORB-12'])
 })
 
-test('records without sub-issue fields have no parent, no ancestors and no sub-issues', () => {
+test('records without sub-task fields have no parent, no ancestors and no sub-tasks', () => {
   expect(taskFromRecord(record, project)).toMatchObject({ parentTaskId: null, parent: null, subIssueCount: 0, subIssueClosedCount: 0, ancestors: [] })
 })
 
@@ -178,7 +178,7 @@ test('parent changes and automatic closes read as sentences that link the other 
     'set parent to ORB-12',
     'removed parent LCH-0099',
     'closed automatically because ORB-12 was closed',
-    'closed automatically because all sub-issues were done',
+    'closed automatically because all sub-tasks were done',
   ])
   expect(task.activity[0]!.related).toEqual({ taskId: '01HZYPARENT0000000000012', identifier: 'ORB-12' })
   expect(task.activity[2]!.statusId).toBe('status-done')

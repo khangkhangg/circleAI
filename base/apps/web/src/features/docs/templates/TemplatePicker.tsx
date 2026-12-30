@@ -34,7 +34,7 @@ export function TemplatePicker({
     <SearchPicker className="min-w-[28rem] max-sm:min-w-0 max-w-[calc(100vw-2rem)]"
       trigger={trigger}
       label={t('Templates')}
-      placeholder="Search templates"
+      placeholder={t('Search templates')}
       emptyText="No template matches"
       options={options(inPlace && !onCreate)}
       selected={[]}
@@ -62,8 +62,8 @@ export function TemplateChips({
   disabled?: boolean
 }) {
   return (
-    <div role="group" aria-label="Start with a template" className="flex flex-wrap items-center gap-2 py-3 text-sm text-muted-foreground">
-      <span>Start with a template</span>
+    <div role="group" aria-label={t('Start with a template')} className="flex flex-wrap items-center gap-2 py-3 text-sm text-muted-foreground">
+      <span>{t('Start with a template')}</span>
       {DOC_TEMPLATES.filter((template) => template.id !== 'blank' && !template.database).slice(0, CHIP_LIMIT).map((template) => (
         <Button key={template.id} type="button" variant="outline" size="sm" disabled={disabled} onClick={() => onPick(template)}>
           <i className={template.icon} aria-hidden />

@@ -130,7 +130,7 @@ function SectionHeader({
     <div
       data-slot="chat-section-header"
       data-drop={dropInto || undefined}
-      className="group/row flex h-7 shrink-0 items-center gap-0.5 rounded-md pr-1.5 data-[drop]:bg-primary/10 data-[drop]:ring-1 data-[drop]:ring-primary/25 data-[drop]:ring-inset"
+      className="group/row flex h-7 touch:h-11 shrink-0 items-center gap-0.5 rounded-md pr-1.5 data-[drop]:bg-primary/10 data-[drop]:ring-1 data-[drop]:ring-primary/25 data-[drop]:ring-inset"
     >
       <Button
         type="button"

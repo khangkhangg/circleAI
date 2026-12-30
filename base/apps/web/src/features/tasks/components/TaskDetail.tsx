@@ -567,7 +567,7 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
             <TaskPickerDialog
               open
               onOpenChange={(open) => { if (!open) setParentPicker(null) }}
-              title={parentPicker === 'set' ? parentPickerTitle(task.identifier) : t('Add a sub-issue to {n1}…', { n1: task.identifier })}
+              title={parentPicker === 'set' ? parentPickerTitle(task.identifier) : t('Add a sub-task to {n1}…', { n1: task.identifier })}
               statuses={state.statuses}
               // set: never itself or anything below it that is loaded (deeper ones: the server's parent_cycle toast);
               // add: never itself, an ancestor, or a sub-issue it already has

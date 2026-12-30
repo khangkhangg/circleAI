@@ -21,11 +21,11 @@ test('auto-closed items come from the response; anything else is none', () => {
   expect(autoClosedOf(null)).toEqual([])
 })
 
-test('messages name one closed parent, count closed sub-issues, or both', () => {
+test('messages name one closed parent, count closed sub-tasks, or both', () => {
   expect(autoClosedMessage({ items: [done('12')], parentIds: new Set(['12']), identifierOf })).toBe('Closed parent ORB-12')
-  expect(autoClosedMessage({ items: [done('1'), done('2'), done('3')], parentIds: new Set(), identifierOf })).toBe('Closed 3 sub-issues')
-  expect(autoClosedMessage({ items: [done('1')], parentIds: new Set(), identifierOf })).toBe('Closed 1 sub-issue')
-  expect(autoClosedMessage({ items: [done('1'), done('2'), done('12')], parentIds: new Set(['12']), identifierOf })).toBe('Closed 2 sub-issues and parent ORB-12')
+  expect(autoClosedMessage({ items: [done('1'), done('2'), done('3')], parentIds: new Set(), identifierOf })).toBe('Closed 3 sub-tasks')
+  expect(autoClosedMessage({ items: [done('1')], parentIds: new Set(), identifierOf })).toBe('Closed 1 sub-task')
+  expect(autoClosedMessage({ items: [done('1'), done('2'), done('12')], parentIds: new Set(['12']), identifierOf })).toBe('Closed 2 sub-tasks and parent ORB-12')
   expect(autoClosedMessage({ items: [done('12'), done('9')], parentIds: new Set(['12', '9']), identifierOf })).toBe('Closed 2 parent tasks')
   expect(autoClosedMessage({ items: [], parentIds: new Set(), identifierOf })).toBeNull()
 })

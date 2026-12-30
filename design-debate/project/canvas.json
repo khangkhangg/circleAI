@@ -3232,7 +3232,9 @@
     "Projects-panel-states-1440.dc.html": { "x": 1540, "y": 83000, "w": 1440, "h": 1420, "title": "Projects panel states", "page": "screens" },
     "Projects-panel-390.dc.html": { "x": 3080, "y": 83000, "w": 390, "h": 1240, "title": "Projects panel, phone", "page": "screens" },
     "Projects-header-simple-1440.dc.html": { "x": 0, "y": 85000, "w": 1440, "h": 1780, "title": "Projects header, simplified", "page": "screens" },
-    "Projects-header-simple-390.dc.html": { "x": 1540, "y": 85000, "w": 390, "h": 1000, "title": "Projects header, simplified, phone", "page": "screens" }
+    "Projects-header-simple-390.dc.html": { "x": 1540, "y": 85000, "w": 390, "h": 1000, "title": "Projects header, simplified, phone", "page": "screens" },
+    "projects-header-v2.dc.html": { "x": 0, "y": 87000, "w": 1440, "h": 5927, "title": "Projects header v2, mockup", "page": "screens" },
+    "objectives-v2.dc.html": { "x": 0, "y": 93200, "w": 1440, "h": 6523, "title": "Objectives v2, mockup", "page": "screens" }
  },
  "order": [
   "Main.dc.html",
@@ -3632,6 +3634,7 @@
     "Projects-panel-390.dc.html",
     "Projects-header-simple-1440.dc.html",
     "Projects-header-simple-390.dc.html",
+    "projects-header-v2.dc.html",
     "t-projects-simple"
   ],
  "notes": {

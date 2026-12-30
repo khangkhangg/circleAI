@@ -62,11 +62,11 @@ test('the last regular status still cannot be deleted even though Duplicate exis
   expect(remove.hasAttribute('data-disabled')).toBe(true)
 }, 20000)
 
-test('sub-issue automations show the saved settings and save a switch at once', async () => {
+test('sub-task automations show the saved settings and save a switch at once', async () => {
   const calls: Array<{ method: string; body: unknown }> = []
   const view = renderSettings('sub-issues', { auto_close_parent: true, auto_close_sub_issues: false }, calls)
-  const closeParent = await view.findByRole('switch', { name: 'Close parent when all sub-issues are done' })
-  const closeChildren = view.getByRole('switch', { name: 'Close open sub-issues when parent is closed' })
+  const closeParent = await view.findByRole('switch', { name: 'Close parent when all sub-tasks are done' })
+  const closeChildren = view.getByRole('switch', { name: 'Close open sub-tasks when parent is closed' })
   expect(closeParent.getAttribute('aria-checked')).toBe('true')
   expect(closeChildren.getAttribute('aria-checked')).toBe('false')
   await userEvent.click(closeChildren)
@@ -111,8 +111,8 @@ test('a second toggle right after the first carries the version the PATCH just r
     </QueryClientProvider>,
   )
 
-  const closeParent = await view.findByRole('switch', { name: 'Close parent when all sub-issues are done' })
-  const closeChildren = view.getByRole('switch', { name: 'Close open sub-issues when parent is closed' })
+  const closeParent = await view.findByRole('switch', { name: 'Close parent when all sub-tasks are done' })
+  const closeChildren = view.getByRole('switch', { name: 'Close open sub-tasks when parent is closed' })
 
   await userEvent.click(closeChildren)
   await waitFor(() => expect(calls.filter((call) => call.method === 'PATCH')).toHaveLength(1))
@@ -159,8 +159,8 @@ test('two quick toggles while the first save is in flight both persist, one PATC
     </QueryClientProvider>,
   )
 
-  const closeParent = await view.findByRole('switch', { name: 'Close parent when all sub-issues are done' })
-  const closeChildren = view.getByRole('switch', { name: 'Close open sub-issues when parent is closed' })
+  const closeParent = await view.findByRole('switch', { name: 'Close parent when all sub-tasks are done' })
+  const closeChildren = view.getByRole('switch', { name: 'Close open sub-tasks when parent is closed' })
 
   fireEvent.click(closeChildren)
   await waitFor(() => expect(calls).toHaveLength(1))
@@ -191,13 +191,13 @@ test('without projects.manage the statuses are listed read-only', async () => {
   expect(view.queryByRole('button', { name: 'Todo actions' })).toBeNull()
 }, 20000)
 
-test('without projects.manage the general fields and sub-issue switches are disabled', async () => {
+test('without projects.manage the general fields and sub-task switches are disabled', async () => {
   const general = renderSettings('general', {}, [], testWorkspace('member'))
   expect((await general.findByLabelText('Name')).hasAttribute('disabled')).toBe(true)
   expect(general.getByText(READ_ONLY_NOTE)).toBeTruthy()
   general.unmount()
   const subIssues = renderSettings('sub-issues', {}, [], testWorkspace('member'))
-  const toggle = await subIssues.findByRole('switch', { name: 'Close parent when all sub-issues are done' })
+  const toggle = await subIssues.findByRole('switch', { name: 'Close parent when all sub-tasks are done' })
   expect(toggle.getAttribute('aria-disabled') === 'true' || toggle.hasAttribute('data-disabled') || toggle.hasAttribute('disabled')).toBe(true)
 }, 20000)
 

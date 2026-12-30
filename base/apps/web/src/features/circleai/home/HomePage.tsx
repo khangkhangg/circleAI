@@ -204,8 +204,8 @@ export function HomePage() {
                   <span className={SINCE_TYPE}>{t('Task done')}</span><span className={SINCE_TITLE}>{task.title}</span><Person name={work.nameOf(task)} /><span className={SINCE_DATE}>{shortDate(task.updated_at)}</span>
                 </button>
               ))}
-              {off.includes('decisions') ? null : <Link to={`/projects/${projectId}/decisions`} className="p-2 text-muted-foreground hover:text-foreground hover:underline">{t('All decisions')}</Link>}
-            <Link to={`/projects/${projectId}/activity`} className="p-2 text-muted-foreground hover:text-foreground hover:underline">{t('All activity')}</Link>
+              {off.includes('decisions') ? null : <Link to={`/projects/${projectId}/decisions`} className="p-2 text-muted-foreground hover:text-foreground hover:underline touch:inline-flex touch:min-h-11 touch:items-center">{t('All decisions')}</Link>}
+            <Link to={`/projects/${projectId}/activity`} className="p-2 text-muted-foreground hover:text-foreground hover:underline touch:inline-flex touch:min-h-11 touch:items-center">{t('All activity')}</Link>
             </section>
           ) : null
   const emptyMilestones = (
@@ -240,7 +240,7 @@ export function HomePage() {
       return (
         <div key={task.id} className={cn(ROW_BLEED, 'flex min-h-row items-center gap-2 border-b border-border hover:bg-hover')}>
           <span aria-hidden className={SLOT} />
-          <button type="button" onClick={() => open(task.id)} className={cn(ROW_GRID, 'min-w-0 flex-1 py-1 text-left')}>
+          <button type="button" onClick={() => open(task.id)} className={cn(ROW_GRID, 'min-w-0 flex-1 py-1 text-left touch:min-h-11')}>
             <span className={cn('flex min-w-0 items-center gap-2 max-md:col-span-full', indent)}><StatusButton status={statusOf(task, work.statuses)} className="size-4 shrink-0" /><span className="min-w-0 truncate">{task.title}</span></span>
             <span className={cn(DATE_CELL, 'max-md:hidden')}>{shortDate(task.due_at)}</span>
             <span className={cn(MILESTONE_BAR_CELL, 'truncate')}>{who ? <Person name={who} /> : null}</span>
@@ -254,7 +254,7 @@ export function HomePage() {
       <div key={id}>
         <div className={cn(ROW_BLEED, 'flex min-h-row items-center gap-2 border-b border-border hover:bg-hover')}>
           <button type="button" aria-expanded={isOpen} aria-label={`${isOpen ? t('Close') : t('Open')} ${milestone.name}`} onClick={() => setToggled((ids) => { const next = new Set(ids); if (!next.delete(id)) next.add(id); return next })} className={cn(SLOT, 'inline-flex items-center justify-center rounded-md', focusRing)}>{isOpen ? <ChevronDownIcon /> : <ChevronRightIcon />}</button>
-          {(renaming === id ? (inner: ReactNode) => <div className="min-w-0 flex-1">{inner}</div> : (inner: ReactNode) => <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setPicked({ milestone: id })}>{inner}</button>)(
+          {(renaming === id ? (inner: ReactNode) => <div className="min-w-0 flex-1">{inner}</div> : (inner: ReactNode) => <button type="button" className="min-w-0 flex-1 text-left touch:min-h-11" onClick={() => setPicked({ milestone: id })}>{inner}</button>)(
             <MilestoneRow className="min-h-0 border-0 px-0" countHref={`/projects/${projectId}/work?milestone=${milestone.id}`} name={<InlineName milestone={milestone} canEdit={Boolean(home.data?.can_edit)} editing={renaming === id} saved={savedName === id} onEdit={(on) => setRenaming(on ? id : null)} onSave={(name) => renameMilestone.mutate({ milestoneId: id, body: { name, expected_version: milestone.version } }, { onSuccess: () => setSavedName(id) })} />} due={shortDate(milestone.target_at) || t('No date')} done={group.done} total={group.total}
               badge={milestoneBadge(group, work.statuses, today, isCurrent && state.atRisk)} selected={picked.milestone === id}>{moved?.due ? <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">{t('Proposed')} {shortDate(moved.due)}{moved.quote ? <span className="inline-flex items-center gap-1 rounded-md border border-border bg-sunken px-2 text-xs"><QuoteIcon className="size-3" />{firstName(moved.quote.speaker)}, {clock(moved.quote.at)}</span> : null}</span> : null}</MilestoneRow>
 )}
@@ -276,7 +276,7 @@ export function HomePage() {
                     {feature.children.length ? (
                       <Toggle open={featureOpen} label={`${featureOpen ? t('Close') : t('Open')} ${feature.task.title}`} onToggle={() => setOpenFeatures((ids) => { const next = new Set(ids); if (!next.delete(feature.task.id)) next.add(feature.task.id); return next })} />
                     ) : <span aria-hidden className={SLOT} />}
-                    <button type="button" onClick={() => open(feature.task.id)} className={cn(ROW_GRID, 'min-w-0 flex-1 py-1 text-left')}>
+                    <button type="button" onClick={() => open(feature.task.id)} className={cn(ROW_GRID, 'min-w-0 flex-1 py-1 text-left touch:min-h-11')}>
                       <span className="flex min-w-0 items-center gap-2 max-md:col-span-full"><LayersIcon /><span className="min-w-0 truncate">{feature.task.title}</span>{feature.reason ? <span className="truncate text-sm text-muted-foreground narrow-list:hidden" title={feature.reason}>{feature.reason}</span> : null}</span>
                       <span aria-hidden className={cn(MILESTONE_DATE_CELL, 'max-md:hidden')} />
                       <span className={MILESTONE_BAR_CELL}><ProgressBar done={feature.done} total={feature.total} plain count={false} className={BAR_WIDTH} /><span className="w-16 shrink-0 text-right whitespace-nowrap tabular-nums text-muted-foreground">{t('{done} of {total}', { done: feature.done, total: feature.total })}</span></span>
@@ -293,7 +293,7 @@ export function HomePage() {
               <div className={cn(ROW_BLEED, 'flex min-h-row items-center gap-2 border-b border-border text-muted-foreground')}>
                 <span aria-hidden className={SLOT} />
                 <p className="min-w-0 flex-1">{t('No tasks yet')}</p>
-                {home.data?.can_edit ? <Button variant="ghost" size="sm" render={<Link to={`/projects/${projectId}/work?milestone=${id}`} />} nativeButton={false}>{t('Add task')}</Button> : null}
+                {home.data?.can_edit ? <Button variant="ghost" size="sm" className="touch:min-h-11" render={<Link to={`/projects/${projectId}/work?milestone=${id}`} />} nativeButton={false}>{t('Add task')}</Button> : null}
               </div>
             ) : null}
           </>
@@ -368,7 +368,7 @@ export function HomePage() {
                 const who = work.nameOf(task)
                 return (
                   <div key={task.id} className={cn(ROW_BLEED, 'flex min-h-row items-center gap-2 border-b border-border hover:bg-hover')}>
-<button type="button" onClick={() => open(task.id)} className={cn(ROW_GRID, 'min-w-0 flex-1 text-left')}>
+<button type="button" onClick={() => open(task.id)} className={cn(ROW_GRID, 'min-w-0 flex-1 text-left touch:min-h-11')}>
                   <span className="flex min-w-0 flex-wrap items-center gap-2 max-md:col-span-full"><StatusButton status={statusOf(task, work.statuses)} className={SLOT} /><span className="min-w-0">{task.title}</span>{statusOf(task, work.statuses) === 'blocked' ? <StatusBadge kind="blocked" /> : null}</span>
                   <span className={cn(DATE_CELL, days ? 'text-destructive' : undefined)}>{shortDate(task.due_at)}</span>
                   <span className="min-w-0"><Person name={who} /></span>

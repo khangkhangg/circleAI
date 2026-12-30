@@ -10,6 +10,7 @@ import { MAX_FILES, rowFileUrl } from '@orbit/database/fields'
 import type { CellValue, FileRef, Row } from '@orbit/database/types'
 import { useDatabaseEnv } from '../context'
 import { usePopoverClose, type CellEditorProps } from './CellEditor'
+import { t } from '@/features/circleai/i18n'
 
 /** A files cell: one chip per file, each a download link. */
 export function FileChips({ row, files, wrap }: { row: Row; files: FileRef[]; wrap: boolean }) {
@@ -137,7 +138,7 @@ export function FilesEditor({ property, row, anchor, onCommit, onClose, value }:
             ))}
           </ul>
         ) : (
-          <p className="px-2 py-1.5 text-xs text-muted-foreground">Drop files here or upload them.</p>
+          <p className="px-2 py-1.5 text-xs text-muted-foreground">{t('Drop files here or upload them.')}</p>
         )}
         <input
           ref={input}

@@ -93,8 +93,9 @@ MADE = threading.local()  # .bases: the bases a request thread made, for api.ser
 class Base:
     """What the base app lets this reader see, read once per request."""
 
-    def __init__(self, db, reader, orbit, base, ttl=0, milestones=True):
+    def __init__(self, db, reader, orbit, base, ttl=0, milestones=True, keep_members=False):
         self.db, self.reader, self.base, self.ttl, self.milestones = db, reader, base, ttl, milestones
+        self.keep_members = KEEP_SECONDS if keep_members else 0
         self.spent, self.raw, self.lock = {}, {}, threading.Lock()
         if hasattr(MADE, "bases"):  # only a request thread that api.handle_route opened one
             MADE.bases.append(self)  # spent: what the base app cost this request, by kind
@@ -102,7 +103,7 @@ class Base:
         with ThreadPoolExecutor(1) as pool:
             # the two reads are independent, so they go out together
             projects = pool.submit(self.read, f"{base}/projects")
-            members = self.read(f"{base}/members")
+            members = self.read(f"{base}/members", False, self.keep_members)
         self.projects = {p["id"]: p for p in projects.result()}
         self.members = {m["user_id"]: m["display_name"] for m in members if m["role"].lower() != "guest"}
         self.cache = {}
@@ -165,15 +166,16 @@ class Base:
             self.refresh()
         return project_id in self.projects
 
-    def fetch(self, project_id):
+    def fetch(self, project_id, found=None):
         """The base app's side of a project's work: its tasks, statuses and milestones. It touches no database, so it can run on a thread."""
         path = f"{self.base}/projects/{project_id}"
         with ThreadPoolExecutor(2) as pool:
             # statuses and milestones do not depend on the task pages
             statuses = pool.submit(self.statuses_of, project_id)
             milestones = pool.submit(self.read, f"{path}/milestones", True, KEEP_SECONDS) if self.milestones else None
+        if found is None:
             found = self.read(f"{self.base}/tasks?project_id={project_id}")
-            return found, {s["id"]: s for s in statuses.result()}, milestones.result() if milestones else []
+        return found, {s["id"]: s for s in statuses.result()}, milestones.result() if milestones else []
 
     def statuses_of(self, project_id):
         """The workspace's statuses come in one cached read, not one read per project."""
@@ -184,12 +186,46 @@ class Base:
         # shortcut: a base app without the route is read per project, drop this once every base app has it
         return found or self.read(f"{self.base}/projects/{project_id}/statuses", True, KEEP_SECONDS)
 
+    def tasks_of(self, project_ids):
+        """The tasks of many projects in one query, by project. Empty when the base app has no such route:
+        each project is then read on its own."""
+        body = {"filter": {"op": "and", "children": [{"field": "project", "operator": "includes_any", "value": list(project_ids)}]},
+                "order_by": "manual", "order_direction": "asc", "show_completed": "all", "sub_issues": "flat", "limit": 100}
+        key = lambda p: (self.reader.workspace_id, self.reader.user_id, f"{self.base}/tasks?project_id={p}")
+        if self.ttl:  # a project whose copy is still fresh is not read again
+            now = time.monotonic()
+            with LOADING_LOCK:
+                project_ids = [p for p in project_ids if key(p) not in FETCHED or now - FETCHED[key(p)][0] >= self.ttl]
+        if len(project_ids) < 2:
+            return {}
+        by, cursor = {p: [] for p in project_ids}, None
+        by_ids = set(project_ids)
+        try:
+            while True:
+                page = self.orbit(f"{self.base}/tasks/query", "POST", {**body, "cursor": cursor})
+                for t in page["items"]:
+                    by.setdefault(t.get("project_id"), []).append(t)
+                after, cursor = cursor, page.get("next_cursor")
+                if not cursor or cursor == after or not page["items"]:
+                    break
+        except (OSError, Refused, KeyError, TypeError):
+            return {}
+        by = {p: v for p, v in by.items() if p in by_ids}
+        if not any(by.values()):
+            return {}  # an empty answer may be a base app without the route: read each project
+        if self.ttl:
+            now = time.monotonic()
+            with LOADING_LOCK:
+                FETCHED.update({key(p): (now, found) for p, found in by.items() if p in project_ids})
+        return by
+
     def prefetch(self, project_ids):
         """Reads the projects' work from the base app side by side, so the page waits for the slowest one and not for all of them."""
         wanted = [p for p in project_ids if p in self.projects and p not in self.cache and p not in self.raw]
         if len(wanted) > 1:
+            batch = self.tasks_of(wanted)
             with ThreadPoolExecutor(min(len(wanted), 4)) as pool:
-                self.raw.update(zip(wanted, pool.map(self.fetch, wanted)))
+                self.raw.update(zip(wanted, pool.map(lambda p: self.fetch(p, batch.get(p)), wanted)))
 
     def person(self, user_id):
         return {"id": user_id, "name": self.members.get(user_id)}

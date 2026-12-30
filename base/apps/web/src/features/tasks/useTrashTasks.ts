@@ -9,7 +9,7 @@ export function useTrashTasks(workspaceId: string) {
   const deleteTask = useDeleteTask(workspaceId)
   return async (tasks: Task[]): Promise<boolean> => {
     const title = tasks.length === 1 ? `Move ${tasks[0].identifier} to trash?` : `Move ${tasks.length} tasks to trash?`
-    if (!await confirmAction({ title, description: t('Sub-issues move to trash with their parent. You can restore them from trash later.'), confirmLabel: t('Move to trash'), danger: true })) return false
+    if (!await confirmAction({ title, description: t('Sub-tasks move to trash with their parent. You can restore them from trash later.'), confirmLabel: t('Move to trash'), danger: true })) return false
     const results = await Promise.allSettled(tasks.map((task) => deleteTask.mutateAsync({ taskId: task.id, version: task.version })))
     const failed = results.filter((result) => result.status === 'rejected').length
     if (failed > 0) toast.error(t('Could not move {n1} of {n2} tasks to trash. Try again.', { n1: failed, n2: tasks.length }))

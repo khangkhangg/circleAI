@@ -33,6 +33,7 @@ def make_orbit(calls, with_route=True):
 
 class Paging(unittest.TestCase):
     def setUp(self):
+        portfolio._ROWS.clear()
         self.db = connect(":memory:")
         objectives.FETCHED.clear()
         portfolio._WORK.clear()
@@ -66,6 +67,47 @@ class Paging(unittest.TestCase):
         self.assertEqual((len(second["projects"]), second["next_cursor"]), (2, None))
         self.assertFalse({p["id"] for p in first["projects"]} & {p["id"] for p in second["projects"]})
         self.assertEqual((first["counts"]["total"], second["counts"]["total"]), (N, N))
+
+
+    def counted(self):
+        base = objectives.Base(self.db, HANA, make_orbit(Counter()), "/b", ttl=60)
+        hits = Counter()
+        for name in ("risk", "outside", "flags", "links", "person", "work", "prefetch"):
+            fn = getattr(base, name)
+            setattr(base, name, lambda *a, _f=fn, _n=name, **k: (hits.update([_n]), _f(*a, **k))[1])
+        return base, hits
+
+    def test_the_second_page_costs_no_extra_base_calls_and_is_a_slice(self):
+        old = portfolio.MAX_PROJECTS
+        portfolio.MAX_PROJECTS = 4
+        self.addCleanup(setattr, portfolio, "MAX_PROJECTS", old)
+        base, hits = self.counted()
+        first = portfolio.portfolio(base, "2026-Q4", date(2026, 12, 3))
+        before = sum(hits.values())
+        second = portfolio.portfolio(base, "2026-Q4", date(2026, 12, 3), cursor="4")
+        self.assertEqual(sum(hits.values()), before)
+        portfolio._ROWS.clear()
+        fresh = portfolio.portfolio(self.counted()[0], "2026-Q4", date(2026, 12, 3), cursor="4")
+        self.assertEqual(second["projects"], fresh["projects"])
+        self.assertEqual((len(first["projects"]), len(second["projects"])), (4, 2))
+
+    def test_the_copy_is_kept_per_user(self):
+        portfolio.portfolio(self.counted()[0], "2026-Q4", date(2026, 12, 3))
+        other = objectives.Base(self.db, Reader("max", "w1", "member"), make_orbit(Counter()), "/b", ttl=60)
+        portfolio.portfolio(other, "2026-Q4", date(2026, 12, 3))
+        self.assertEqual(len(portfolio._ROWS), 2)
+
+    def test_one_count_with_archived_projects(self):
+        base = self.counted()[0]
+        for pid in ("p1", "p2"):
+            portfolio.set_archived(base, pid, {"archived": True})
+        today = date(2026, 12, 3)
+        page = portfolio.portfolio(base, "2026-Q4", today)
+        only = portfolio.portfolio(base, "2026-Q4", today, only="p3")
+        team = portfolio.portfolio(base, "2026-Q4", today, team="none")
+        rows = portfolio.project_rows(base, "2026-Q4", today)[0]
+        self.assertEqual(len(portfolio.ranked(base, portfolio.stored(base))), N - 2)
+        self.assertEqual({page["total_projects"], only["total_projects"], team["total_projects"], page["counts"]["total"], len(rows)}, {N - 2})
 
 
 if __name__ == "__main__":

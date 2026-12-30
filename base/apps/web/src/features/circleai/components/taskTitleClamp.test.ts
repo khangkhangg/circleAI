@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 
-test('a clamped phone title has no padding for a third line to show in', () => {
+test('a task title stays on one line so every work row has the same height', () => {
   const lists = readFileSync(new URL('./lists.tsx', import.meta.url), 'utf8')
-  expect(lists).toContain('touch:min-h-11 max-md:min-w-0 max-md:line-clamp-2')
-  expect(lists).not.toContain('touch:py-3 max-md:min-w-0 max-md:line-clamp-2')
+  expect(lists).toContain('min-w-12 max-w-full truncate')
+  expect(lists).not.toContain('line-clamp-2')
 })

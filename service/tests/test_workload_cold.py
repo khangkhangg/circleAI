@@ -67,7 +67,7 @@ class ColdLoadTest(unittest.TestCase):
 
     def test_labels_are_still_read_for_tasks_that_have_one(self):
         base = ColdBase(8)
-        base.read = lambda path: [{"id": "L1", "name": "Feature"}]
+        base.read = lambda path, *a, **k: [{"id": "L1", "name": "Feature"}]
         base.work = lambda pid: ([{"id": f"{pid}-t", "label_ids": ["L1"], "estimate": 2}], [])
         with mock.patch.object(workload, "marked_features", return_value=set()):
             found = workload._tasks(base, list(base.projects))

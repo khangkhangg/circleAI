@@ -537,7 +537,7 @@ function ProjectIconField({ project, readOnly }: { project: Project; readOnly: b
 }
 
 /**
- * Workspace or Private, saved on choice like the sub-issue switches. A private project lists its members; owners and
+ * Workspace or Private, saved on choice like the sub-task switches. A private project lists its members; owners and
  * admins see it without being listed. Leaving a project you cannot see otherwise takes you back to Tasks.
  */
 function ProjectAccessCard({ project, readOnly }: { project: Project; readOnly: boolean }) {
@@ -636,8 +636,8 @@ function ProjectAccessCard({ project, readOnly }: { project: Project; readOnly: 
 }
 
 const SUB_ISSUE_SETTINGS = lazy(() => ([
-  { field: 'auto_close_parent', label: t('Close parent when all sub-issues are done'), description: t('When every sub-issue is closed and at least one is done, the parent moves to its first done status.') },
-  { field: 'auto_close_sub_issues', label: t('Close open sub-issues when parent is closed'), description: t('Open sub-issues at every level move to done, or to cancelled when the parent is cancelled.') },
+  { field: 'auto_close_parent', label: t('Close parent when all sub-tasks are done'), description: t('When every sub-task is closed and at least one is done, the parent moves to its first done status.') },
+  { field: 'auto_close_sub_issues', label: t('Close open sub-tasks when parent is closed'), description: t('Open sub-tasks at every level move to done, or to cancelled when the parent is cancelled.') },
 ] as const))
 
 type SubIssueSettingField = (typeof SUB_ISSUE_SETTINGS)[number]['field']
@@ -696,7 +696,7 @@ function SubIssueSettingsCard({ project, readOnly }: { project: Project; readOnl
     if (failed) request({ auto_close_parent: failed.auto_close_parent ?? true, auto_close_sub_issues: failed.auto_close_sub_issues ?? true })
   }
   return (
-    <SettingsCard title={t('Sub-issues')} description={t('Automations that run when a task or its sub-issues close.')}>
+    <SettingsCard title={t('Sub-tasks')} description={t('Automations that run when a task or its sub-tasks close.')}>
       <div className="flex flex-col divide-y divide-border">
         {SUB_ISSUE_SETTINGS.map((setting) => (
           <div key={setting.field} className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0">
@@ -711,7 +711,7 @@ function SubIssueSettingsCard({ project, readOnly }: { project: Project; readOnl
       {updateProject.isError && !desired ? (
         <p role="alert" className="mt-2 text-xs text-destructive">
           {/* Retry goes through the queue, so it carries the current project version, not the failed attempt's (e.g. after a 409). */}
-          {t('Couldn’t save the sub-issue settings.')} <Button variant="ghost" size="xs" onClick={retry}>{t('Retry')}</Button>
+          {t('Couldn’t save the sub-task settings.')} <Button variant="ghost" size="xs" onClick={retry}>{t('Retry')}</Button>
         </p>
       ) : null}
     </SettingsCard>

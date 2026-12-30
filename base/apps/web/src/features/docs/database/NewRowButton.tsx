@@ -54,12 +54,12 @@ export function NewRowButton({ templates, config, onConfig, onNew, onEditTemplat
     <div className="ml-1 flex shrink-0">
       <Button type="button" size="sm" className="rounded-r-none" onClick={() => onNew(fallback?.id ?? null)}>
         <Add />
-        New
+        {t('New')}
       </Button>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
           render={
-            <Button type="button" size="sm" className="rounded-l-none border-l border-primary-foreground/25 px-1.5" aria-label="New from a template" />
+            <Button type="button" size="sm" className="rounded-l-none border-l border-primary-foreground/25 px-1.5" aria-label={t('New from a template')} />
           }
         >
           <ChevronDown className="size-4" />
@@ -78,7 +78,7 @@ export function NewRowButton({ templates, config, onConfig, onNew, onEditTemplat
                   <span className="truncate">{template.name}</span>
                   {fallback?.id === template.id ? (
                     <Badge variant="secondary" className="ml-auto shrink-0">
-                      Default
+                      {t('Default')}
                     </Badge>
                   ) : null}
                 </button>
@@ -96,7 +96,7 @@ export function NewRowButton({ templates, config, onConfig, onNew, onEditTemplat
                       }}
                     >
                       <Edit className="size-[14px]" />
-                      Edit
+                      {t('Edit')}
                     </DropdownMenuItem>
                     {canEditViews ? (
                       <DropdownMenuItem onClick={() => setDefault(fallback?.id === template.id ? null : template.id)}>
@@ -106,12 +106,12 @@ export function NewRowButton({ templates, config, onConfig, onNew, onEditTemplat
                     ) : null}
                     <DropdownMenuItem disabled={full || createTemplate.isPending} onClick={() => addTemplate({ name: copyName(template.name), from_row_id: template.id })}>
                       <Copy className="size-[14px]" />
-                      Duplicate
+                      {t('Duplicate')}
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => deleteTemplate.mutate(template.id)}>
                       <Trash className="size-[14px]" />
-                      Delete
+                      {t('Delete')}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -124,16 +124,16 @@ export function NewRowButton({ templates, config, onConfig, onNew, onEditTemplat
                 onClick={() => pick(null)}
               >
                 <span className="size-4 shrink-0" aria-hidden="true" />
-                <span className="truncate">Empty</span>
+                <span className="truncate">{t('Empty')}</span>
                 {fallback ? null : (
                   <Badge variant="secondary" className="ml-auto shrink-0">
-                    Default
+                    {t('Default')}
                   </Badge>
                 )}
               </button>
               {canEditViews && fallback ? (
                 <Button type="button" variant="ghost" size="xs" className="mr-1 shrink-0 text-muted-foreground" onClick={() => setDefault(null)}>
-                  Set as default
+                  {t('Set as default')}
                 </Button>
               ) : null}
             </li>
@@ -142,12 +142,12 @@ export function NewRowButton({ templates, config, onConfig, onNew, onEditTemplat
           <button
             type="button"
             disabled={full || createTemplate.isPending}
-            title={full ? 'A database holds at most 20 templates.' : undefined}
+            title={full ? t('A database holds at most 20 templates.') : undefined}
             className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-sm text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50"
             onClick={() => addTemplate({ name: 'New template' })}
           >
             <Add className="size-4" />
-            New template
+            {t('New template')}
           </button>
         </PopoverContent>
       </Popover>

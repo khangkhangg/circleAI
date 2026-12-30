@@ -17,6 +17,7 @@ import { useDatabase, useTrashRows } from './api'
 import { neighborRows } from './databaseLib'
 import { SaveAsTemplateItem, TemplateActions, TemplateBar } from './TemplatePeek'
 import { writeClipboard } from '@/lib/clipboard'
+import { t } from '@/features/circleai/i18n'
 
 interface RowPeekProps {
   workspaceId: string
@@ -131,23 +132,23 @@ export function RowPeek({ workspaceId, databaseId, rowId, viewId, order, focusTi
 
   const start = (
     <div className="flex items-center gap-0.5">
-      <Tip label="Close" side="bottom">
-        <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground/70" aria-label="Close row" onClick={onClose}>
+      <Tip label={t('Close')} side="bottom">
+        <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground/70" aria-label={t('Close row')} onClick={onClose}>
           <Xmark className="size-4" />
         </Button>
       </Tip>
-      <Tip label="Open as full page" side="bottom">
-        <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground/70" aria-label="Open as full page" onClick={() => navigate(`/docs/${rowId}`)}>
+      <Tip label={t('Open as full page')} side="bottom">
+        <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground/70" aria-label={t('Open as full page')} onClick={() => navigate(`/docs/${rowId}`)}>
           <Maximize4 className="size-4" />
         </Button>
       </Tip>
-      <Tip label="Previous row (Ctrl/⌘ + Shift + ↑)" side="bottom">
-        <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground/70" aria-label="Previous row" disabled={!previous} onClick={() => previous && onShowRow(previous)}>
+      <Tip label={t('Previous row (Ctrl/⌘ + Shift + ↑)')} side="bottom">
+        <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground/70" aria-label={t('Previous row')} disabled={!previous} onClick={() => previous && onShowRow(previous)}>
           <ChevronUp className="size-4" />
         </Button>
       </Tip>
-      <Tip label="Next row (Ctrl/⌘ + Shift + ↓)" side="bottom">
-        <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground/70" aria-label="Next row" disabled={!next} onClick={() => next && onShowRow(next)}>
+      <Tip label={t('Next row (Ctrl/⌘ + Shift + ↓)')} side="bottom">
+        <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground/70" aria-label={t('Next row')} disabled={!next} onClick={() => next && onShowRow(next)}>
           <ChevronDown className="size-4" />
         </Button>
       </Tip>
@@ -155,30 +156,30 @@ export function RowPeek({ workspaceId, databaseId, rowId, viewId, order, focusTi
   )
   const rowEnd = (
     <>
-      <Tip label="Copy link" side="bottom">
-        <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground/70" aria-label="Copy link to row" onClick={copyLink}>
+      <Tip label={t('Copy link')} side="bottom">
+        <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground/70" aria-label={t('Copy link to row')} onClick={copyLink}>
           <Link2 className="size-4" />
         </Button>
       </Tip>
       <DropdownMenu>
-        <Tip label="Row options" side="bottom">
-          <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground/70" aria-label="Row options" />}>
+        <Tip label={t('Row options')} side="bottom">
+          <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground/70" aria-label={t('Row options')} />}>
             <MoreH className="size-4" />
           </DropdownMenuTrigger>
         </Tip>
         <DropdownMenuContent align="end" className="w-auto min-w-40">
           <DropdownMenuItem disabled={duplicatePage.isPending} onClick={() => void duplicate()}>
             <Copy className="size-[14px]" />
-            Duplicate
+            {t('Duplicate')}
           </DropdownMenuItem>
           <SaveAsTemplateItem workspaceId={workspaceId} databaseId={databaseId} rowId={rowId} title={page.data?.title ?? ''} flush={flush} onShowRow={onShowRow} />
           <DropdownMenuItem disabled={!page.data || !teamspaces.data} onClick={() => setMoveOpen(true)}>
             <FolderMove className="size-[14px]" />
-            Move to…
+            {t('Move to…')}
           </DropdownMenuItem>
           <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => void remove()}>
             <Trash className="size-[14px]" />
-            Delete
+            {t('Delete')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -192,7 +193,7 @@ export function RowPeek({ workspaceId, databaseId, rowId, viewId, order, focusTi
 
   return (
     <aside
-      aria-label="Row"
+      aria-label={t('Row')}
       className="flex h-full min-h-0 w-1/2 min-w-0 shrink-0 animate-in flex-col border-l border-border bg-background duration-(--dur-fast) ease-out fade-in max-[899px]:fixed max-[899px]:inset-0 max-[899px]:z-40 max-[899px]:w-full max-[899px]:border-l-0 max-[899px]:duration-200 max-[899px]:slide-in-from-bottom-2 motion-reduce:animate-none"
       data-row-peek={rowId}
     >
@@ -213,7 +214,7 @@ export function RowPeek({ workspaceId, databaseId, rowId, viewId, order, focusTi
           <div className="flex flex-1 items-center justify-center">
             {page.isError && !missing ? (
               <Button type="button" variant="outline" size="sm" onClick={() => void page.refetch()}>
-                Retry
+                {t('Retry')}
               </Button>
             ) : (
               <Spinner className="text-muted-foreground" />

@@ -90,7 +90,7 @@ export function TaskPreview({ taskRef, note, missingNote }: { taskRef: string; n
       <div className="mt-1 line-clamp-2 font-medium">{task.title}</div>
       <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
         <TaskStatusIcon status={status} size={13} />
-        <span className="truncate">{status?.name ?? 'No status'}</span>
+        <span className="truncate">{status?.name ?? 'Backlog'}</span>
         {task.dueAt ? <span className="shrink-0">Due {shortDate(task.dueAt)}</span> : null}
         {assignees.length > 0 ? (
           <span className="ml-auto shrink-0">

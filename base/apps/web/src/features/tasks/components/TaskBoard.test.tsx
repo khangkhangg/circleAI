@@ -245,7 +245,7 @@ test('the dragged card stays mounted while dragging', () => {
   expect(card.getAttribute('data-dragging')).toBe('true')
 })
 
-test('cards show the parent above the title and sub-issue progress', () => {
+test('cards show the parent above the title and sub-task progress', () => {
   const opened: string[] = []
   const view = renderBoard([
     { ...task('child', 'todo', 1), parentTaskId: 'parent', parent: { id: 'parent', title: 'Checkout redesign', projectKey: 'ORB' } },
@@ -253,10 +253,10 @@ test('cards show the parent above the title and sub-issue progress', () => {
   ], { onOpen: (id) => opened.push(id) })
   fireEvent.click(within(cardOf(view, 'child')).getByRole('button', { name: 'Checkout redesign' }))
   expect(opened).toEqual(['parent'])
-  expect(within(cardOf(view, 'parent')).getByRole('img', { name: '1 of 3 sub-issues closed' })).toBeTruthy()
+  expect(within(cardOf(view, 'parent')).getByRole('img', { name: '1 of 3 sub-tasks closed' })).toBeTruthy()
 })
 
-test('dropping a card on the middle of another card makes it a sub-issue', async () => {
+test('dropping a card on the middle of another card makes it a sub-task', async () => {
   const writes: Write[] = []
   captureWrites(writes)
   const view = renderBoard([task('moving', 'todo', 1), task('other', 'doing', 2)])

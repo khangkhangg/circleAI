@@ -7,6 +7,7 @@ import { buildImportTree, importSelection, selectAll, selectedCount } from '@/fe
 import { useImportDestination } from '@/features/docs/import/destination'
 import { ImportDestinationFields } from './ImportDestinationFields'
 import { ImportTreePicker } from './ImportTreePicker'
+import { t } from '@/features/circleai/i18n'
 
 interface Props {
   workspaceId: string
@@ -37,13 +38,13 @@ export function ObsidianImportChooser({ workspaceId, item, tree, teamspaces, pag
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div role="status" aria-label="Vault contents" className="flex flex-col gap-1 border-b border-border px-4 py-2 text-xs text-muted-foreground">
+      <div role="status" aria-label={t('Vault contents')} className="flex flex-col gap-1 border-b border-border px-4 py-2 text-xs text-muted-foreground">
         <p>
           {tree.attachments} {tree.attachments === 1 ? 'attachment' : 'attachments'} ·{' '}
-          {tree.unresolved_links} unresolved {tree.unresolved_links === 1 ? 'link' : 'links'} (kept as text) · {skipped.total} skipped{' '}
+          {tree.unresolved_links} {t('unresolved')} {tree.unresolved_links === 1 ? 'link' : 'links'} {t('(kept as text) ·')} {skipped.total} {t('skipped')}{' '}
           {skipped.total === 1 ? 'file' : 'files'}
         </p>
-        {skipped.parts.length > 0 ? <p>Skipped: {skipped.parts.join(', ')}</p> : null}
+        {skipped.parts.length > 0 ? <p>{t('Skipped:')} {skipped.parts.join(', ')}</p> : null}
       </div>
       <ImportTreePicker
         tree={index}
@@ -52,7 +53,7 @@ export function ObsidianImportChooser({ workspaceId, item, tree, teamspaces, pag
         label="Obsidian notes"
         empty="The vault has no notes to import."
         icon={(node: ObsidianImportNode) =>
-          node.kind === 'folder' ? <Folder className="size-[15px]" aria-label="Folder" /> : <FileText className="size-[15px]" />
+          node.kind === 'folder' ? <Folder className="size-[15px]" aria-label={t('Folder')} /> : <FileText className="size-[15px]" />
         }
       />
       <div className="flex flex-wrap items-end gap-3 border-t border-border px-3 py-3">
@@ -65,7 +66,7 @@ export function ObsidianImportChooser({ workspaceId, item, tree, teamspaces, pag
             </p>
           ) : null}
           <Button type="button" className="tabular-nums" disabled={count === 0 || start.isPending} onClick={submit}>
-            Import {count} {count === 1 ? 'page' : 'pages'}
+            {t('Import')} {count} {count === 1 ? 'page' : 'pages'}
           </Button>
         </div>
       </div>

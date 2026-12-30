@@ -13,6 +13,7 @@ import {
   type Size,
 } from '@/features/docs/coverLib'
 import { CoverSourcePanel } from './CoverSourcePanel'
+import { t } from '@/features/circleai/i18n'
 
 /**
  * Page cover banner (the reference app's UX): hover shows Reposition / Change / Remove; repositioning
@@ -67,7 +68,7 @@ export function CoverBanner({
       className="group/cover relative mx-[-24px] mt-[-32px] mb-6 h-[224px] shrink-0 overflow-hidden data-[repositioning]:cursor-grab data-[repositioning]:touch-none data-[repositioning]:select-none data-[repositioning]:outline-none data-[repositioning]:active:cursor-grabbing"
       data-repositioning={repositioning || undefined}
       tabIndex={repositioning ? 0 : undefined}
-      aria-label={repositioning ? 'Drag the image to reposition it (arrow keys to fine-tune)' : undefined}
+      aria-label={repositioning ? t('Drag the image to reposition it (arrow keys to fine-tune)') : undefined}
       onPointerDown={(e) => {
         if (!repositioning) return
         if ((e.target as HTMLElement).closest('[data-cover-actions]')) return
@@ -122,9 +123,9 @@ export function CoverBanner({
         {repositioning ? (
           <>
             <CoverButton variant="default" onClick={saveFraming}>
-              Save position
+              {t('Save position')}
             </CoverButton>
-            <CoverButton onClick={cancelFraming}>Cancel</CoverButton>
+            <CoverButton onClick={cancelFraming}>{t('Cancel')}</CoverButton>
           </>
         ) : (
           <>
@@ -135,10 +136,10 @@ export function CoverBanner({
                 boxRef.current?.focus()
               }}
             >
-              Reposition
+              {t('Reposition')}
             </CoverButton>
-            <CoverButton onClick={() => setSourceOpen((o) => !o)}>Change</CoverButton>
-            <CoverButton onClick={() => onChange({ cover_url: null, cover_position: null })}>Remove</CoverButton>
+            <CoverButton onClick={() => setSourceOpen((o) => !o)}>{t('Change')}</CoverButton>
+            <CoverButton onClick={() => onChange({ cover_url: null, cover_position: null })}>{t('Remove')}</CoverButton>
           </>
         )}
       </div>}
@@ -163,7 +164,7 @@ export function CoverBanner({
       {repositioning ? (
         <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center">
           <span className="rounded-full bg-background/85 px-3 py-1 text-xs text-foreground shadow-md backdrop-blur-[4px]">
-            Drag the image to reposition it (arrow keys to fine-tune)
+            {t('Drag the image to reposition it (arrow keys to fine-tune)')}
           </span>
         </div>
       ) : null}

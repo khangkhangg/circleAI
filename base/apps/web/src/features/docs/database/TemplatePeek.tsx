@@ -6,6 +6,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Tip } from '@/components/common/Tip'
 import type { DatabaseTemplate } from '@orbit/api/generated/types.gen'
 import { useCreateTemplate, useDeleteTemplate, useUpdateTemplate } from './templateApi'
+import { t } from '@/features/circleai/i18n'
 
 const MAX_NAME_CHARS = 200
 
@@ -20,12 +21,12 @@ export function TemplateBar({ workspaceId, databaseId, template }: { workspaceId
   }
   return (
     <div role="status" className="flex shrink-0 items-center gap-2 border-b border-amber-500/30 bg-amber-400/15 px-4 py-1.5 text-sm text-amber-900 dark:text-amber-200">
-      <span className="shrink-0">You are editing a template</span>
+      <span className="shrink-0">{t('You are editing a template')}</span>
       <span aria-hidden="true" className="text-amber-900/40 dark:text-amber-200/40">
         ·
       </span>
       <input
-        aria-label="Template name"
+        aria-label={t('Template name')}
         value={name}
         maxLength={MAX_NAME_CHARS}
         className="h-6 min-w-0 flex-1 rounded-sm bg-transparent px-1 font-medium outline-none hover:bg-amber-500/10 focus-visible:bg-background/60 focus-visible:ring-2 focus-visible:ring-amber-500/40"
@@ -64,15 +65,15 @@ export function TemplateActions({ workspaceId, databaseId, template, flush, onSh
   }
   return (
     <DropdownMenu>
-      <Tip label="Template options" side="bottom">
-        <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground/70" aria-label="Template options" />}>
+      <Tip label={t('Template options')} side="bottom">
+        <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground/70" aria-label={t('Template options')} />}>
           <MoreH className="size-4" />
         </DropdownMenuTrigger>
       </Tip>
       <DropdownMenuContent align="end" className="w-auto min-w-40">
         <DropdownMenuItem disabled={createTemplate.isPending} onClick={() => void duplicate()}>
           <Copy className="size-[14px]" />
-          Duplicate
+          {t('Duplicate')}
         </DropdownMenuItem>
         <DropdownMenuItem
           className="text-destructive focus:text-destructive"
@@ -82,7 +83,7 @@ export function TemplateActions({ workspaceId, databaseId, template, flush, onSh
           }}
         >
           <Trash className="size-[14px]" />
-          Delete template
+          {t('Delete template')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -115,7 +116,7 @@ export function SaveAsTemplateItem({ workspaceId, databaseId, rowId, title, flus
   return (
     <DropdownMenuItem disabled={createTemplate.isPending} onClick={() => void save()}>
       <DocAdd className="size-[14px]" />
-      Save as template
+      {t('Save as template')}
     </DropdownMenuItem>
   )
 }

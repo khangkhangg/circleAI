@@ -258,7 +258,7 @@ function subIssueActivity(
     const statusId = text('to_status_id')
     const source = link('source_task_id')
     if (metadata.reason === 'parent_closed' && source) return { text: `closed automatically because ${source.identifier} was closed`, related: source, statusId }
-    return { text: 'closed automatically because all sub-issues were done', statusId }
+    return { text: 'closed automatically because all sub-tasks were done', statusId }
   }
   return null
 }

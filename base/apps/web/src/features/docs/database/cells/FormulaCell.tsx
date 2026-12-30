@@ -3,6 +3,7 @@ import { formulaBase, formulaMessageParts, plainFormulaMessage, type FormulaProp
 import type { Row } from '@orbit/database/types'
 import { Tip } from '@/components/common/Tip'
 import { CellView } from './CellView'
+import { t } from '@/features/circleai/i18n'
 
 /** A formula cell: the server's result in its type's style, or a muted "Error" whose message shows on hover (spec P3 15.7). */
 export function FormulaCell({ property, row, width, wrap }: { property: FormulaProperty; row: Row; width: number; wrap: boolean }) {
@@ -12,7 +13,7 @@ export function FormulaCell({ property, row, width, wrap }: { property: FormulaP
     <Tip label={<FormulaMessage message={error} />}>
       <span className="flex min-w-0 items-center gap-1 text-muted-foreground" aria-label={`Error: ${plainFormulaMessage(error)}`}>
         <Warning className="size-3.5 shrink-0" />
-        <span className="truncate">Error</span>
+        <span className="truncate">{t('Error')}</span>
       </span>
     </Tip>
   )

@@ -378,3 +378,17 @@ Added by neo-x after the Projects and Work walk (30 Dec, build 1889b2d). Same st
 27. A field that is calculated from another (project rank, task counts, open bugs) uses one source on every screen. Open bugs counts Type = Bug and the Bug label together, and the rank denominator equals the count shown in the Projects list.
 28. Header icons of a channel or page never leave the screen: a long topic or title truncates, and icon buttons keep 32 px each (restates proposed rule 2 with a second example, the chat channel header at 1440).
 29. Post-action state is visible on the thing itself: a Completed project shows a Completed chip beside its title, an Archived one leaves the project page for the list, and a Done ticket that was Blocked drops the red Blocked badge.
+
+Added by neo-y after the ad7ee7b re-check (30 Dec, build ad7ee7b and ea6e142). Same status: the owner approves additions.
+
+30. Icons that come from a font (the `fa-*` classes) must have the font loaded in the app shell. A built-in block with an empty icon slot fails the "token SVG icon" rule; prefer bundled SVG icons so that a missing font cannot blank them. Test: every `i.fa-*` or `svg` icon has a non-zero box.
+31. Header cells that hold a title and a topic always have `min-w-0` and `shrink`, never `shrink-0` below a container breakpoint. Test: with a 90 character topic, the last header icon right edge is below the viewport width at 1440, 1280, 1024, 768 and 390.
+32. Keyboard handlers find the target cell, row or block from the selection, not from `event.target`, because in a rich editor the target is the editor root. Test: Tab in the last cell adds a row.
+33. A text area that auto grows re-measures on width change (rotate, window resize, panel open), not only on input. Test: resize 1440 to 768 without reload, no clipped line.
+34. Pickers that list pages show space and parent on the second line and the edit time on the right, so five "Untitled" rows can be told apart.
+35. Search results always show the matched message or page text with the match in bold, the author and the time, for every content type.
+36. Menus that show a shortcut have a minimum width that fits the longest label and the shortcut on one line (200 px).
+37. A table is 100 percent of the text column from the first insert, and keeps a one-row-high caret line below it.
+38. Moving an item to the trash keeps the person on the list, not on another real page, and shows one Undo toast.
+39. Automated tools: a screen that is checked on a hidden tab must still paint. Pages and menus that depend on animation frames should have a `prefers-reduced-motion` or hidden-tab fallback so that tests do not hang.
+40. A narrow desktop window (390 px wide, mouse pointer) still gets 44 px hit areas for checkboxes and "..." buttons; the 44 px rule keys on width below 640 as well as on a coarse pointer.

@@ -78,6 +78,13 @@ class Handler(BaseHTTPRequestHandler):
         self.handle_route("DELETE")
 
     def handle_route(self, method):
+        try:
+            self.handle_route_once(method)
+        finally:
+            if method != "GET":
+                portfolio._ROWS.clear()  # any write drops the copied project rows
+
+    def handle_route_once(self, method):
         objectives.MADE.bases = []
         if method == "GET" and self.path == "/ai/health":
             return self.send(200, {"ok": True})
@@ -229,6 +236,8 @@ class Handler(BaseHTTPRequestHandler):
             raise Refused(403, "No access")
         folder = os.environ.get("CIRCLEAI_BACKUP_DIR")
         if not folder:
+            if method == "GET" and path == "admin/backups":
+                return {"backups": None}  # 200 so the browser console stays quiet
             raise Refused(404, "Backups are off")
         if method == "GET" and path == "admin/backups":
             return {"backups": backup.entries(folder)}
@@ -523,7 +532,7 @@ class Handler(BaseHTTPRequestHandler):
         if rev:  # the page saw a task change: drop the copy of that project (all of them when it is not named)
             objectives.forget(reader, touched)
         # shortcut: with the project named, other projects' copies up to 2 min old are used, so a base app edit made elsewhere shows within 2 min
-        base = objectives.Base(db, reader, self.orbit, self.base, ttl=REV_COPY_SECONDS if rev and touched else BASE_COPY_SECONDS, milestones=False)  # the load numbers read tasks only
+        base = objectives.Base(db, reader, self.orbit, self.base, ttl=REV_COPY_SECONDS if rev and touched else BASE_COPY_SECONDS, milestones=False, keep_members=True)  # the load numbers read tasks only
         body = self.json_body() if method in ("POST", "PUT") else {}  # a JSON body on every write, which a form on another site cannot send
         match (method, path.split("/")):
             case ("GET", ["workload"]):
@@ -780,7 +789,7 @@ class Handler(BaseHTTPRequestHandler):
             # of_task refuses first when the reader cannot open the task
             return {**inbox.of_task(db, reader, match[1], is_open, self.orbit),
                     "guest": shares.guest_comments(db, reader.workspace_id, match[1])}
-        match = re.fullmatch(r"proposals/([\w-]+)(?:/(accept|decline|restore|undo|comments|date))?", path)
+        match = re.fullmatch(r"proposals/([\w-]+)(?:/(accept|decline|restore|undo|comments|date|link))?", path)
         if match and method == "GET" and not match[2]:
             return inbox.one(db, reader, match[1], is_open)
         if not match or method != "POST" or not match[2]:
@@ -794,6 +803,8 @@ class Handler(BaseHTTPRequestHandler):
         elif match[2] == "comments":
             author = user.get("name") or user.get("display_name") or "Someone"
             return inbox.comment(db, reader, match[1], author, body.get("body"), is_open)
+        elif match[2] == "link":
+            inbox.link(db, reader, match[1], is_open, self.orbit)
         elif match[2] == "decline":
             inbox.decline(db, reader, match[1], body.get("reason"), is_open)
         elif match[2] == "restore":

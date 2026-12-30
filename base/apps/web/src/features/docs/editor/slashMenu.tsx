@@ -1,3 +1,4 @@
+import { t } from '@/features/circleai/i18n'
 import { filterSuggestionItems, insertOrUpdateBlockForSlashMenu } from '@blocknote/core/extensions'
 import { getDefaultReactSlashMenuItems, type DefaultReactSuggestionItem } from '@blocknote/react'
 import { DocumentText, Grid, Hierarchy, LampOn, Link2, Math as MathIcon } from 'reicon-react'
@@ -29,8 +30,8 @@ export function pageSlashItems(actions: PageSlashActions): DefaultReactSuggestio
   const inline: DefaultReactSuggestionItem[] = actions.onInlineDatabase
     ? [
         {
-          title: 'Database – inline',
-          subtext: 'Add a database in this page',
+          title: t('Database – inline'),
+          subtext: t('Add a database in this page'),
           aliases: ['database', 'inline', 'table', 'db'],
           group: PAGE_ITEMS_GROUP,
           icon: <Grid className="size-[18px]" />,
@@ -41,8 +42,8 @@ export function pageSlashItems(actions: PageSlashActions): DefaultReactSuggestio
   const linked: DefaultReactSuggestionItem[] = actions.onLinkedView
     ? [
         {
-          title: 'Linked view of database',
-          subtext: 'Show an existing database with its own views',
+          title: t('Linked view of database'),
+          subtext: t('Show an existing database with its own views'),
           aliases: ['linked', 'database', 'view', 'db'],
           group: PAGE_ITEMS_GROUP,
           icon: <Grid className="size-[18px]" />,
@@ -52,16 +53,16 @@ export function pageSlashItems(actions: PageSlashActions): DefaultReactSuggestio
     : []
   return [
     {
-      title: 'Sub-page',
-      subtext: 'Create a page under this one',
+      title: t('Sub-page'),
+      subtext: t('Create a page under this one'),
       aliases: ['subpage', 'new', 'under', 'page'],
       group: PAGE_ITEMS_GROUP,
       icon: <DocumentText className="size-[18px]" />,
       onItemClick: actions.onSubpage,
     },
     {
-      title: 'Database – full page',
-      subtext: 'Create a database under this page',
+      title: t('Database – full page'),
+      subtext: t('Create a database under this page'),
       aliases: ['database', 'table', 'db'],
       group: PAGE_ITEMS_GROUP,
       icon: <Grid className="size-[18px]" />,
@@ -70,8 +71,8 @@ export function pageSlashItems(actions: PageSlashActions): DefaultReactSuggestio
     ...inline,
     ...linked,
     {
-      title: 'Link a page',
-      subtext: 'Insert a link to an existing page',
+      title: t('Link a page'),
+      subtext: t('Insert a link to an existing page'),
       aliases: ['link', 'reference', 'mention'],
       group: PAGE_ITEMS_GROUP,
       icon: <Link2 className="size-[18px]" />,
@@ -83,8 +84,8 @@ export function pageSlashItems(actions: PageSlashActions): DefaultReactSuggestio
 /** "Callout" (Basic blocks): turns the empty line into a callout, or inserts one below. */
 export function calloutSlashItem(editor: PageEditorInstance): DefaultReactSuggestionItem {
   return {
-    title: 'Callout',
-    subtext: 'Make writing stand out',
+    title: t('Callout'),
+    subtext: t('Make writing stand out'),
     aliases: ['callout', 'note', 'tip', 'warning', 'info'],
     group: PAGE_ITEMS_GROUP,
     icon: <LampOn className="size-[18px]" />,
@@ -99,8 +100,8 @@ export function calloutSlashItem(editor: PageEditorInstance): DefaultReactSugges
 /** "Mermaid diagram" (Basic blocks): a code block with the language `mermaid`, which shows its diagram below the code. */
 export function mermaidSlashItem(editor: PageEditorInstance): DefaultReactSuggestionItem {
   return {
-    title: 'Mermaid diagram',
-    subtext: 'Draw a diagram from text',
+    title: t('Mermaid diagram'),
+    subtext: t('Draw a diagram from text'),
     aliases: ['mermaid', 'diagram', 'flowchart', 'chart', 'graph', 'sequence'],
     group: PAGE_ITEMS_GROUP,
     icon: <Hierarchy className="size-[18px]" />,
@@ -117,8 +118,8 @@ export function mermaidSlashItem(editor: PageEditorInstance): DefaultReactSugges
 /** "Math" (Basic blocks): a code block with the language `latex`, which shows the formula. */
 export function mathSlashItem(editor: PageEditorInstance): DefaultReactSuggestionItem {
   return {
-    title: 'Math',
-    subtext: 'Write a formula',
+    title: t('Math'),
+    subtext: t('Write a formula'),
     aliases: ['math', 'latex', 'tex', 'equation', 'formula', 'katex'],
     group: PAGE_ITEMS_GROUP,
     icon: <MathIcon className="size-[18px]" />,
@@ -135,8 +136,8 @@ export function mathSlashItem(editor: PageEditorInstance): DefaultReactSuggestio
 /** "Inline math" (Basic blocks): a formula in the current sentence. */
 export function inlineMathSlashItem(editor: PageEditorInstance): DefaultReactSuggestionItem {
   return {
-    title: 'Inline math',
-    subtext: 'Formula inside a sentence',
+    title: t('Inline math'),
+    subtext: t('Formula inside a sentence'),
     aliases: ['inline', 'inline math', 'inline equation'],
     group: PAGE_ITEMS_GROUP,
     icon: <MathIcon className="size-[18px]" />,
@@ -199,7 +200,7 @@ function headerRowTable(editor: PageEditorInstance, items: DefaultReactSuggestio
  */
 function withCodePictures(editor: PageEditorInstance, items: DefaultReactSuggestionItem[]) {
   const withMermaid = insertAfterKey(items, 'code_block', mermaidSlashItem(editor))
-  const index = withMermaid.findIndex((item) => item.title === 'Mermaid diagram')
+  const index = withMermaid.findIndex((item) => item.title === t('Mermaid diagram'))
   const math = [mathSlashItem(editor), inlineMathSlashItem(editor)]
   if (index === -1) return mergeSlashItems(withMermaid, math)
   return [...withMermaid.slice(0, index + 1), ...math, ...withMermaid.slice(index + 1)]
@@ -215,7 +216,7 @@ export function getPageSlashMenuItems(editor: PageEditorInstance, actions: PageS
 export function getTaskSlashMenuItems(editor: PageEditorInstance, query: string, onTemplate?: () => void): DefaultReactSuggestionItem[] {
   const defaults = insertAfterKey(headerRowTable(editor, getDefaultReactSlashMenuItems(editor)), 'quote', calloutSlashItem(editor))
   const items = withCodePictures(editor, defaults)
-  const all = onTemplate ? [...items, { title: 'Template...', subtext: 'Start from a template', aliases: ['template', 'templates'], group: PAGE_ITEMS_GROUP, icon: <DocumentText className="size-[18px]" />, onItemClick: () => { markSlashPick(editor); onTemplate() } }] : items
+  const all = onTemplate ? [...items, { title: t('Template...'), subtext: t('Start from a template'), aliases: ['template', 'templates'], group: PAGE_ITEMS_GROUP, icon: <DocumentText className="size-[18px]" />, onItemClick: () => { markSlashPick(editor); onTemplate() } }] : items
   return preferTitleMatches(filterSuggestionItems(all, query), query)
 }
 
@@ -253,7 +254,7 @@ export function templateSlashItems(editor: PageEditorInstance): DefaultReactSugg
     title: template.name,
     subtext: template.description,
     aliases: ['template', template.id],
-    group: 'Templates',
+    group: t('Templates'),
     icon: <i className={template.icon} aria-hidden />,
     onItemClick: () => { markSlashPick(editor); insertBlocksAtCursor(editor, markdownToTaskBlocks(template.markdown)) },
   }))

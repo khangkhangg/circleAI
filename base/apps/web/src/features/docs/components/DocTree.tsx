@@ -406,7 +406,7 @@ export function DocTree({
           data-empty-space={space}
           {...spaceDropProps(space)}
         >
-          No pages inside
+          {t('No pages inside')}
         </div>
       )
     }
@@ -540,7 +540,7 @@ export function DocTree({
   const failed = isError || teamspacesQuery.isError
   const optionsMenu = (trigger: ReactElement) => (
     <DropdownMenu>
-      <Tip label="Documents options" side="bottom">
+      <Tip label={t('Documents options')} side="bottom">
         <DropdownMenuTrigger render={trigger}>
           <Ellipsis className="size-4" />
         </DropdownMenuTrigger>
@@ -548,15 +548,15 @@ export function DocTree({
       <DropdownMenuContent align="end" className="w-auto min-w-44">
         <DropdownMenuItem onClick={() => navigate('/docs/import')}>
           <Import className="size-[14px]" />
-          Import from Notion
+          {t('Import from Notion')}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => navigate('/docs/import/obsidian')}>
           <Import className="size-[14px]" />
-          Import from Obsidian
+          {t('Import from Obsidian')}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => navigate('/docs/import/csv')}>
           <Import className="size-[14px]" />
-          Import CSV
+          {t('Import CSV')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -566,23 +566,23 @@ export function DocTree({
     <InAppSidebar>
     <section className={cn('flex min-h-0 min-w-0 flex-col', inAppSidebar ? 'flex-1' : 'h-full w-[260px] shrink-0 border-r border-border bg-background max-[639px]:w-full max-[639px]:border-r-0 max-[639px]:group-data-[view=doc]/docs:hidden')}>
       {inAppSidebar ? (
-        <SidebarListHeader label="Pages">
-          {optionsMenu(<Button type="button" variant="ghost" size="icon-xs" aria-label="Documents options" />)}
-          <TemplatePicker onPick={(template) => handleCreate(null, undefined, 'page', template)} trigger={<Button type="button" variant="ghost" size="icon-xs" aria-label="New from template" disabled={createPage.isPending}><LayoutTemplate className="size-4" /></Button>} />
-          <Tip label="New page" side="bottom">
-            <Button type="button" variant="ghost" size="icon-xs" aria-label="New page" disabled={createPage.isPending} onClick={() => handleCreate(null)}>
+        <SidebarListHeader label={t('Pages')}>
+          {optionsMenu(<Button type="button" variant="ghost" size="icon-xs" aria-label={t('Documents options')} />)}
+          <TemplatePicker onPick={(template) => handleCreate(null, undefined, 'page', template)} trigger={<Button type="button" variant="ghost" size="icon-xs" aria-label={t('New from template')} disabled={createPage.isPending}><LayoutTemplate className="size-4" /></Button>} />
+          <Tip label={t('New page')} side="bottom">
+            <Button type="button" variant="ghost" size="icon-xs" aria-label={t('New page')} disabled={createPage.isPending} onClick={() => handleCreate(null)}>
               <Plus />
             </Button>
           </Tip>
         </SidebarListHeader>
       ) : (
         <PaneHeader className="max-[899px]:min-h-11 max-[899px]:px-2 max-[899px]:py-1.5">
-          <PaneTitle page render={<h1 />}>Documents</PaneTitle>
+          <PaneTitle page render={<h1 />}>{t('Documents')}</PaneTitle>
           <span className="flex-1" />
-          {optionsMenu(<Button type="button" variant="ghost" size="icon-sm" aria-label="Documents options" />)}
-          <TemplatePicker onPick={(template) => handleCreate(null, undefined, 'page', template)} trigger={<Button type="button" variant="ghost" size="icon" aria-label="New from template" disabled={createPage.isPending}><LayoutTemplate className="size-4" /></Button>} />
-          <Tip label="New page" side="bottom">
-            <Button type="button" size="icon" aria-label="New page" disabled={createPage.isPending} onClick={() => handleCreate(null)}>
+          {optionsMenu(<Button type="button" variant="ghost" size="icon-sm" aria-label={t('Documents options')} />)}
+          <TemplatePicker onPick={(template) => handleCreate(null, undefined, 'page', template)} trigger={<Button type="button" variant="ghost" size="icon" aria-label={t('New from template')} disabled={createPage.isPending}><LayoutTemplate className="size-4" /></Button>} />
+          <Tip label={t('New page')} side="bottom">
+            <Button type="button" size="icon" aria-label={t('New page')} disabled={createPage.isPending} onClick={() => handleCreate(null)}>
               <Plus className="size-4" />
             </Button>
           </Tip>
@@ -598,8 +598,8 @@ export function DocTree({
             <EmptyState
               icon={FileText}
               size="sm"
-              title="Pages unavailable"
-              description="The server could not load the page tree."
+              title={t('Pages unavailable')}
+              description={t('The server could not load the page tree.')}
               action={
                 <Button
                   type="button"
@@ -609,17 +609,17 @@ export function DocTree({
                     if (teamspacesQuery.isError) void teamspacesQuery.refetch()
                   }}
                 >
-                  Retry
+                  {t('Retry')}
                 </Button>
               }
             />
           </div>
         ) : (
-          <nav className="flex flex-col gap-px p-2" role="tree" aria-label="Pages">
+          <nav className="flex flex-col gap-px p-2" role="tree" aria-label={t('Pages')}>
             {favoriteEntries.length > 0 ? (
-              <div className="mb-3 flex flex-col gap-px" role="group" aria-label="Favorites">
+              <div className="mb-3 flex flex-col gap-px" role="group" aria-label={t('Favorites')}>
                 <SectionLabel
-                  label="Favorites"
+                  label={t('Favorites')}
                   icon={<Star className="size-3.5" />}
                   section={FAVORITES_SECTION}
                   expanded={favoritesOpen}
@@ -651,9 +651,9 @@ export function DocTree({
               </div>
             ) : null}
             <SectionLabel
-              label="Teamspaces"
+              label={t('Teamspaces')}
               action={
-                <TreeIconButton tip="New teamspace" aria-label="New teamspace" onClick={() => setCreateOpen(true)}>
+                <TreeIconButton tip={t('New teamspace')} aria-label={t('New teamspace')} onClick={() => setCreateOpen(true)}>
                   <Plus className="size-[13px]" />
                 </TreeIconButton>
               }
@@ -701,9 +701,9 @@ export function DocTree({
                         {teamspace.is_default && teamspaces.length > 1 ? (
                           <span
                             className="min-w-14 truncate rounded-sm bg-muted px-1 text-xs leading-4 font-medium text-muted-foreground"
-                            title="New pages go to this teamspace by default. Move another teamspace to the top to change it."
+                            title={t('New pages go to this teamspace by default. Move another teamspace to the top to change it.')}
                           >
-                            Default
+                            {t('Default')}
                           </span>
                         ) : null}
                         <TeamspaceProject project={projects.find((project) => project.id === teamspace.project_id)} />
@@ -727,16 +727,16 @@ export function DocTree({
                 </div>
               )
             })}
-            <div className="mt-3 flex flex-col gap-px" role="group" aria-label="Private">
+            <div className="mt-3 flex flex-col gap-px" role="group" aria-label={t('Private')}>
               <SectionLabel
-                label="Private"
+                label={t('Private')}
                 icon={<Lock className="size-3.5" />}
                 space={PRIVATE_SPACE}
                 expanded={!collapsed.has(PRIVATE_SPACE)}
                 onToggle={() => setSpaceCollapsed(PRIVATE_SPACE, !collapsed.has(PRIVATE_SPACE))}
                 dropProps={spaceDropProps(PRIVATE_SPACE)}
                 action={
-                  <TreeCreateMenu tip="Add private page" label="Add private page" onCreate={(kind) => handleCreate(null, PRIVATE_SPACE, kind)} />
+                  <TreeCreateMenu tip={t('Add private page')} label={t('Add private page')} onCreate={(kind) => handleCreate(null, PRIVATE_SPACE, kind)} />
                 }
               />
               <SpacePages open={!collapsed.has(PRIVATE_SPACE)}>{renderPages(PRIVATE_SPACE, 0)}</SpacePages>
@@ -753,7 +753,7 @@ export function DocTree({
           )}
         >
           <Trash2 className="size-[15px] shrink-0" />
-          Trash
+          {t('Trash')}
         </NavLink>
       </div>
       {iconPickerTeamspace ? (
@@ -941,7 +941,7 @@ function TeamspaceMenu({
           }}
         >
           <Pencil className="size-[14px]" />
-          Rename
+          {t('Rename')}
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => {
@@ -950,20 +950,20 @@ function TeamspaceMenu({
           }}
         >
           <Smile className="size-[14px]" />
-          Change icon
+          {t('Change icon')}
         </DropdownMenuItem>
         <DropdownMenuItem disabled={!canMoveUp} onClick={() => onMove(-1)}>
           <ArrowUp className="size-[14px]" />
-          Move up
+          {t('Move up')}
         </DropdownMenuItem>
         <DropdownMenuItem disabled={!canMoveDown} onClick={() => onMove(1)}>
           <ArrowDown className="size-[14px]" />
-          Move down
+          {t('Move down')}
         </DropdownMenuItem>
         {canDelete ? (
           <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={onDelete}>
             <Trash2 className="size-[14px]" />
-            Delete teamspace
+            {t('Delete teamspace')}
           </DropdownMenuItem>
         ) : null}
       </DropdownMenuContent>
@@ -984,7 +984,7 @@ function RenameInput({ value, onCommit, onCancel }: { value: string; onCommit: (
       autoFocus
       defaultValue={value}
       maxLength={100}
-      aria-label="Teamspace name"
+      aria-label={t('Teamspace name')}
       className="h-6 min-w-0 flex-1 rounded-sm px-1.5 py-0 text-[0.8125rem] md:text-[0.8125rem]"
       onFocus={(e) => e.currentTarget.select()}
       onClick={(e) => e.stopPropagation()}
@@ -1010,16 +1010,16 @@ function CreateTeamspaceDialog({ pending, onClose, onCreate }: { pending: boolea
       <DialogContent>
         <form className="grid gap-4" onSubmit={submit}>
           <DialogHeader>
-            <DialogTitle>New teamspace</DialogTitle>
-            <DialogDescription>Everyone in this workspace can see and edit its pages.</DialogDescription>
+            <DialogTitle>{t('New teamspace')}</DialogTitle>
+            <DialogDescription>{t('Everyone in this workspace can see and edit its pages.')}</DialogDescription>
           </DialogHeader>
-          <Input autoFocus value={name} maxLength={100} placeholder="Teamspace name" aria-label="Teamspace name" onChange={(e) => setName(e.target.value)} />
+          <Input autoFocus value={name} maxLength={100} placeholder={t('Teamspace name')} aria-label={t('Teamspace name')} onChange={(e) => setName(e.target.value)} />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button type="submit" disabled={!name.trim() || pending}>
-              Create teamspace
+              {t('Create teamspace')}
             </Button>
           </DialogFooter>
         </form>

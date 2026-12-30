@@ -15,6 +15,7 @@ import { useCreateProperty, useMoveRow, useUpdateRowTitle, useUpdateValues } fro
 import { CellView, OptionPill } from './cells/CellView'
 import { useDatabaseEnv } from './context'
 import { PROPERTY_TYPES } from './propertyMeta'
+import { t } from '@/features/circleai/i18n'
 
 const COLUMN_WIDTH = 260
 /** Cards each column renders before "Show more"; a column can hold all 5,000 rows. */
@@ -79,8 +80,8 @@ export function DatabaseBoard(props: DatabaseBoardProps) {
     const choices = database.properties.filter(groupable)
     return (
       <div className="flex min-h-40 flex-col items-center justify-center gap-2 py-6 text-sm text-muted-foreground">
-        Choose a property to group by
-        <span className="text-xs">A board groups its cards by a Status, Select, Multi-select or Person property.</span>
+        {t('Choose a property to group by')}
+        <span className="text-xs">{t('A board groups its cards by a Status, Select, Multi-select or Person property.')}</span>
         <div className="flex max-w-xl flex-wrap justify-center gap-1.5">
           {choices.map((choice) => {
             const Icon = PROPERTY_TYPES[choice.type].icon
@@ -94,7 +95,7 @@ export function DatabaseBoard(props: DatabaseBoardProps) {
           {canEditSchema ? (
             <Button type="button" variant="outline" size="sm" disabled={createProperty.isPending} onClick={() => createProperty.mutate({ name: 'Status', type: 'status' })}>
               <Add />
-              Add a Status property
+              {t('Add a Status property')}
             </Button>
           ) : null}
         </div>
@@ -226,12 +227,12 @@ export function DatabaseBoard(props: DatabaseBoardProps) {
         <DropdownMenuContent align="end" className="w-40">
           <DropdownMenuItem onClick={() => setHidden(group, true)}>
             <EyeSlash />
-            Hide group
+            {t('Hide group')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       {canEditValues && !laneProperty ? (
-        <Tip label="Add a card">
+        <Tip label={t('Add a card')}>
           <Button
             type="button"
             variant="ghost"
@@ -258,7 +259,7 @@ export function DatabaseBoard(props: DatabaseBoardProps) {
     const placeholder = <div data-board-placeholder className="min-h-10 rounded-md border border-dashed border-primary/40 bg-primary/10" style={{ height: cardHeight }} />
     return (
       <>
-        {sorted && cardDrag && sameCell(cardDrag.from, cell) ? <p className="px-1 pb-1 text-xs text-muted-foreground">Remove sorts to reorder cards</p> : null}
+        {sorted && cardDrag && sameCell(cardDrag.from, cell) ? <p className="px-1 pb-1 text-xs text-muted-foreground">{t('Remove sorts to reorder cards')}</p> : null}
         <div className="flex min-h-10 flex-col gap-1.5 px-0.5 pb-1">
           {list.map((row) => (
             <div key={row.id} className="contents">
@@ -286,7 +287,7 @@ export function DatabaseBoard(props: DatabaseBoardProps) {
           {placeholderIndex !== null && placeholderIndex >= others.length ? placeholder : null}
           {cellRows.length > limit ? (
             <Button type="button" variant="ghost" size="sm" className="justify-start text-muted-foreground" onClick={() => setShown((current) => ({ ...current, [key]: limit + page }))}>
-              Show {Math.min(page, cellRows.length - limit)} more
+              {t('Show')} {Math.min(page, cellRows.length - limit)} {t('more')}
             </Button>
           ) : null}
           {canEditValues ? (
@@ -301,7 +302,7 @@ export function DatabaseBoard(props: DatabaseBoardProps) {
               }}
             >
               <Add />
-              New
+              {t('New')}
             </Button>
           ) : null}
         </div>
@@ -334,7 +335,7 @@ export function DatabaseBoard(props: DatabaseBoardProps) {
           <GroupLabel property={owner} group={group} />
           <span className="text-xs text-muted-foreground tabular-nums">{group.rows.length}</span>
           <span className="flex-1" />
-          <Tip label="Show group">
+          <Tip label={t('Show group')}>
             <Button type="button" variant="ghost" size="icon-xs" aria-label={`Show ${name(owner, group)}`} className="text-muted-foreground" onClick={() => onShow(group)}>
               <Eye />
             </Button>
@@ -348,9 +349,9 @@ export function DatabaseBoard(props: DatabaseBoardProps) {
     <div className="flex flex-col gap-2 pb-4">
       {rows.length === 0 && filtered ? (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          No results
+          {t('No results')}
           <Button type="button" variant="outline" size="sm" onClick={onClearFilters}>
-            Clear filters
+            {t('Clear filters')}
           </Button>
         </div>
       ) : null}
@@ -383,7 +384,7 @@ export function DatabaseBoard(props: DatabaseBoardProps) {
                       type="button"
                       variant="ghost"
                       size="icon-xs"
-                      aria-label={`${closed ? 'Expand' : 'Collapse'} ${name(laneProperty, lane)}`}
+                      aria-label={`${closed ? t('Expand') : t('Collapse')} ${name(laneProperty, lane)}`}
                       aria-expanded={!closed}
                       className="text-muted-foreground"
                       onClick={() => setCollapsed(closed ? collapsed.filter((id) => id !== lane.id) : [...collapsed, lane.id])}
@@ -392,7 +393,7 @@ export function DatabaseBoard(props: DatabaseBoardProps) {
                     </Button>
                     <GroupLabel property={laneProperty} group={lane} />
                     <span className="text-xs text-muted-foreground tabular-nums">{lane.rows.length}</span>
-                    <Tip label="Hide group">
+                    <Tip label={t('Hide group')}>
                       <Button
                         type="button"
                         variant="ghost"
@@ -560,8 +561,8 @@ function CardTitleInput({ row, onDone }: { row: Row; onDone: () => void }) {
   return (
     <input
       autoFocus
-      aria-label="Card title"
-      placeholder="Untitled"
+      aria-label={t('Card title')}
+      placeholder={t('Untitled')}
       className="w-full bg-transparent font-medium outline-none placeholder:text-muted-foreground"
       value={title}
       onClick={(event) => event.stopPropagation()}

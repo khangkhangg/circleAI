@@ -29,6 +29,7 @@ import { useRailWhile } from '../shell/panelRail'
 import { useDecide, useInbox, useProposal, useReadProposalNotices, useTaskProof, type Edit, type Inbox, type Item } from './api'
 import { ai } from '../work/api'
 import { Decision } from './Decision'
+import { DuplicateLine } from './DuplicateLine'
 import { Proof } from './Proof'
 import { useTickets } from '../intake/api'
 import { TicketsTab } from '../intake/TicketsTab'
@@ -60,7 +61,7 @@ function Group({ items, meta, children, before }: { items: Item[]; meta: string[
           <h2 className="font-semibold">{several ? project ?? t('No project') : items[0].note?.title ?? project ?? t('No project')}</h2>
           <p className="text-sm text-muted-foreground">{[...(items[0].note ? [project, shortDay(items[0].note.date)] : []), ...meta].filter(Boolean).join(' · ')}</p>
         </div>
-      ) : <GroupHeader wrap name={project ?? t('No project')} meta={`· ${source.join(' · ')}`} open={open} onToggle={() => setOpen(!open)} />}
+      ) : <GroupHeader name={project ?? t('No project')} meta={`· ${source.join(' · ')}`} open={open} onToggle={() => setOpen(!open)} />}
       {open || phone ? <>{before}{Children.toArray(children).map((child, index) => <Fragment key={items[index]?.id ?? index}>{several && items[index]?.note && items[index].note?.id !== items[index - 1]?.note?.id ? <p className="flex min-h-8 items-center justify-between gap-3 pl-8 pr-3 text-sm text-muted-foreground"><span className="truncate">{items[index].note?.title}</span><span className="shrink-0">{shortDay(items[index].note?.date)}</span></p> : null}{child}</Fragment>)}</> : null}
     </section>
   )
@@ -264,7 +265,13 @@ function ToDecide({ bar }: { bar: ReactNode }) {
                     </span>
                   </span>
                   {item.guest_answer ? <span className="text-sm text-muted-foreground">{item.guest_answer.kind === 'accept' ? t('Accepted by {name} (guest)', { name: item.guest_answer.name }) : t('Declined by {name} (guest)', { name: item.guest_answer.name })}</span> : null}
-                  {/* Inbox-default-390: a phone decides on the row */}
+                  <DuplicateLine
+                  item={item}
+                  busy={decide.isPending}
+                  onLink={() => void decide.mutateAsync({ id: item.id, action: 'link' }).then(() => still.keep({ ...item, state: 'declined' }), failed)}
+                  onCreate={() => void decide.mutateAsync({ id: item.id, action: 'accept' }).then(() => onAccepted(item, {}), failed)}
+                />
+                {/* Inbox-default-390: a phone decides on the row */}
                   {phone && item.can_decide ? (
                     <span className="flex gap-2">
                       <Button variant="ghost" disabled={decide.isPending} onClick={() => void decide.mutateAsync({ id: item.id, action: 'decline' }).then(() => still.keep({ ...item, state: 'declined' }), failed)}>{t('Decline')}</Button>

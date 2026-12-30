@@ -205,6 +205,20 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
     const el = titleInput.current
     if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px` }
   }, [title])
+  // a window resize or rotation wraps the title differently: measure again
+  useEffect(() => {
+    const el = titleInput.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    let width = el.clientWidth
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth === width) return
+      width = el.clientWidth
+      el.style.height = 'auto'
+      el.style.height = `${el.scrollHeight}px`
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
   const [icon, setIcon] = useState(page.icon)
   const [cover, setCover] = useState<Cover>({ url: page.cover_url, position: page.cover_position })
   const [saveState, setSaveState] = useState<AutosaveState>({ status: 'idle', conflict: null, error: null })
@@ -725,8 +739,11 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
         pickResolver.current?.(null)
         pickResolver.current = resolve
         setLinkKind('page')
+      }).then((id) => {
+        const picked = id ? byId.get(id) : undefined
+        return picked ? { id: picked.id, title: pageTitle(picked) } : null
       }),
-    [],
+    [byId],
   )
 
   /** Picks a database, then links it to this page: a linked view block with views of its own. */
@@ -839,7 +856,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
             <span className="truncate">{page.locked_by ? `Locked by ${page.locked_by.id === selfId ? 'you' : page.locked_by.display_name}` : 'Locked'}</span>
           </span>
           <Button type="button" variant="ghost" size="xs" disabled={setPageLock.isPending} onClick={() => toggleLock(false)}>
-            Unlock
+            {t('Unlock')}
           </Button>
         </div>
       ) : null}
@@ -853,7 +870,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                   variant="ghost"
                   className="h-auto cursor-pointer rounded-xl border-0 p-0.5 text-[3.75rem] leading-none font-normal drop-shadow-[0_1px_2px_rgb(0_0_0/0.3)] hover:bg-foreground/[0.02] disabled:opacity-100 dark:hover:bg-foreground/[0.02]"
                   disabled={readOnly}
-                  aria-label="Change icon"
+                  aria-label={t('Change icon')}
                 />
               }
             >
@@ -881,7 +898,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
               <PopoverTrigger
                 render={<Button type="button" variant="ghost" size="sm" className="text-muted-foreground/70 hover:text-foreground" />}
               >
-                <i className="fa-regular fa-face-smile mr-1.5" aria-hidden /> Add icon
+                <i className="fa-regular fa-face-smile mr-1.5" aria-hidden /> {t('Add icon')}
               </PopoverTrigger>
               <PopoverContent align="start" className="w-auto gap-0 p-0">
                 <EmojiPicker
@@ -901,7 +918,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
               className="text-muted-foreground/70 hover:text-foreground"
               onClick={() => setCoverPanelOpen((open) => !open)}
             >
-              <i className="fa-regular fa-image mr-1.5" aria-hidden /> Add cover
+              <i className="fa-regular fa-image mr-1.5" aria-hidden /> {t('Add cover')}
             </Button>
           ) : null}
         </div>
@@ -927,8 +944,8 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
         ref={titleInput}
         autoFocus={peek?.focusTitle}
         maxLength={500}
-        placeholder="Untitled"
-        aria-label="Page title"
+        placeholder={t('Untitled')}
+        aria-label={t('Page title')}
         onChange={(e) => changeTitle(e.target.value.replace(/\n/g, ' '))}
         onBlur={() => void saver.flush()}
         onKeyDown={(e) => {
@@ -974,12 +991,12 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                 variant="ghost"
                 size="icon-sm"
                 className="hidden text-muted-foreground/70 max-[639px]:inline-flex"
-                aria-label="Back to docs"
+                aria-label={t('Back to docs')}
                 onClick={() => navigate('/docs')}
               >
                 <ArrowLeft className="size-4" />
               </Button>
-              <nav className="flex min-w-0 items-center gap-1.5 overflow-hidden text-[0.8125rem] text-muted-foreground/70" aria-label="Page path">
+              <nav className="flex min-w-0 items-center gap-1.5 overflow-hidden text-[0.8125rem] text-muted-foreground/70" aria-label={t('Page path')}>
                 <span className="flex min-w-0 shrink-0 items-center gap-1.5 max-[899px]:hidden" data-space-crumb={space}>
                   <span className="flex max-w-40 min-w-0 items-center gap-1">
                     {space === PRIVATE_SPACE ? <Lock className="size-3.5 shrink-0" aria-hidden="true" /> : null}
@@ -1027,20 +1044,20 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                 {statusLabel === 'Live' ? 'Saved' : statusLabel}
                 {status === 'error' ? (
                   <Button type="button" variant="ghost" size="xs" onClick={() => void saver.flush()}>
-                    Retry
+                    {t('Retry')}
                   </Button>
                 ) : null}
               </>
             ) : null}
           </span>
           {isDatabase ? null : (
-            <Tip label="Comments" side="bottom">
+            <Tip label={t('Comments')} side="bottom">
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 className={cn('min-w-control gap-1 px-1.5 text-muted-foreground/70 pointer-coarse:h-11 pointer-coarse:min-w-11', commentsOpen && 'bg-muted text-foreground')}
-                aria-label={counts.open > 0 ? `Comments (${counts.open} open)` : 'Comments'}
+                aria-label={counts.open > 0 ? t('Comments ({n} open)', { n: counts.open }) : t('Comments')}
                 aria-pressed={commentsOpen}
                 data-comments-toggle=""
                 onClick={toggleComments}
@@ -1135,7 +1152,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
                         >
                           {target === PRIVATE_SPACE ? <Lock className="size-[14px]" /> : <Users className="size-[14px]" />}
                           <span className="min-w-0 flex-1 truncate">{spaceLabel(target, teamspaces)}</span>
-                          {target === space ? <Check className="size-[14px] text-muted-foreground" aria-label="Current space" /> : null}
+                          {target === space ? <Check className="size-[14px] text-muted-foreground" aria-label={t('Current space')} /> : null}
                         </DropdownMenuItem>
                       ))}
                       <DropdownMenuSeparator />
@@ -1226,12 +1243,12 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
             role="alert"
             className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-destructive/10 px-3 py-2 text-[0.8125rem] text-foreground"
           >
-            <span className="min-w-0 flex-1">The title, icon or cover was changed somewhere else. Your change is not saved.</span>
+            <span className="min-w-0 flex-1">{t('The title, icon or cover was changed somewhere else. Your change is not saved.')}</span>
             <Button type="button" variant="outline" size="sm" onClick={() => void reloadFromServer()}>
-              Reload page
+              {t('Reload page')}
             </Button>
             <Button type="button" variant="destructive" size="sm" onClick={overwrite}>
-              Overwrite
+              {t('Overwrite')}
             </Button>
           </div>
         ) : null}

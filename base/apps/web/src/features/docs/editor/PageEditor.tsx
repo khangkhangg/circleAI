@@ -1,3 +1,4 @@
+import { lazy, t } from '@/features/circleai/i18n'
 import { useCommand } from '@/shortcuts/useCommand'
 import '@blocknote/shadcn/style.css'
 
@@ -47,6 +48,7 @@ import { EDITOR_BLOCK_TYPES, markdownToTaskBlocks, pageEditorSchema, TASK_EDITOR
 import { getPageSlashMenuItems, getTaskSlashMenuItems, insertBlocksAtCursor } from './slashMenu'
 import { PageMentionMenu, TaskMenu } from './MentionMenu'
 import { TabCompletesSuggestion } from './TabCompletesSuggestion'
+import { tableCellAt } from './tabCompletion'
 import { EditorReferencePreview } from './EditorReferencePreview'
 import { PageMentionNamesContext, type PageMentionOptions } from './pageMentions'
 import { BlockSideMenuController } from './BlockSideMenu'
@@ -109,11 +111,11 @@ export interface PageEditorComments {
 
 
 /** "Comment" in the formatting toolbar (BlockNote says "Add comment"); Orbit's comment field placeholders. */
-const dictionary = {
+const dictionary = lazy(() => ({
   ...en,
-  formatting_toolbar: { ...en.formatting_toolbar, comment: { tooltip: 'Comment' } },
-  placeholders: { ...en.placeholders, default: "Type '/' for commands", ...COMMENT_PLACEHOLDERS },
-}
+  formatting_toolbar: { ...en.formatting_toolbar, comment: { tooltip: t('Comment') } },
+  placeholders: { ...en.placeholders, default: t("Type '/' for commands"), ...COMMENT_PLACEHOLDERS },
+}))
 
 /** The floating thread ignores presses in popups opened from it (their menus portal outside the card). */
 const floatingThreadOptions = {
@@ -122,7 +124,6 @@ const floatingThreadOptions = {
   },
 }
 
-const FORMER_MEMBER = 'Former member'
 
 /**
  * `page`: a docs page (sub-page cards, page files, comments). `task`: a task description or comment — no page
@@ -167,7 +168,7 @@ export interface PageEditorProps {
   /** Creates a child page (or database) of `pageId`; resolves to the new page id (reject/throw to abort). Page profile only. */
   onCreateSubpage?: (kind: PageKind) => Promise<string>
   /** Lets the user pick an existing page; resolves to its id, or null when cancelled. Page profile only. */
-  onPickPage?: () => Promise<string | null>
+  onPickPage?: () => Promise<{ id: string; title: string } | null>
   /** Database blocks load their database through this page (page profile). Without it they show a plain card. */
   databaseHost?: DatabaseBlockHost
   /** Lets the user pick a database and links it to this page; resolves to the new linked view, or null. */
@@ -498,10 +499,11 @@ function PageEditorInner({
         }
       : undefined,
     onLinkPage: () => {
-      const anchorId = editor.getTextCursorPosition().block.id
       void onPickPage().then(
-        (pageId) => {
-          if (pageId && mounted.current) insertPageBlock(editor, anchorId, pageId)
+        (page) => {
+          if (page && mounted.current) {
+            editor.insertInlineContent([{ type: 'link', href: `${window.location.origin}/docs/${page.id}`, content: page.title }, ' '])
+          }
         },
         () => {},
       )
@@ -551,7 +553,7 @@ function PageEditorInner({
   const onKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
     // Tab in the last table cell adds a row and moves into it (Notion, Linear)
     if (event.key === 'Tab' && !event.shiftKey && editor.isEditable && !editor.getExtension(SuggestionMenu)?.shown()) {
-      const cell = (event.target as HTMLElement).closest('td,th')
+      const cell = tableCellAt(event.target, window.getSelection())
       const block = cell && !cell.nextElementSibling && !cell.parentElement?.nextElementSibling ? editor.getTextCursorPosition().block : null
       if (block?.type === 'table') {
         event.preventDefault()
@@ -813,7 +815,7 @@ function userResolver(membersLoaded: Promise<void>, latest: Latest) {
   return async (userIds: string[]) => {
     await membersLoaded
     const members = new Map((latest.current()?.members ?? []).map((member) => [member.id, member]))
-    return userIds.map((id) => ({ id, username: members.get(id)?.name ?? FORMER_MEMBER, avatarUrl: '' }))
+    return userIds.map((id) => ({ id, username: members.get(id)?.name ?? t('Former member'), avatarUrl: '' }))
   }
 }
 

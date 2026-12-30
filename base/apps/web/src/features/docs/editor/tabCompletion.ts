@@ -17,3 +17,9 @@ export function completeOnTab(element: HTMLElement) {
     element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }))
   }
 }
+
+/** The table cell holding the caret: key events target the editor root, so read it from the selection. */
+export function tableCellAt(target: EventTarget | null, selection: Selection | null): Element | null {
+  const node = selection?.anchorNode ?? (target instanceof Node ? target : null)
+  return (node instanceof Element ? node : node?.parentElement)?.closest('td,th') ?? null
+}

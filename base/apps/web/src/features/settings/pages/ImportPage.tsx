@@ -45,7 +45,7 @@ export function ImportPage() {
               <Import />
             </RowIcon>
             <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[0.8125rem] font-medium text-foreground">{source.name} <InfoTip text={source.description} /></span>
-            <Link to={source.to} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+            <Link to={source.to} className={buttonVariants({ variant: 'outline', size: 'sm', className: 'touch:min-h-11' })}>
               {t('Import from')} {source.name}
             </Link>
           </SettingsRow>

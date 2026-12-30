@@ -3,6 +3,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { TOP_LEVEL, type useImportDestination } from '@/features/docs/import/destination'
 import { PRIVATE_SPACE, pageTitle, teamspaceSpace, type SpaceKey } from '@/features/docs/pageTree'
+import { t } from '@/features/circleai/i18n'
 
 /** The "Import into" and "Inside page" selects of a Docs import. */
 export function ImportDestinationFields({ destination }: { destination: ReturnType<typeof useImportDestination> }) {
@@ -20,7 +21,7 @@ export function ImportDestinationFields({ destination }: { destination: ReturnTy
     <>
       <div className="grid gap-1.5">
         <Label htmlFor={spaceId} className="text-xs text-muted-foreground">
-          Import into
+          {t('Import into')}
         </Label>
         <Select
           items={spaceItems}
@@ -29,7 +30,7 @@ export function ImportDestinationFields({ destination }: { destination: ReturnTy
             if (value) destination.chooseSpace(value as SpaceKey)
           }}
         >
-          <SelectTrigger id={spaceId} className="w-48" aria-label="Import into">
+          <SelectTrigger id={spaceId} className="w-48" aria-label={t('Import into')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -43,14 +44,14 @@ export function ImportDestinationFields({ destination }: { destination: ReturnTy
       </div>
       <div className="grid gap-1.5">
         <Label htmlFor={parentId} className="text-xs text-muted-foreground">
-          Inside page
+          {t('Inside page')}
         </Label>
         <Select items={parentItems} value={destination.parent} onValueChange={destination.chooseParent}>
-          <SelectTrigger id={parentId} className="w-56" aria-label="Inside page">
+          <SelectTrigger id={parentId} className="w-56" aria-label={t('Inside page')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={TOP_LEVEL}>Top level</SelectItem>
+            <SelectItem value={TOP_LEVEL}>{t('Top level')}</SelectItem>
             {destination.parentOptions.map(({ page, depth }) => (
               <SelectItem key={page.id} value={page.id} style={{ paddingLeft: 8 + depth * 12 }}>
                 {pageTitle(page)}

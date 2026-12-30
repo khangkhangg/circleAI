@@ -31,9 +31,9 @@ def stored(base):
     return {row["project_id"]: row for row in found}
 
 
-def ranked(base, kept):
+def ranked(base, kept, archived=False):
     """D181: the order among the projects this reader may open. A new project is last."""
-    return sorted(base.projects.values(), key=lambda p: (kept.get(p["id"], {}).get("rank") is None,
+    return sorted((p for p in base.projects.values() if archived is None or bool(kept.get(p["id"], {}).get("archived_at")) == archived), key=lambda p: (kept.get(p["id"], {}).get("rank") is None,
                                                          kept.get(p["id"], {}).get("rank") or 0, p.get("created_at", "")))
 
 
@@ -88,25 +88,53 @@ def renew(base, ids, head):
     threading.Thread(target=run, daemon=True).start()
 
 
+_ROWS = {}
+ROWS_SECONDS = 30  # shortcut: per process, any project write here clears it; other writes show within 30 s
+
+
 def project_rows(base, period, today, only=None, archived=False, meta=None, cursor=0, team=None):
+    """The rows are built once per reader and filters, then each cursor page is a slice of them."""
+    if only or meta is None:
+        return _project_rows(base, period, today, only, archived, meta, cursor, team)
+    r = base.reader
+    key = (r.workspace_id, r.user_id, r.role, period, today, archived, team)
+    hit = _ROWS.get(key)
+    if not hit or time.monotonic() - hit[0] > ROWS_SECONDS:
+        info = {}
+        found, objectives = _project_rows(base, period, today, None, archived, info, 0, team, True)
+        if len(_ROWS) >= 64:
+            _ROWS.pop(next(iter(_ROWS)))
+        hit = _ROWS[key] = (time.monotonic(), found, objectives, info)
+    _, found, objectives, info = hit
+    newest = info["newest"]
+    meta.update({k: v for k, v in info.items() if k != "newest"})
+    if len(newest) > MAX_PROJECTS:
+        keep = set(newest[cursor:cursor + MAX_PROJECTS])
+        found = [row for row in found if row["id"] in keep]
+        meta.update(truncated=len(found) < len(newest), next_cursor=str(cursor + MAX_PROJECTS) if cursor + MAX_PROJECTS < len(newest) else None)
+    return found, objectives
+
+
+def _project_rows(base, period, today, only=None, archived=False, meta=None, cursor=0, team=None, whole=False):
     db, reader = base.db, base.reader
     start, end = period_range(period)
     kept, objectives = stored(base), goals(base, period, today, only)
     found = []
     # one project's page reads only that project from the base app
-    order = [p for p in ranked(base, kept) if bool(kept.get(p["id"], {}).get("archived_at")) == archived]
+    order = ranked(base, kept, archived)
     places = {p["id"]: i for i, p in enumerate(order, 1)}  # a one-project read keeps its place in the whole order
-    shown = [p for p in ranked(base, kept) if p["id"] == only or (not only and p["id"] in places)]
+    shown = [p for p in ranked(base, kept, None) if p["id"] == only or (not only and p["id"] in places)]
     if team:  # the filter runs before paging and counts, ranks stay global
         shown = [p for p in shown if kept.get(p["id"], {}).get("team_id") == team]
     total = len(shown)
     everyone = shown
-    if not only and total > MAX_PROJECTS:
-        newest = sorted(shown, key=lambda p: p.get("updated_at") or p.get("created_at") or "", reverse=True)[cursor:cursor + MAX_PROJECTS]
-        keep = {p["id"] for p in newest}
+    newest = sorted(shown, key=lambda p: p.get("updated_at") or p.get("created_at") or "", reverse=True)
+    if not only and total > MAX_PROJECTS and not whole:
+        keep = {p["id"] for p in newest[cursor:cursor + MAX_PROJECTS]}
         shown = [p for p in shown if p["id"] in keep]
     if meta is not None:
-        meta.update(total_projects=len(order) if only else total, truncated=len(shown) < total, next_cursor=str(cursor + MAX_PROJECTS) if cursor + MAX_PROJECTS < total else None)
+        # one count everywhere: the workspace's projects that are not archived, before the team filter
+        meta.update(newest=[p["id"] for p in newest], total_projects=len(ranked(base, kept)), truncated=len(shown) < total, next_cursor=str(cursor + MAX_PROJECTS) if cursor + MAX_PROJECTS < total else None)
     ids = [p["id"] for p in (everyone if meta is not None else shown)]
     now = time.monotonic()
     who = (base.orbit, reader.workspace_id, reader.user_id)
@@ -226,6 +254,7 @@ def editable_project(base, project_id):
 
 
 def keep(base, project_id, **values):
+    _ROWS.clear()
     ws = base.reader.workspace_id
     base.db.execute("INSERT OR IGNORE INTO project_values (workspace_id, project_id) VALUES (?, ?)", (ws, project_id))
     base.db.execute(f"UPDATE project_values SET {', '.join(f'{k} = ?' for k in values)} WHERE workspace_id = ? AND project_id = ?",

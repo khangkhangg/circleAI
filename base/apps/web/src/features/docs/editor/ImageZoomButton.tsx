@@ -4,6 +4,7 @@ import { useBlockNoteEditor, useComponentsContext, useEditorState } from '@block
 import { proxiedImageUrl } from '@orbit/editor/outsideUrl'
 import { SearchZoomIn } from 'reicon-react'
 import type { Attachment } from '@/lib/attachmentLib'
+import { t } from '@/features/circleai/i18n'
 
 export function ImageZoomButton({ onZoom }: { onZoom: (image: Attachment) => void }) {
   const Components = useComponentsContext()!
@@ -30,7 +31,7 @@ export function ImageZoomButton({ onZoom }: { onZoom: (image: Attachment) => voi
   return (
     <Components.FormattingToolbar.Button
       className="bn-button"
-      label="Zoom image"
+      label={t('Zoom image')}
       mainTooltip="Zoom image"
       icon={<SearchZoomIn className="size-4" />}
       onClick={() => void open()}

@@ -12,7 +12,7 @@ from collections import Counter
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, parse_qs
 
-from circleai import context, decisions, home, objectives
+from circleai import context, decisions, home, objectives, portfolio
 from circleai.api import server
 from tests.test_permissions import MAYA, OPEN
 
@@ -73,6 +73,7 @@ class Base(BaseHTTPRequestHandler):
 
 class Scale(unittest.TestCase):
     def setUp(self):
+        portfolio._ROWS.clear()
         fake = ThreadingHTTPServer(("127.0.0.1", 0), Base)
         fake.calls = Counter()
         self.base = fake

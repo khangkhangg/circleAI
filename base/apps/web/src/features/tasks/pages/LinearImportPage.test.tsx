@@ -152,7 +152,7 @@ test('result: shows counts, notes, imported projects and failures', async () => 
   expect((await view.findByRole('link', { name: 'Website Launch' })).getAttribute('href')).toBe('/tasks?project=project-1')
   expect(view.getByText('3 blocking, related and duplicate relations were linked.')).toBeTruthy()
   expect(view.getByText('2 relations were skipped: CircleAI keeps one relation per pair of tasks and one duplicate per task.')).toBeTruthy()
-  expect(view.getByText('1 sub-issues are at the top level (parent in another team, or more than five levels deep); their description names the parent.')).toBeTruthy()
+  expect(view.getByText('1 sub-tasks are at the top level (parent in another team, or more than five levels deep); their description names the parent.')).toBeTruthy()
   expect(view.getByText('1 Linear files could not be downloaded.')).toBeTruthy()
   expect(view.getByText('ENG-9 Broken issue')).toBeTruthy()
   expect(view.getByText('CircleAI refused the task.')).toBeTruthy()

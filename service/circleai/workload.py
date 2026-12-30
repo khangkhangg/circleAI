@@ -131,20 +131,23 @@ def _tasks(base, project_ids):
     base.prefetch(project_ids)
     work = {pid: base.work(pid)[0] for pid in project_ids}
 
-    def read_labels(pid):
+    def read_labels(path, keep=0):
         try:
-            return {x["id"]: str(x.get("name") or "").casefold() for x in base.read(f"{base.base}/projects/{pid}/labels")}
+            return {x["id"]: str(x.get("name") or "").casefold() for x in base.read(f"{base.base}/{path}", *((False, keep) if keep else ()))}
         except OSError:
             return {}
     # labels only matter to a task that has one, and the reads go side by side like prefetch
     need = [pid for pid in project_ids if any(t.get("label_ids") for t in work[pid])]
+    # the workspace's labels come in one cached read, so a project is read alone only for a label of its own
+    shared = read_labels("labels", objectives.KEEP_SECONDS) if need else {}
+    need = [pid for pid in need if any(i not in shared for t in work[pid] for i in t.get("label_ids") or [])]
     with ThreadPoolExecutor(4) as pool:
-        label_names = dict(zip(need, pool.map(read_labels, need)))
+        label_names = {pid: {**shared, **own} for pid, own in zip(need, pool.map(lambda pid: read_labels(f"projects/{pid}/labels"), need))}
     found = []
     for pid in project_ids:
         tasks = work[pid]
         marked = marked_features(base.db, base.reader.workspace_id, pid)
-        labels = label_names.get(pid, {})
+        labels = label_names.get(pid, shared)
         for t in tasks:
             feature = t["id"] in marked or "feature" in {labels.get(i) for i in t.get("label_ids") or []}
             found.append({**t, "project_id": pid, "feature": feature,
@@ -489,11 +492,13 @@ def rebalance(db, base, reader, query, today=None):
     """Smallest unblocked tasks move from over-capacity people to those with most room, never past 90%."""
     today = today or date.today()
     found = team(db, base, reader, query, today)
-    tasks = _scope(base, [m["user"]["id"] for m in found["members"]], query.get("project_id"))[1]
     s, e, t0 = found["from"], found["to"], today.isoformat()
     load = {m["user"]["id"]: m["load"] for m in found["members"]}
     cap = {m["user"]["id"]: m["capacity"] for m in found["members"]}
     names = {m["user"]["id"]: m["user"]["name"] for m in found["members"]}
+    # nobody over capacity means no task list is needed to say so
+    over = any(load[u] > cap[u] for u in load)
+    tasks = _scope(base, [m["user"]["id"] for m in found["members"]], query.get("project_id"))[1] if over else []
     before, plan, why, by = dict(load), {}, set(), {}
     for src in sorted(load):
         open_ = [t for t in tasks if src in (t.get("assignee_ids") or []) and not t["done"]]

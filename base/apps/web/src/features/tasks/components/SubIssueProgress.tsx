@@ -18,7 +18,7 @@ export function SubIssueProgress({ closed, total, color, className }: { closed: 
   return (
     <span
       role="img"
-      aria-label={t('{n1} of {n2} sub-issues closed', { n1: closed, n2: total })}
+      aria-label={t('{n1} of {n2} sub-tasks closed', { n1: closed, n2: total })}
       className={cn('inline-flex h-[22px] shrink-0 items-center gap-1 rounded-full border border-border px-1.5 text-xs leading-none font-medium text-muted-foreground tabular-nums', className)}
     >
       <svg aria-hidden width="14" height="14" viewBox="0 0 14 14" fill="none" className="-rotate-90">

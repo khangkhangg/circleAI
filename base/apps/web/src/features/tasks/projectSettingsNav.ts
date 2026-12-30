@@ -27,7 +27,7 @@ const PROJECT_SETTINGS_GROUPS: ProjectSettingsGroup[] = lazy(() => ([
       { section: 'statuses', label: t('Statuses'), icon: Category },
       { section: 'labels', label: t('Labels'), icon: Tag },
       { section: 'fields', label: t('Fields'), icon: TaskSquare },
-      { section: 'sub-issues', label: t('Sub-issues'), icon: Hierarchy },
+      { section: 'sub-issues', label: t('Sub-tasks'), icon: Hierarchy },
     ],
   },
   {

@@ -14,6 +14,7 @@ import { Modal } from '@/components/common/Modal'
 import { useDatabase, useUpdateProperty, viewerTimeZone } from './api'
 import { FormulaCell, FormulaMessage } from './cells/FormulaCell'
 import { useDatabaseEnv } from './context'
+import { t } from '@/features/circleai/i18n'
 
 const MAX_EXPRESSION_CHARS = 2_000
 const MAX_SUGGESTIONS = 8
@@ -108,7 +109,7 @@ export function FormulaDialog({ property, onClose }: { property: FormulaProperty
 
   const rows = (database?.rows ?? []).slice(0, 10)
   return (
-    <Modal title={`Formula “${property.name}”`} description={'Use prop("Name") to read a property. The result is computed each time the database loads.'} onClose={onClose}>
+    <Modal title={`Formula “${property.name}”`} description={t('Use prop("Name") to read a property. The result is computed each time the database loads.')} onClose={onClose}>
       <div className="flex max-h-[70vh] flex-col gap-3 overflow-y-auto">
         <div className="relative rounded-md border bg-background font-mono text-sm focus-within:ring-2 focus-within:ring-ring/50">
           <pre
@@ -128,7 +129,7 @@ export function FormulaDialog({ property, onClose }: { property: FormulaProperty
                 {token.text}
                 {/* Over the id (which stays the stored text): a mono id is always wider than the label. */}
                 {isDeletedProperty(token) ? (
-                  <span className="absolute top-0 left-0 rounded-sm bg-destructive/10 px-0.5 whitespace-nowrap text-destructive">Deleted property</span>
+                  <span className="absolute top-0 left-0 rounded-sm bg-destructive/10 px-0.5 whitespace-nowrap text-destructive">{t('Deleted property')}</span>
                 ) : null}
               </span>
             ))}
@@ -137,7 +138,7 @@ export function FormulaDialog({ property, onClose }: { property: FormulaProperty
           </pre>
           <textarea
             ref={field}
-            aria-label="Formula"
+            aria-label={t('Formula')}
             aria-invalid={error ? true : undefined}
             spellCheck={false}
             autoFocus
@@ -155,7 +156,7 @@ export function FormulaDialog({ property, onClose }: { property: FormulaProperty
           />
         </div>
         {suggestions.length > 0 ? (
-          <ul role="listbox" aria-label="Suggestions" className="flex flex-col rounded-md border p-1 text-sm">
+          <ul role="listbox" aria-label={t('Suggestions')} className="flex flex-col rounded-md border p-1 text-sm">
             {suggestions.map((suggestion, index) => (
               <li
                 key={suggestion.label}
@@ -178,11 +179,11 @@ export function FormulaDialog({ property, onClose }: { property: FormulaProperty
             <FormulaMessage message={error.message} />
           </p>
         ) : result?.result_type ? (
-          <p className="text-xs text-muted-foreground">Result: {result.result_type}</p>
+          <p className="text-xs text-muted-foreground">{t('Result:')} {result.result_type}</p>
         ) : null}
         {result && !result.error && rows.length > 0 ? (
           <div className="flex flex-col gap-1">
-            <span className="text-sm font-medium">Preview</span>
+            <span className="text-sm font-medium">{t('Preview')}</span>
             <ul className="flex flex-col divide-y rounded-md border text-sm">
               {rows.map((row) => {
                 const sample = result.samples.find((candidate) => candidate.row_id === row.id)
@@ -206,10 +207,10 @@ export function FormulaDialog({ property, onClose }: { property: FormulaProperty
       </div>
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onClose}>
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button type="button" disabled={updateProperty.isPending} onClick={save}>
-          Save
+          {t('Save')}
         </Button>
       </div>
     </Modal>

@@ -109,7 +109,7 @@ test('rows list sub-issues in creation order with progress; × removes one from 
   const calls: Call[] = []
   api(calls, [child('task-0031', 'Payment form', 'done'), child('task-0032', 'Receipt email')])
   const view = renderSection()
-  expect(await view.findByRole('img', { name: '1 of 2 sub-issues closed' })).toBeTruthy()
+  expect(await view.findByRole('img', { name: '1 of 2 sub-tasks closed' })).toBeTruthy()
   expect(calls.find((call) => call.search.includes('parent_task_id'))!.search).toContain('sort=created_at')
   fireEvent.click(view.getByRole('button', { name: 'Remove ORB-0031 from parent' }))
   await waitFor(() => expect(writes(calls)).toHaveLength(1))
@@ -132,7 +132,7 @@ test('removing the last open sub-issue announces the parent the server closed', 
     const view = renderSection()
     fireEvent.click(await view.findByRole('button', { name: 'Remove ORB-0032 from parent' }))
     await waitFor(() => expect(success.mock.calls.map((call) => call[0])).toContain(keepIdentifiersTogether('Closed parent ORB-0012')))
-    expect(success.mock.calls.map((call) => call[0])).toContain(keepIdentifiersTogether('ORB-0032 is no longer a sub-issue'))
+    expect(success.mock.calls.map((call) => call[0])).toContain(keepIdentifiersTogether('ORB-0032 is no longer a sub-task'))
   } finally {
     success.mockRestore()
   }

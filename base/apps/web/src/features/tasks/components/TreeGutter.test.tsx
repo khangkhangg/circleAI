@@ -13,7 +13,7 @@ test('one guide per level, capped at the deepest indent; the chevron toggles wit
     </div>,
   )
   expect(guides(view.container)).toHaveLength(2)
-  const chevron = view.getByRole('button', { name: 'Collapse sub-issues of ORB-7' })
+  const chevron = view.getByRole('button', { name: 'Collapse sub-tasks of ORB-7' })
   expect(chevron.getAttribute('aria-expanded')).toBe('true')
   fireEvent.click(chevron)
   expect([toggles, rowClicks]).toEqual([1, 0])

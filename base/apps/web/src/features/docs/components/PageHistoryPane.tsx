@@ -126,10 +126,10 @@ export function PageHistoryPane({ workspaceId, pageId, onPreview, onRestore, onC
       </div>
     )
   } else if (items.length === 0) {
-    body = <EmptyState icon={History} title="No versions yet" description="Versions appear after you edit this page." />
+    body = <EmptyState icon={History} title={t('No versions yet')} description={t('Versions appear after you edit this page.')} />
   } else {
     body = (
-      <div ref={listRef} role="listbox" aria-label="Versions" className="flex flex-col" onKeyDown={onListKeyDown}>
+      <div ref={listRef} role="listbox" aria-label={t('Versions')} className="flex flex-col" onKeyDown={onListKeyDown}>
         <VersionOption id={CURRENT} selected={selectedId === CURRENT} onSelect={setPicked} title={t('Current version')} current />
         {groups.map((group) => (
           <div key={group.label} role="group" aria-label={group.label} className="mt-2 flex flex-col">
@@ -168,7 +168,7 @@ export function PageHistoryPane({ workspaceId, pageId, onPreview, onRestore, onC
   return (
     <div data-print-hide="" className={phone ? undefined : panelClass}>
       <PanelShell
-        label="Version history"
+        label={t('Version history')}
         phone={phone}
         onClose={onClose}
         footer={

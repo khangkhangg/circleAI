@@ -141,7 +141,7 @@ export function DocTreeItem({
             size="icon-xs"
             className="size-5 text-muted-foreground/70 [&>svg]:transition-transform [&>svg]:duration-(--dur-fast) data-[expanded=true]:[&>svg]:rotate-90"
             data-expanded={expanded}
-            aria-label={expanded ? 'Collapse' : 'Expand'}
+            aria-label={expanded ? t('Collapse') : t('Expand')}
             onClick={(e) => {
               e.stopPropagation()
               onToggle(page.id)
@@ -178,19 +178,19 @@ export function DocTreeItem({
               {actions ? (
                 <DropdownMenuItem onClick={() => actions.duplicate(page.id, false)}>
                   <Copy className="size-[14px]" />
-                  Duplicate
+                  {t('Duplicate')}
                 </DropdownMenuItem>
               ) : null}
               {actions && children.length > 0 ? (
                 <DropdownMenuItem onClick={() => actions.duplicate(page.id, true)}>
                   <Copy className="size-[14px]" />
-                  Duplicate with sub-pages
+                  {t('Duplicate with sub-pages')}
                 </DropdownMenuItem>
               ) : null}
               {/* Not variant="destructive": the preset menu popup recolors those items to the accent color. */}
               <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => onTrash(page.id)}>
                 <Trash2 className="size-[14px]" />
-                Move to trash
+                {t('Move to trash')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

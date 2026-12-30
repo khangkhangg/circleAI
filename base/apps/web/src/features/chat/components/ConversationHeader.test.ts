@@ -9,11 +9,10 @@ const classOf = (marker: string) => {
 }
 
 test('title keeps 12 rem first, search shrinks to 8 rem next, actions never shrink', () => {
-  const titleRow = classOf('<div className="flex min-w-48')
-  expect(titleRow).toContain('min-w-48')
+  const titleRow = classOf('<div className="flex min-w-0 shrink')
+  expect(titleRow).toContain('min-w-0')
   expect(titleRow).toContain('flex-auto')
-  expect(titleRow).toContain('shrink-0')
-  expect(titleRow).toContain('@max-[660px]/header:shrink')
+  expect(titleRow).not.toContain('shrink-0')
   const title = classOf('<PaneTitle')
   expect(title).toContain('min-w-0')
   expect(title).toContain('shrink')

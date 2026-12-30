@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Layer, MoreH, Paperclip2, People, PinTack, Search4, Xmark } from 'reicon-react'
 import { cn } from 'cn'
 import { PaneHeader, PaneTitle } from '@/components/common/Pane'
@@ -52,6 +52,10 @@ export function ConversationHeader({ conversation }: { conversation: Conversatio
   // a narrow header (a phone, or a column next to an open pane): the search field takes the place of the name
   const [searching, setSearching] = useState(false)
   const searchInput = useRef<HTMLInputElement>(null)
+  // the field is displayed by the searching state: focus it once it is
+  useEffect(() => {
+    if (searching) searchInput.current?.focus()
+  }, [searching])
 
   const here = location.view === 'conversation' ? location : null
   const query = here?.q ?? ''
@@ -66,7 +70,7 @@ export function ConversationHeader({ conversation }: { conversation: Conversatio
   return (
     <PaneHeader data-slot="conversation-header" data-searching={searching || undefined} className="group/header @container/header max-[899px]:gap-1 max-[899px]:px-2">
       <ChatBackLink className="group-data-searching/header:hidden" />
-      <div className="flex min-w-48 shrink-0 flex-auto items-center @max-[660px]/header:shrink gap-2 group-data-searching/header:hidden">
+      <div className="flex min-w-0 shrink flex-auto items-center gap-2 group-data-searching/header:hidden">
         {/* a DM with one person (or with yourself): the avatar and the name open that profile */}
         <ProfileTrigger userId={dmPerson?.id} name={dmPerson?.name ?? title} kind="avatar" tabIndex={-1} className="flex shrink-0">
           <ConversationIcon conversation={conversation} people={people} currentUserId={currentUserId} size={20} group="stack" filled />
@@ -135,11 +139,7 @@ export function ConversationHeader({ conversation }: { conversation: Conversatio
             size="icon"
             className="hidden text-muted-foreground @max-[620px]/header:inline-flex"
             aria-label={t('Search')}
-            onClick={() => {
-              setSearching(true)
-              // the field is displayed by this state change: focus it once it is
-              requestAnimationFrame(() => searchInput.current?.focus())
-            }}
+            onClick={() => setSearching(true)}
           >
             <Search4 size={20} />
           </Button>

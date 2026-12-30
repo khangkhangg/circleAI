@@ -15,6 +15,7 @@ import { rememberRelatedPages, useDatabase } from '../api'
 import { useDatabaseEnv } from '../context'
 import { usePopoverClose, type CellEditorProps } from './CellEditor'
 import { Pill } from './Pill'
+import { t } from '@/features/circleai/i18n'
 
 /** Rows the picker lists under "Add" at once; typing narrows them. */
 const PICKER_ROWS = 50
@@ -58,7 +59,7 @@ export function RelationPills({ property, row, ids, wrap }: { property: Relation
           </Pill>
         </button>
       ))}
-      {hidden > 0 ? <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground">+{hidden} without access</span> : null}
+      {hidden > 0 ? <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground">+{hidden} {t('without access')}</span> : null}
     </span>
   )
 }
@@ -86,7 +87,7 @@ export function RollupView({ property, row, wrap }: { property: RollupProperty; 
     )
   if (!rollupHidesPages(row, property)) return content
   return (
-    <Tip label="Some pages are hidden">
+    <Tip label={t('Some pages are hidden')}>
       <span className="flex w-full min-w-0">{content}</span>
     </Tip>
   )

@@ -1,6 +1,7 @@
 // Port of the docs reference's PageLinkDialog: search + pick an existing page.
 // Built on the shadcn Command (cmdk): it owns the highlight, arrow-key navigation and Enter.
 // Filtering stays ours (`shouldFilter={false}`) so the substring match is unchanged.
+import { t } from '@/features/circleai/i18n'
 import { useMemo, useState } from 'react'
 import { DocumentText as FileText, Grid } from 'reicon-react'
 import type { PageSummary } from '@orbit/api/generated/types.gen'
@@ -46,7 +47,7 @@ export function PageLinkDialog({
         <CommandList className="max-h-[320px]">
           <CommandEmpty className="px-3 py-7 text-[0.8125rem] text-muted-foreground/70">{TEXT[kind].empty}</CommandEmpty>
           {results.map((page) => {
-            const parent = ancestorsOf(pages, page.id).at(-1)
+            const path = ancestorsOf(pages, page.id).map(pageTitle).join(' / ')
             return (
               <CommandItem
                 key={page.id}
@@ -58,7 +59,10 @@ export function PageLinkDialog({
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate">{pageTitle(page)}</span>
                   <span className="truncate text-xs text-muted-foreground/70">
-                    {parent ? pageTitle(parent) : `Edited ${relativeEditTime(Date.parse(page.updated_at), Date.now())}`}
+                    {path ? t('in {path}', { path }) : null}
+                  </span>
+                  <span className="hidden shrink-0 whitespace-nowrap text-xs text-muted-foreground/50 sm:inline">
+                    {t('Edited {when}', { when: relativeEditTime(Date.parse(page.updated_at), Date.now()) })}
                   </span>
                 </span>
               </CommandItem>

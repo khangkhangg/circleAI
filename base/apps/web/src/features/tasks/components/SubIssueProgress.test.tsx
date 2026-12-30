@@ -8,7 +8,7 @@ const status = (id: string, category: TaskStatusDef['category'], color: string, 
 
 test('the ring shows closed/total and draws the closed share in the given colour', () => {
   const view = render(<SubIssueProgress closed={2} total={5} color="#4cb782" />)
-  const chip = view.getByRole('img', { name: '2 of 5 sub-issues closed' })
+  const chip = view.getByRole('img', { name: '2 of 5 sub-tasks closed' })
   expect(chip.textContent).toBe('2/5')
   const arc = chip.querySelector('[data-slot="progress-arc"]')!
   expect(arc.getAttribute('stroke')).toBe('#4cb782')

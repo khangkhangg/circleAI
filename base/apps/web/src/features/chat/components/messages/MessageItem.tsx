@@ -35,10 +35,10 @@ function FailedNote({ message }: { message: Message }) {
   return (
     <div role="alert" data-slot="message-failed" className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-destructive">
       <span>{t('Not sent.')}{message.sendError ? ` ${message.sendError}` : null}</span>
-      <Button variant="link" size="xs" className="h-6 px-0 text-destructive" onClick={() => retry(message)}>
+      <Button variant="link" size="xs" className="h-6 touch:min-h-11 touch:min-w-11 px-0 text-destructive" onClick={() => retry(message)}>
         {t('Try again')}
       </Button>
-      <Button variant="link" size="xs" className="h-6 px-0 text-muted-foreground" onClick={() => discard(message)}>
+      <Button variant="link" size="xs" className="h-6 touch:min-h-11 touch:min-w-11 px-0 text-muted-foreground" onClick={() => discard(message)}>
         {t('Delete')}
       </Button>
     </div>

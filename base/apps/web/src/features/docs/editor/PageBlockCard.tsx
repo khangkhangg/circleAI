@@ -2,6 +2,7 @@ import { ArrowRight, DocumentText, Grid } from 'reicon-react'
 import { cn } from 'cn'
 import { Emoji } from '@/components/common/Emoji'
 import { pageBlockState, usePageEditorContext } from './pageEditorContext'
+import { t } from '@/features/circleai/i18n'
 
 /** Card body of the custom `page` block: links to another page, greyed out when the target is trashed or missing. */
 export function PageBlockCard({ pageId }: { pageId: string }) {
@@ -45,7 +46,7 @@ export function PageBlockCard({ pageId }: { pageId: string }) {
         {state.kind === 'missing' ? 'Missing page' : state.title}
       </span>
       {state.kind === 'trashed' ? (
-        <span className="shrink-0 text-xs font-normal text-muted-foreground">Page in trash</span>
+        <span className="shrink-0 text-xs font-normal text-muted-foreground">{t('Page in trash')}</span>
       ) : null}
       {state.kind === 'ok' ? (
         <ArrowRight className="ml-auto size-[15px] shrink-0 text-muted-foreground/70 opacity-0 group-hover/pagecard:opacity-100 group-focus-visible/pagecard:opacity-100" />

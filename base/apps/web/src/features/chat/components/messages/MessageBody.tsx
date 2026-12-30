@@ -114,7 +114,7 @@ export function MessageBody({ message }: { message: Message }) {
         </div>
       ) : null}
       {long ? (
-        <Button variant="link" size="xs" className="mt-0.5 h-6 px-0" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        <Button variant="link" size="xs" className="mt-0.5 h-6 touch:min-h-11 touch:min-w-11 px-0" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
           {expanded ? t('Show less') : t('Show more')}
         </Button>
       ) : null}

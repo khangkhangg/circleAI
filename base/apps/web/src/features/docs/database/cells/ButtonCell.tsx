@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { usePressButton } from '../buttonApi'
 import { useDatabaseEnv } from '../context'
+import { t } from '@/features/circleai/i18n'
 
 type ButtonProperty = Extract<Property, { type: 'button' }>
 
@@ -56,7 +57,7 @@ export function ButtonCell({ property, row, className }: { property: ButtonPrope
             </AlertDialogHeader>
             <AlertDialogFooter>
               <Button type="button" variant="outline" onClick={() => setConfirming(false)}>
-                Cancel
+                {t('Cancel')}
               </Button>
               <Button
                 type="button"
@@ -65,7 +66,7 @@ export function ButtonCell({ property, row, className }: { property: ButtonPrope
                   run()
                 }}
               >
-                Continue
+                {t('Continue')}
               </Button>
             </AlertDialogFooter>
           </AlertDialogContent>

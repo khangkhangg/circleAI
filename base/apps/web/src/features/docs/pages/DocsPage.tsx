@@ -164,7 +164,7 @@ export function DocsPage({ view = 'page' }: { view?: 'page' | 'trash' | 'import'
           control?.dispose()
           if (isAffected(activeIdRef.current)) {
             markGone(activeIdRef.current!)
-            navigate(target.parent_id ? `/docs/${target.parent_id}` : '/docs', { replace: true })
+            navigate('/docs', { replace: true })
           }
           undoToast('Moved to trash', () => void undo(targetId))
         },
@@ -241,17 +241,17 @@ export function DocsPage({ view = 'page' }: { view?: 'page' | 'trash' | 'import'
         ) : (
           <div className="flex flex-1 flex-col p-6">
             {first ? (
-              <EmptyState icon={FileText} title="Select a page" description="Choose a page from the list or create a new one." />
+              <EmptyState icon={FileText} title={t('Select a page')} description={t('Choose a page from the list or create a new one.')} />
             ) : (
               <EmptyState
                 icon={FileText}
-                title="Create your first page"
-                description="New pages go to your team's default teamspace. Private pages are only visible to you."
+                title={t('Create your first page')}
+                description={t('New pages go to your team\'s default teamspace. Private pages are only visible to you.')}
                 action={
               <div className="flex flex-col items-center gap-2">
                   <Button type="button" disabled={createPage.isPending} onClick={() => createFirstPage()}>
                     <Plus className="size-4" />
-                    Create page
+                    {t('Create page')}
                   </Button>
                 <TemplateChips disabled={createPage.isPending} onPick={createFirstPage} onCreate={createFirstPage} />
               </div>
@@ -284,17 +284,17 @@ export function DocsPage({ view = 'page' }: { view?: 'page' | 'trash' | 'import'
         <div className="flex flex-1 flex-col p-6">
           <EmptyState
             icon={FileText}
-            title={missing ? 'Page not found' : 'Page unavailable'}
-            description={missing ? 'This page does not exist, or you do not have access to it.' : 'The server could not load this page.'}
+            title={missing ? t('Page not found') : t('Page unavailable')}
+            description={missing ? t('This page does not exist, or you do not have access to it.') : t('The server could not load this page.')}
             action={
               <div className="flex gap-2">
                 {missing ? null : (
                   <Button type="button" variant="outline" onClick={() => void page.refetch()}>
-                    Retry
+                    {t('Retry')}
                   </Button>
                 )}
                 <Link className={buttonVariants({ variant: 'outline' })} to="/docs">
-                  Back to Docs
+                  {t('Back to Docs')}
                 </Link>
               </div>
             }

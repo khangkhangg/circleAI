@@ -19,6 +19,7 @@ import { CellEditor } from './cells/CellEditor'
 import { CellView } from './cells/CellView'
 import { DatabaseEnvContext, useDatabaseEnv, type DatabaseEnv } from './context'
 import { PROPERTY_TYPES } from './propertyMeta'
+import { t } from '@/features/circleai/i18n'
 
 type ButtonProperty = Extract<Property, { type: 'button' }>
 type Values = Record<string, unknown>
@@ -48,22 +49,22 @@ export function ButtonConfigDialog({ property, onClose }: { property: ButtonProp
   }
 
   return (
-    <Modal title={`Button “${property.name}”`} description="A press runs the actions in order. If one fails, none of them is saved." onClose={onClose}>
+    <Modal title={`Button “${property.name}”`} description={t('A press runs the actions in order. If one fails, none of them is saved.')} onClose={onClose}>
       <div className="flex max-h-[65vh] flex-col gap-4 overflow-y-auto">
         <Field>
-          <FieldLabel htmlFor="button-label">Label</FieldLabel>
+          <FieldLabel htmlFor="button-label">{t('Label')}</FieldLabel>
           <Input id="button-label" value={draft.label} maxLength={200} placeholder={property.name} onChange={(event) => setDraft({ ...draft, label: event.target.value })} />
         </Field>
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-medium">Actions</span>
-          {draft.actions.length === 0 ? <p className="text-sm text-muted-foreground">No actions yet.</p> : null}
+          <span className="text-sm font-medium">{t('Actions')}</span>
+          {draft.actions.length === 0 ? <p className="text-sm text-muted-foreground">{t('No actions yet.')}</p> : null}
           {draft.actions.map((action, index) => (
             <ActionEditor key={index} action={action} onChange={(next) => setAction(index, next)} onRemove={() => setAction(index, null)} />
           ))}
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button type="button" variant="outline" size="sm" className="self-start" disabled={draft.actions.length >= MAX_BUTTON_ACTIONS} />}>
               <Add />
-              Add action
+              {t('Add action')}
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
               <DropdownMenuItem onClick={() => addAction({ type: 'set_values', values: {} })}>{ACTION_LABELS.set_values}</DropdownMenuItem>
@@ -77,14 +78,14 @@ export function ButtonConfigDialog({ property, onClose }: { property: ButtonProp
         <div className="flex flex-col gap-2">
           <label className="flex items-center gap-2 text-sm">
             <Switch checked={asks} onCheckedChange={setAsks} />
-            Ask before running
+            {t('Ask before running')}
           </label>
           {asks ? (
             <Input
-              aria-label="Confirmation question"
+              aria-label={t('Confirmation question')}
               value={draft.confirm ?? ''}
               maxLength={500}
-              placeholder="Close this task?"
+              placeholder={t('Close this task?')}
               onChange={(event) => setDraft({ ...draft, confirm: event.target.value })}
             />
           ) : null}
@@ -92,10 +93,10 @@ export function ButtonConfigDialog({ property, onClose }: { property: ButtonProp
       </div>
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onClose}>
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button type="button" disabled={updateProperty.isPending} onClick={save}>
-          Save
+          {t('Save')}
         </Button>
       </div>
     </Modal>
@@ -108,7 +109,7 @@ function ActionEditor({ action, onChange, onRemove }: { action: DatabaseButtonAc
     <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-medium">{ACTION_LABELS[action.type]}</span>
-        <Button type="button" variant="ghost" size="icon-xs" aria-label="Remove action" onClick={onRemove}>
+        <Button type="button" variant="ghost" size="icon-xs" aria-label={t('Remove action')} onClick={onRemove}>
           <Trash />
         </Button>
       </div>
@@ -137,7 +138,7 @@ function DatabasePicker({ value, onChange }: { value: string; onChange: (id: str
   if (!items.some((item) => item.value === value)) items.push({ value, label: 'Another database' })
   return (
     <Select items={items} value={value} onValueChange={(next) => next && onChange(next as string)}>
-      <SelectTrigger aria-label="Database" className="w-full">
+      <SelectTrigger aria-label={t('Database')} className="w-full">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -155,7 +156,7 @@ function DatabasePicker({ value, onChange }: { value: string; onChange: (id: str
 function TargetValues({ workspaceId, databaseId, adding, values, onChange }: { workspaceId: string; databaseId: string; adding: boolean; values: Values; onChange: (values: Values) => void }) {
   const database = useDatabase(workspaceId, databaseId).data
   const env = useDatabaseEnv()
-  if (!database) return <p className="text-sm text-muted-foreground">Loading properties…</p>
+  if (!database) return <p className="text-sm text-muted-foreground">{t('Loading properties…')}</p>
   const settable = database.properties.filter((property) => (property.type === 'title' ? adding : !isComputed(property.type) && property.type !== 'button'))
   const unused = settable.filter((property) => !(property.id in values))
   const set = (id: string, value: unknown) => onChange({ ...values, [id]: value })
@@ -186,7 +187,7 @@ function TargetValues({ workspaceId, databaseId, adding, values, onChange }: { w
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="sm" className="self-start text-muted-foreground" />}>
               <Add />
-              Set a property
+              {t('Set a property')}
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="max-h-72 overflow-y-auto">
               {unused.map((property) => {
@@ -228,7 +229,7 @@ function ValueField({ property, raw, onChange }: { property: Property; raw: unkn
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null)
   const [editing, setEditing] = useState(false)
   if (property.type === 'title') {
-    return <Input aria-label={property.name} value={typeof raw === 'string' ? raw : ''} maxLength={500} placeholder="Untitled" onChange={(event) => onChange(event.target.value)} />
+    return <Input aria-label={property.name} value={typeof raw === 'string' ? raw : ''} maxLength={500} placeholder={t('Untitled')} onChange={(event) => onChange(event.target.value)} />
   }
   const placeholder = raw === BUTTON_TODAY || raw === BUTTON_NOW ? raw : null
   const value = placeholder ? null : parseValue(property, raw)
@@ -243,7 +244,7 @@ function ValueField({ property, raw, onChange }: { property: Property; raw: unkn
           className="flex min-h-8 w-full min-w-0 items-center rounded-md border border-input px-2 py-1 text-left text-sm hover:bg-muted/60"
           onClick={() => (property.type === 'checkbox' ? onChange(value ? null : true) : setEditing(true))}
         >
-          {value === null && property.type !== 'checkbox' ? <span className="text-muted-foreground/70">Empty (clears it)</span> : <CellView property={property} row={row} width={0} wrap />}
+          {value === null && property.type !== 'checkbox' ? <span className="text-muted-foreground/70">{t('Empty (clears it)')}</span> : <CellView property={property} row={row} width={0} wrap />}
         </button>
       )}
       {editing ? (

@@ -1,4 +1,6 @@
+import { t } from '@/features/circleai/i18n'
 import { CALLOUT_DEFAULT_EMOJI } from '@orbit/editor/schema'
+import { Bulb } from 'reicon-react'
 import { useState } from 'react'
 import { Emoji } from '@/components/common/Emoji'
 import { EmojiPicker } from '@/components/common/EmojiPicker'
@@ -41,7 +43,7 @@ export function CalloutView({ block, editor, contentRef }: CalloutViewProps) {
               type="button"
               contentEditable={false}
               className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-[1.125rem] leading-none transition-colors duration-(--dur-fast) ease-out select-none hover:bg-foreground/8 focus-visible:outline-2 focus-visible:outline-ring/50 in-[.bn-editor[contenteditable=false]]:pointer-events-none in-[.bn-editor[contenteditable=false]]:cursor-default"
-              aria-label="Change callout icon"
+              aria-label={t('Change callout icon')}
               onMouseDown={(event) => {
                 // Keep ProseMirror from turning the click into a selection change or a drag start.
                 event.stopPropagation()
@@ -49,7 +51,7 @@ export function CalloutView({ block, editor, contentRef }: CalloutViewProps) {
             />
           }
         >
-          {emoji === CALLOUT_DEFAULT_EMOJI ? <i className="fa-regular fa-lightbulb" aria-hidden /> : <Emoji value={emoji} />}
+          {emoji === CALLOUT_DEFAULT_EMOJI ? <Bulb size={20} aria-hidden /> : <Emoji value={emoji} />}
         </PopoverTrigger>
         <PopoverContent align="start" className="w-auto gap-0 p-0">
           <EmojiPicker onPick={pick} />

@@ -1,3 +1,4 @@
+import { t } from '@/features/circleai/i18n'
 import { getNodeById, type BlockNoteEditor } from '@blocknote/core'
 import { SideMenuExtension } from '@blocknote/core/extensions'
 import {
@@ -111,7 +112,7 @@ function TurnDatabaseItem() {
         editor.updateBlock(block.id, { type: turn.type, props: turn.props } as never)
       }}
     >
-      Turn into {turn.label.toLowerCase()}
+      {t('Turn into {kind}', { kind: turn.label.toLowerCase() })}
     </Components.Generic.Menu.Item>
   )
 }
@@ -127,21 +128,21 @@ function BlockActionItems() {
   if (!block) return null
   const Item = ({ label, keys, run }: { label: string; keys?: string; run: () => void }) => (
     <Components.Generic.Menu.Item
-      className="bn-menu-item"
+      className="bn-menu-item min-w-56 whitespace-nowrap"
       onClick={() => {
         editor.focus()
         run()
       }}
     >
       {label}
-      {keys ? <span className="ml-auto pl-4 text-xs text-muted-foreground">{keys}</span> : null}
+      {keys ? <span className="ml-auto shrink-0 pl-4 text-xs text-muted-foreground">{keys}</span> : null}
     </Components.Generic.Menu.Item>
   )
   return (
     <>
-      <Item label="Duplicate" run={() => duplicateBlock(editor, block.id)} />
-      <Item label="Move up" keys="Ctrl+Shift+Up" run={() => editor.moveBlocksUp(block.id)} />
-      <Item label="Move down" keys="Ctrl+Shift+Down" run={() => editor.moveBlocksDown(block.id)} />
+      <Item label={t('Duplicate')} run={() => duplicateBlock(editor, block.id)} />
+      <Item label={t('Move up')} keys="Ctrl+Shift+Up" run={() => editor.moveBlocksUp(block.id)} />
+      <Item label={t('Move down')} keys="Ctrl+Shift+Down" run={() => editor.moveBlocksDown(block.id)} />
     </>
   )
 }
@@ -151,7 +152,7 @@ function BlockDragMenu() {
   const dict = useDictionary()
   return (
     <DragHandleMenu>
-      <TurnIntoItem>Turn into</TurnIntoItem>
+      <TurnIntoItem>{t('Turn into')}</TurnIntoItem>
       <TurnDatabaseItem />
       <BlockActionItems />
       <BlockColorsItem>{dict.drag_handle.colors_menuitem}</BlockColorsItem>

@@ -152,7 +152,9 @@ function SearchResult({ hit, members, conversations, conversation, currentUserId
             ),
           )}
         </span>
-      ) : null}
+      ) : (
+          <span className="text-sm text-muted-foreground">{files > 0 ? t('Attachment') : t('No text')}</span>
+        )}
       {files > 0 ? (
         <span className="flex items-center gap-1 text-xs text-muted-foreground">
           <Paperclip2 aria-hidden className="size-3.5" />

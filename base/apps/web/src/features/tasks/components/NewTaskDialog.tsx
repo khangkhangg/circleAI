@@ -436,7 +436,7 @@ export function NewTaskDialog({ defaults = {}, initialTitle = '', initialDescrip
                 render={
                   <Button type="button" variant="outline" size="sm" className="font-normal" aria-label={t('Status: {n1}', { n1: status ? displayKitName(status.name) : 'none' })}>
                     <TaskStatusIcon status={status} />
-                    {status ? displayKitName(status.name) : 'No status'}
+                    {status ? displayKitName(status.name) : 'Backlog'}
                   </Button>
                 }
               />

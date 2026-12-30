@@ -107,7 +107,7 @@ const REGISTRY = [
   { id: 'task.setCycle', title: 'Change cycle', group: 'Task', keys: 'Shift+C', context: 'task-target' },
   { id: 'task.setEstimate', title: 'Set estimate', group: 'Task', keys: 'Shift+E', context: 'task-target' },
   { id: 'task.moveToProject', title: 'Move to project', group: 'Task', keys: 'Shift+P', context: 'task-target' },
-  { id: 'task.addSubIssue', title: 'Add sub-issue', group: 'Task', keys: 'Mod+Shift+O', context: 'task-target' },
+  { id: 'task.addSubIssue', title: 'Add sub-task', group: 'Task', keys: 'Mod+Shift+O', context: 'task-target' },
   { id: 'task.addRelation', title: 'Add relation', group: 'Task', keys: 'Mod+Shift+M', context: 'task-target' },
   { id: 'task.logTime', title: 'Log time', group: 'Task', keys: 'Shift+T', context: 'task-target' },
   { id: 'task.copyId', title: 'Copy task ID', group: 'Task', keys: 'Mod+.', context: 'task-target' },

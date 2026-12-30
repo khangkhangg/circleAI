@@ -9,6 +9,7 @@ import { Emoji } from '@/components/common/Emoji'
 import { Modal } from '@/components/common/Modal'
 import { PRIVATE_SPACE, ancestorsOf, pageTitle, spaceLabel, teamspaceSpace, type SpaceKey } from '@/features/docs/pageTree'
 import type { MoveDestination } from '@/features/docs/useMovePageTo'
+import { t } from '@/features/circleai/i18n'
 
 export function MoveToDialog({
   pages,
@@ -37,11 +38,11 @@ export function MoveToDialog({
   )
 
   return (
-    <Modal title="Move to" onClose={onClose}>
-      <Command shouldFilter={false} label="Move to" className="gap-2 bg-transparent p-0">
-        <CommandInput autoFocus placeholder="Move to a space, page or database…" value={query} onValueChange={setQuery} />
+    <Modal title={t('Move to')} onClose={onClose}>
+      <Command shouldFilter={false} label={t('Move to')} className="gap-2 bg-transparent p-0">
+        <CommandInput autoFocus placeholder={t('Move to a space, page or database…')} value={query} onValueChange={setQuery} />
         <CommandList className="max-h-[360px]">
-          <CommandEmpty className="px-3 py-7 text-[0.8125rem] text-muted-foreground/70">No pages found</CommandEmpty>
+          <CommandEmpty className="px-3 py-7 text-[0.8125rem] text-muted-foreground/70">{t('No pages found')}</CommandEmpty>
           {spaces.length > 0 ? (
             <CommandGroup heading="Spaces">
               {spaces.map((space) => (
@@ -73,7 +74,7 @@ export function MoveToDialog({
                       <span className="truncate">{pageTitle(page)}</span>
                       {parent ? <span className="truncate text-xs text-muted-foreground/70">{pageTitle(parent)}</span> : null}
                     </span>
-                    {page.kind === 'database' ? <span className="shrink-0 text-xs text-muted-foreground/70">As a row</span> : null}
+                    {page.kind === 'database' ? <span className="shrink-0 text-xs text-muted-foreground/70">{t('As a row')}</span> : null}
                   </CommandItem>
                 )
               })}

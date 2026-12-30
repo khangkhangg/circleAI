@@ -10,6 +10,7 @@ import type { DatabaseView } from '@orbit/database/types'
 import { useCreateView, useDeleteView, useUpdateView } from './api'
 import { useDatabaseEnv } from './context'
 import { VIEW_KINDS, uniqueViewName, viewIcon } from './viewTypes'
+import { t } from '@/features/circleai/i18n'
 
 const MAX_VIEWS = 50
 const MAX_LINK_VIEWS = 20
@@ -60,7 +61,7 @@ export function ViewTabs({ views, activeId, onSelect }: { views: DatabaseView[];
 
   return (
     // The first tab's icon starts at the text edge: the tabs hang their padding and border (11 px) into the margin.
-    <div ref={strip} role="tablist" aria-label="Views" className="-ml-[11px] flex min-w-0 grow basis-0 items-center gap-0.5 overflow-x-auto overflow-y-hidden -mb-[5px] pb-[5px] @max-sm/controls:basis-full">
+    <div ref={strip} role="tablist" aria-label={t('Views')} className="-ml-[11px] flex min-w-0 grow basis-0 items-center gap-0.5 overflow-x-auto overflow-y-hidden -mb-[5px] pb-[5px] @max-sm/controls:basis-full">
       {views.map((view) => {
         const selected = view.id === activeId
         const Icon = viewIcon(view.type)
@@ -69,7 +70,7 @@ export function ViewTabs({ views, activeId, onSelect }: { views: DatabaseView[];
             <input
               key={view.id}
               autoFocus
-              aria-label="View name"
+              aria-label={t('View name')}
               className="h-7 w-36 rounded-md border border-ring bg-transparent px-2 text-sm outline-none"
               value={renaming.name}
               maxLength={200}
@@ -122,15 +123,15 @@ export function ViewTabs({ views, activeId, onSelect }: { views: DatabaseView[];
                 <DropdownMenuContent align="start" className="w-44">
                   <DropdownMenuItem onClick={() => setRenaming({ id: view.id, name: view.name })}>
                     <Edit2 />
-                    Rename
+                    {t('Rename')}
                   </DropdownMenuItem>
                   <DropdownMenuItem disabled={views.length >= maxViews} onClick={() => duplicate(view)}>
                     <Copy />
-                    Duplicate
+                    {t('Duplicate')}
                   </DropdownMenuItem>
                   <DropdownMenuItem variant="destructive" disabled={views.length <= 1} onClick={() => void remove(view)}>
                     <Trash />
-                    Delete
+                    {t('Delete')}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -140,14 +141,14 @@ export function ViewTabs({ views, activeId, onSelect }: { views: DatabaseView[];
       })}
       {canEditViews && views.length < maxViews ? (
         <Popover open={picking} onOpenChange={setPicking}>
-          <Tip label="Add a view">
-            <PopoverTrigger render={<Button type="button" variant="ghost" size="icon-sm" aria-label="Add a view" className="text-muted-foreground" disabled={createView.isPending} />}>
+          <Tip label={t('Add a view')}>
+            <PopoverTrigger render={<Button type="button" variant="ghost" size="icon-sm" aria-label={t('Add a view')} className="text-muted-foreground" disabled={createView.isPending} />}>
               <Add />
             </PopoverTrigger>
           </Tip>
           <PopoverContent align="start" className="w-[316px] gap-2 p-2">
             <PopoverHeader className="px-1 pt-0.5">
-              <PopoverTitle className="text-xs font-medium text-muted-foreground">Add a new view</PopoverTitle>
+              <PopoverTitle className="text-xs font-medium text-muted-foreground">{t('Add a new view')}</PopoverTitle>
             </PopoverHeader>
             <ViewKindGrid onPick={add} />
           </PopoverContent>
@@ -171,7 +172,7 @@ function ViewKindGrid({ onPick }: { onPick: (type: DatabaseView['type'], name: s
     tiles.current[to]?.focus()
   }
   return (
-    <div role="group" aria-label="View types" className="grid grid-cols-4 gap-1" onKeyDown={move}>
+    <div role="group" aria-label={t('View types')} className="grid grid-cols-4 gap-1" onKeyDown={move}>
       {VIEW_KINDS.map((kind, index) => {
         const Icon = kind.icon
         return (
@@ -191,7 +192,7 @@ function ViewKindGrid({ onPick }: { onPick: (type: DatabaseView['type'], name: s
             <Icon className="size-5" aria-hidden="true" />
             <span className="text-center leading-tight">
               {kind.label}
-              {kind.type === null ? <span className="block text-xs text-muted-foreground/70">Soon</span> : null}
+              {kind.type === null ? <span className="block text-xs text-muted-foreground/70">{t('Soon')}</span> : null}
             </span>
           </button>
         )

@@ -5,6 +5,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { useDatabase } from './api'
 import { useDatabaseEnvValue } from './context'
 import { DatabaseSurface } from './DatabaseSurface'
+import { t } from '@/features/circleai/i18n'
 
 interface DatabasePageProps {
   workspaceId: string
@@ -57,9 +58,9 @@ export function DatabasePage({ workspaceId, databaseId, locked, fullWidth, cover
         {header(
           query.isError ? (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              The database could not load.
+              {t('The database could not load.')}
               <Button type="button" variant="outline" size="sm" onClick={() => void query.refetch()}>
-                Retry
+                {t('Retry')}
               </Button>
             </div>
           ) : (

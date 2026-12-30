@@ -104,7 +104,7 @@ def item(db, reader, row, project_open):
     # shortcut: Orbit has no project lead, so the recorder or an admin stands in, until the service stores a lead
     lead = reads and (reader.user_id == row["created_by"] or reader.role in ("owner", "admin"))
     speaker = named.get(row["speaker"], {})
-    found = {key: row[key] for key in ("id", "kind", "state", "title", "due", "words", "was", "open_tasks", "reason", "decided_by")}
+    found = {key: row[key] for key in ("id", "kind", "state", "title", "due", "words", "was", "open_tasks", "reason", "duplicate_of", "duplicate_key", "duplicate_title","decided_by")}
     found |= {"sample": bool(row["sample"]), "project_id": row["task_project_id"] or row["project_id"],
               "owner": {"name": name, "person_id": person}, "lead": lead, "mine": mine, "reads": reads,
               "can_decide": lead or (mine and row["kind"] == "task"), "private": None,
@@ -308,6 +308,45 @@ def move(db, proposal_id, from_states, to, by, reason=None):
         raise Refused(409, "Someone else already decided this")
 
 
+def _words(text):
+    return set(re.sub(r"[^\w\s]", " ", (text or "").casefold()).split())
+
+
+def _twin(orbit, reader, row):
+    """The open task of the project that says the same as this task proposal, else None."""
+    if row["kind"] != "task" or not row["project_id"]:
+        return None
+    mine = _words(row["title"])
+    try:
+        tasks = project_tasks(orbit, f"/api/v1/workspaces/{reader.workspace_id}", row["project_id"])
+        for task in tasks:
+            theirs = _words(task.get("title"))
+            if mine and not task.get("done") and len(mine & theirs) / len(mine | theirs) >= 0.8:
+                return task
+    except (Refused, OSError):
+        pass  # shortcut: Orbit away means no warning, the person still decides, so replace with a retry if it matters
+    return None
+
+
+def link(db, reader, proposal_id, project_open, orbit):
+    """Put the quote on the open task it repeats, in place of a second task."""
+    row, seen = find(db, reader, proposal_id, project_open)
+    if not seen["can_decide"]:
+        raise Refused(403, "Someone else decides this")
+    if not row["duplicate_of"]:
+        raise Refused(400, "There is no task to link to")
+    move(db, proposal_id, ("proposed",), "declined", reader.user_id, f"Linked to {row['duplicate_key']}")
+    try:
+        text = " ".join(seen["quote"]["text"].split())
+        orbit(f"/api/v1/workspaces/{reader.workspace_id}/tasks/{row['duplicate_of']}/comments", "POST",
+              {"body": f"Mentioned in {row['note_title']}:\n\n> {text}"})
+    except BaseException:
+        db.execute("UPDATE proposals SET state = 'proposed', decided_by = NULL, decided_at = NULL WHERE id = ?",
+                   (proposal_id,))
+        raise
+    audit(db, reader.workspace_id, reader.user_id, "proposal.link", proposal_id)
+
+
 def activate(db, reader, note_id, orbit, project_open, only=None):
     """After names: drafts become proposals, and only a speaker's own new task is applied alone.
 
@@ -321,7 +360,11 @@ def activate(db, reader, note_id, orbit, project_open, only=None):
         own = row["kind"] == "task" and row["own"] and not row["owner_id"] and person and row["project_id"]
         if only is not None and not (own and row["speaker"] == only):
             continue
-        if own:
+        twin = _twin(orbit, reader, row)
+        if twin:
+            db.execute("UPDATE proposals SET duplicate_of = ?, duplicate_key = ?, duplicate_title = ? WHERE id = ?",
+                       (twin["id"], str(twin.get("key") or twin["id"]), twin["title"], row["id"]))
+        if own and not twin:
             try:
                 move(db, row["id"], ("draft",), "applied", None)
                 write(db, orbit, reader.workspace_id, row, row["title"], person, row["due"])

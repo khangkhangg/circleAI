@@ -18,6 +18,7 @@ import { dropAfterRowId } from './databaseLib'
 import { GripIcon } from './GripIcon'
 import { isComputed } from '@orbit/database/meta'
 import { writeClipboard } from '@/lib/clipboard'
+import { t } from '@/features/circleai/i18n'
 
 const ROW_HEIGHT = 33
 const MIN_WIDTH = 32
@@ -295,7 +296,7 @@ export function DatabaseTable(props: DatabaseTableProps) {
       <div
         ref={gridRef}
         role="grid"
-        aria-label={database.database.title || 'Database'}
+        aria-label={database.database.title || t('Database')}
         aria-rowcount={rows.length + 1}
         aria-colcount={columns.length}
         aria-multiselectable="true"
@@ -309,7 +310,7 @@ export function DatabaseTable(props: DatabaseTableProps) {
             <div data-slot="row-gutter" className="absolute top-0 right-full flex h-full items-center pr-1.5">
               {rows.length > 0 ? (
                 <Checkbox
-                  aria-label="Select all rows"
+                  aria-label={t('Select all rows')}
                   checked={allSelected}
                   indeterminate={selectedCount > 0 && !allSelected}
                   className={cn(selectedCount === 0 && 'hover-fine:opacity-0 hover-fine:group-hover/header:opacity-100')}
@@ -394,11 +395,11 @@ export function DatabaseTable(props: DatabaseTableProps) {
               >
                 <div data-slot="row-gutter" className="absolute top-0 right-full flex h-[33px] items-center gap-0.5 pr-1.5">
                   {canEditValues ? (
-                    <Tip label={sorted ? 'Remove sorts to reorder rows' : 'Drag to move'}>
+                    <Tip label={sorted ? t('Remove sorts to reorder rows') : t('Drag to move')}>
                       <span
                         role="button"
                         tabIndex={-1}
-                        aria-label="Drag to move"
+                        aria-label={t('Drag to move')}
                         aria-disabled={sorted}
                         draggable={!sorted}
                         className="relative z-1 flex h-6 w-4 cursor-grab items-center justify-center rounded-sm text-muted-foreground hover:bg-muted aria-disabled:cursor-default hover-fine:opacity-0 hover-fine:group-hover/row:opacity-100"
@@ -417,7 +418,7 @@ export function DatabaseTable(props: DatabaseTableProps) {
                     </Tip>
                   ) : null}
                   <Checkbox
-                    aria-label={`Select ${row.title || 'Untitled'}`}
+                    aria-label={`Select ${row.title || t('Untitled')}`}
                     checked={selected.has(row.id)}
                     className={cn(selectedCount === 0 && 'hover-fine:opacity-0 hover-fine:group-hover/row:opacity-100')}
                     onCheckedChange={() => toggleSelected(row.id)}
@@ -490,7 +491,7 @@ export function DatabaseTable(props: DatabaseTableProps) {
                           onClick={() => onOpenRow(row.id)}
                         >
                           <ArrowUpRight className="size-3" />
-                          Open
+                          {t('Open')}
                         </Button>
                       ) : null}
                     </div>
@@ -504,9 +505,9 @@ export function DatabaseTable(props: DatabaseTableProps) {
           <div className="flex h-24 flex-col items-center justify-center gap-2 border-b border-border text-sm text-muted-foreground" style={{ width: width - ADD_COLUMN_WIDTH }}>
             {filtered && database.rows.length > 0 ? (
               <>
-                No results
+                {t('No results')}
                 <Button type="button" variant="outline" size="sm" onClick={onClearFilters}>
-                  Clear filters
+                  {t('Clear filters')}
                 </Button>
               </>
             ) : (
@@ -521,7 +522,7 @@ export function DatabaseTable(props: DatabaseTableProps) {
             onClick={onAddRow}
           >
             <Add className="size-4" />
-            New
+            {t('New')}
           </button>
         ) : null}
         <CalculationFooter columns={columns} rows={viewRows} config={config} onConfig={onConfig} />

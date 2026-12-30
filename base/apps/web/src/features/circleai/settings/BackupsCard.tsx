@@ -28,7 +28,7 @@ export function BackupsCard() {
   const workspace = useContext(WorkspaceContext)?.workspace
   const manager = workspace?.role === 'owner' || workspace?.role === 'admin'
   const url = `backups?workspace=${workspace?.id}`
-  const list = useQuery({ queryKey: ['circleai', 'backups', workspace?.id], enabled: !!workspace && manager, retry: false, queryFn: () => admin<{ backups: Backup[] }>(url) })
+  const list = useQuery({ queryKey: ['circleai', 'backups', workspace?.id], enabled: !!workspace && manager, retry: false, queryFn: () => admin<{ backups: Backup[] | null }>(url).then((body) => (body?.backups ? { backups: body.backups } : null)) })
   const drill = useMutation({ mutationFn: () => admin<Drill>(`backups/drill?workspace=${workspace?.id}`, 'POST') })
   if (!manager || list.isPending || list.isError) return null
   const report = drill.data

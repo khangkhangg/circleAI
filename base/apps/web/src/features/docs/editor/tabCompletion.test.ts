@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { completeOnTab } from './tabCompletion'
+import { completeOnTab, tableCellAt } from './tabCompletion'
 
 function editable(open: boolean) {
   const element = document.createElement('div')
@@ -35,4 +35,12 @@ test('Tab without an open menu, and Shift+Tab, keep their normal meaning', () =>
   open.element.dispatchEvent(shifted)
   expect(shifted.defaultPrevented).toBe(false)
   expect(open.keys).toEqual(['Tab'])
+})
+
+test('the cell is read from the selection when the event target is the editor root', () => {
+  const root = document.createElement('div')
+  root.innerHTML = '<table><tr><td>a</td><td>b</td></tr></table>'
+  const text = root.querySelector('td:last-child')!.firstChild
+  expect(tableCellAt(root, { anchorNode: text } as Selection)?.textContent).toBe('b')
+  expect(tableCellAt(root, null)).toBeNull()
 })

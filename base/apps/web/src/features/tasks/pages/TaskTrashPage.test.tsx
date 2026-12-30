@@ -16,7 +16,7 @@ const trashed = (id: string, title: string, count: number) => ({
   duplicate_of: null, blocked: false, parent_task_id: null, parent: null, sub_issue_count: 0, sub_issue_closed_count: 0, trashed_descendant_count: count,
 })
 
-test('a trashed parent shows how many sub-issues went to trash with it', async () => {
+test('a trashed parent shows how many sub-tasks went to trash with it', async () => {
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const path = new URL((input as Request).url).pathname
     if (path.endsWith('/tasks/trash')) {
@@ -30,7 +30,7 @@ test('a trashed parent shows how many sub-issues went to trash with it', async (
       <WorkspaceContext.Provider value={{ workspace, workspaces: [workspace], selectWorkspace: () => {} }}><MemoryRouter><TaskTrashPage /></MemoryRouter></WorkspaceContext.Provider>
     </QueryClientProvider>,
   )
-  expect(await view.findByText('+2 sub-issues')).toBeTruthy()
-  expect(view.getByText('+1 sub-issue')).toBeTruthy()
-  expect(view.queryAllByText(/^\+\d+ sub-issues?$/)).toHaveLength(2)
+  expect(await view.findByText('+2 sub-tasks')).toBeTruthy()
+  expect(view.getByText('+1 sub-task')).toBeTruthy()
+  expect(view.queryAllByText(/^\+\d+ sub-tasks?$/)).toHaveLength(2)
 })

@@ -148,7 +148,7 @@ test('the trash confirmation counts the sub-issues at every loaded level', async
     await within(section).findByText('Card number mask')
     await openTrash(view)
     await waitFor(() => expect(asked).toHaveLength(1))
-    expect(asked[0]!.description).toBe('This also moves 4 sub-issues to trash. You can restore them from trash later.')
+    expect(asked[0]!.description).toBe('This also moves 4 sub-tasks to trash. You can restore them from trash later.')
     expect(writes(calls)).toHaveLength(0)
   } finally {
     unregister()

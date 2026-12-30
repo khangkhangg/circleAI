@@ -33,6 +33,7 @@ import {
 import type { Property } from '@orbit/database/types'
 import { useDatabase, useUpdateProperty } from './api'
 import { useDatabaseEnv } from './context'
+import { t } from '@/features/circleai/i18n'
 
 type Limit = RelationConfig['limit']
 const LIMITS: { value: Limit; label: string }[] = [
@@ -81,7 +82,7 @@ function SettingSelect<T extends string>({ label, value, items, placeholder, onC
 function SetupHeader({ title, onBack }: { title: string; onBack: () => void }) {
   return (
     <div className="flex items-center gap-1 border-b border-border p-1">
-      <Button type="button" variant="ghost" size="icon-sm" aria-label="Back to the types" onClick={onBack}>
+      <Button type="button" variant="ghost" size="icon-sm" aria-label={t('Back to the types')} onClick={onBack}>
         <ArrowLeft />
       </Button>
       <span className="text-sm font-medium">{title}</span>
@@ -98,22 +99,22 @@ export function RelationSetup({ onCreate, onBack }: { onCreate: (config: Record<
   const targetTitle = databases.find((database) => database.id === target)?.title
   return (
     <div className="flex flex-col" onKeyDown={(event) => event.stopPropagation()}>
-      <SetupHeader title="Relation" onBack={onBack} />
+      <SetupHeader title={t('Relation')} onBack={onBack} />
       <div className="flex flex-col gap-3 p-3">
         <SettingSelect
-          label="Related to"
+          label={t('Related to')}
           value={target}
-          placeholder="Choose a database"
+          placeholder={t('Choose a database')}
           items={databases.map((database) => ({ value: database.id, label: database.title }))}
           onChange={setTarget}
         />
-        <SettingSelect label="Limit" value={limit} items={LIMITS} placeholder="No limit" onChange={setLimit} />
+        <SettingSelect label={t('Limit')} value={limit} items={LIMITS} placeholder={t('No limit')} onChange={setLimit} />
         <label className="flex items-center justify-between gap-3 text-sm">
-          <span className="min-w-0 truncate">Show on {targetTitle ?? 'the related database'}</span>
+          <span className="min-w-0 truncate">{t('Show on')} {targetTitle ?? 'the related database'}</span>
           <Switch checked={twoWay} disabled={!target} onCheckedChange={setTwoWay} />
         </label>
         <Button type="button" size="sm" disabled={!target} onClick={() => target && onCreate({ database_id: target, limit, two_way: twoWay })}>
-          Add relation
+          {t('Add relation')}
         </Button>
       </div>
     </div>
@@ -146,16 +147,16 @@ export function RollupSetup({ onCreate, onBack }: { onCreate: (config: RollupCon
   const { relations, targets, target } = useRollupChoices(relationId, targetId)
   return (
     <div className="flex flex-col" onKeyDown={(event) => event.stopPropagation()}>
-      <SetupHeader title="Rollup" onBack={onBack} />
+      <SetupHeader title={t('Rollup')} onBack={onBack} />
       <div className="flex flex-col gap-3 p-3">
         {relations.length === 0 ? (
-          <p className="text-xs text-muted-foreground">A rollup shows values of related pages. Add a relation property first.</p>
+          <p className="text-xs text-muted-foreground">{t('A rollup shows values of related pages. Add a relation property first.')}</p>
         ) : (
           <>
             <SettingSelect
-              label="Relation"
+              label={t('Relation')}
               value={relationId}
-              placeholder="Choose a relation"
+              placeholder={t('Choose a relation')}
               items={relations.map((property) => ({ value: property.id, label: property.name }))}
               onChange={(id) => {
                 setRelationId(id)
@@ -163,9 +164,9 @@ export function RollupSetup({ onCreate, onBack }: { onCreate: (config: RollupCon
               }}
             />
             <SettingSelect
-              label="Property"
+              label={t('Property')}
               value={targetId}
-              placeholder="Choose a property"
+              placeholder={t('Choose a property')}
               items={targets.map((property) => ({ value: property.id, label: property.name }))}
               onChange={(id) => {
                 setTargetId(id)
@@ -173,9 +174,9 @@ export function RollupSetup({ onCreate, onBack }: { onCreate: (config: RollupCon
               }}
             />
             <SettingSelect
-              label="Calculate"
+              label={t('Calculate')}
               value={fn}
-              placeholder="Show original"
+              placeholder={t('Show original')}
               items={(target ? rollupFunctionsFor(target) : []).map((value) => ({ value, label: ROLLUP_FUNCTION_LABELS[value] }))}
               onChange={setFn}
             />
@@ -187,7 +188,7 @@ export function RollupSetup({ onCreate, onBack }: { onCreate: (config: RollupCon
           disabled={!relationId || !target}
           onClick={() => relationId && targetId && onCreate({ relation_property_id: relationId, target_property_id: targetId, function: fn })}
         >
-          Add rollup
+          {t('Add rollup')}
         </Button>
       </div>
     </div>
@@ -220,11 +221,11 @@ export function RelationMenu({ property }: { property: RelationProperty }) {
     <>
       <DropdownMenuSeparator />
       <DropdownMenuGroup>
-        <DropdownMenuLabel>Related to</DropdownMenuLabel>
+        <DropdownMenuLabel>{t('Related to')}</DropdownMenuLabel>
         <DropdownMenuItem disabled>{targetTitle}</DropdownMenuItem>
       </DropdownMenuGroup>
       <DropdownMenuGroup>
-        <DropdownMenuLabel>Limit</DropdownMenuLabel>
+        <DropdownMenuLabel>{t('Limit')}</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={limit} onValueChange={(value: Limit) => save({ limit: value })}>
           {LIMITS.map((item) => (
             <DropdownMenuRadioItem key={item.value} value={item.value}>
@@ -235,10 +236,10 @@ export function RelationMenu({ property }: { property: RelationProperty }) {
       </DropdownMenuGroup>
       {primary ? (
         <DropdownMenuCheckboxItem checked={synced_property_id !== null} onCheckedChange={(on: boolean) => void setTwoWay(on)}>
-          Show on {targetTitle}
+          {t('Show on')} {targetTitle}
         </DropdownMenuCheckboxItem>
       ) : (
-        <DropdownMenuItem disabled>Two-way: edit it from {targetTitle}</DropdownMenuItem>
+        <DropdownMenuItem disabled>{t('Two-way: edit it from')} {targetTitle}</DropdownMenuItem>
       )}
     </>
   )
@@ -261,14 +262,14 @@ export function RollupMenu({ property }: { property: RollupProperty }) {
     <>
       <DropdownMenuSeparator />
       <RollupSubmenu
-        label="Relation"
+        label={t('Relation')}
         value={relationId}
         current={relation?.name}
         items={relations.map((candidate) => ({ value: candidate.id, label: candidate.name }))}
         onChange={(id) => setPendingRelation(id === config.relation_property_id ? null : id)}
       />
       <RollupSubmenu
-        label="Property"
+        label={t('Property')}
         value={target?.id ?? ''}
         current={target?.name ?? (pendingRelation ? 'Choose…' : undefined)}
         items={targets.map((candidate) => ({ value: candidate.id, label: candidate.name }))}
@@ -277,7 +278,7 @@ export function RollupMenu({ property }: { property: RollupProperty }) {
         }
       />
       <RollupSubmenu
-        label="Calculate"
+        label={t('Calculate')}
         value={config.function}
         current={ROLLUP_FUNCTION_LABELS[config.function]}
         items={(target ? rollupFunctionsFor(target) : [config.function]).map((value) => ({ value, label: ROLLUP_FUNCTION_LABELS[value] }))}

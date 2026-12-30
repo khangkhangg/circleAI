@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { validCoverUrl } from '@/features/docs/coverLib'
+import { t } from '@/features/circleai/i18n'
 
 /** Raster types the server serves inline (anything else would download instead of rendering). */
 export const COVER_IMAGE_TYPES = 'image/png,image/jpeg,image/gif,image/webp,image/avif'
@@ -57,14 +58,14 @@ export function CoverSourcePanel({
             type="file"
             accept={COVER_IMAGE_TYPES}
             className="hidden"
-            aria-label="Cover image file"
+            aria-label={t('Cover image file')}
             onChange={(e) => void upload(e.target.files?.[0])}
           />
           <Button type="button" variant="outline" disabled={uploading} onClick={() => fileInput.current?.click()}>
             {uploading ? <Spinner /> : null}
             {uploading ? 'Uploading…' : 'Upload image'}
           </Button>
-          <p className="text-center text-xs text-muted-foreground">or paste a link</p>
+          <p className="text-center text-xs text-muted-foreground">{t('or paste a link')}</p>
         </>
       ) : null}
       <div className="flex gap-2">
@@ -72,7 +73,7 @@ export function CoverSourcePanel({
           className="min-w-0 flex-1"
           value={url}
           placeholder="https://… image URL"
-          aria-label="Image URL"
+          aria-label={t('Image URL')}
           aria-invalid={error ? true : undefined}
           autoFocus
           disabled={uploading}
@@ -88,7 +89,7 @@ export function CoverSourcePanel({
           }}
         />
         <Button type="button" variant="outline" disabled={!url.trim() || uploading} onClick={submit}>
-          Use
+          {t('Use')}
         </Button>
       </div>
       {error ? <p className="text-xs text-destructive">{error}</p> : null}

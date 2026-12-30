@@ -12,6 +12,7 @@ import { ImportBody, ImportHeader } from '@/features/docs/components/ImportParts
 import { CsvImportFlow } from '@/features/docs/database/CsvImport'
 import { importSummary } from '@/features/docs/database/csvImportText'
 import { useImportDestination } from '@/features/docs/import/destination'
+import { t } from '@/features/circleai/i18n'
 
 /** `/docs/import/csv`: a CSV becomes a new database (spec P2 9.4), placed like a Docs import. */
 export function CsvImportPane({ workspaceId }: { workspaceId: string }) {
@@ -27,13 +28,13 @@ export function CsvImportPane({ workspaceId }: { workspaceId: string }) {
   }
   return (
     <Pane>
-      <ImportHeader title="Import CSV" />
+      <ImportHeader title={t('Import CSV')} />
       <ImportBody>
         <section className="flex flex-col gap-4 rounded-lg border border-border p-5">
           <TitleTip
             as="h2"
-            title="Create a database from a CSV file"
-            text="Each row becomes a row of the database, and you choose a property type for each column. One column holds the row titles. Values that do not fit their type are left empty; you see how many before the import."
+            title={t('Create a database from a CSV file')}
+            text={t('Each row becomes a row of the database, and you choose a property type for each column. One column holds the row titles. Values that do not fit their type are left empty; you see how many before the import.')}
             className="text-sm font-semibold text-foreground"
           />
           <CsvImportFlow
@@ -43,9 +44,9 @@ export function CsvImportPane({ workspaceId }: { workspaceId: string }) {
               <div className="flex flex-wrap gap-3">
                 <div className="grid gap-1.5">
                   <Label htmlFor={titleId} className="text-xs text-muted-foreground">
-                    Database name
+                    {t('Database name')}
                   </Label>
-                  <Input id={titleId} className="w-56" placeholder="Untitled" value={title} maxLength={500} onChange={(event) => setTitle(event.target.value)} />
+                  <Input id={titleId} className="w-56" placeholder={t('Untitled')} value={title} maxLength={500} onChange={(event) => setTitle(event.target.value)} />
                 </div>
                 <ImportDestinationFields destination={destination} />
               </div>

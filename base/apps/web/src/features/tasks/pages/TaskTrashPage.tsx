@@ -55,7 +55,7 @@ export function TaskTrashPage() {
     const confirmed = await confirmAction({
       title: t('Delete “{n1}” forever?', { n1: task.title || 'Untitled task' }),
       description: below > 0
-        ? below === 1 ? t('The task and its sub-issue are deleted permanently. They can’t be restored.') : t('The task and its {n1} sub-issues are deleted permanently. They can’t be restored.', { n1: below })
+        ? below === 1 ? t('The task and its sub-task are deleted permanently. They can’t be restored.') : t('The task and its {n1} sub-tasks are deleted permanently. They can’t be restored.', { n1: below })
         : 'The task is deleted permanently. It can’t be restored.',
       confirmLabel: t('Delete forever'),
       danger: true,

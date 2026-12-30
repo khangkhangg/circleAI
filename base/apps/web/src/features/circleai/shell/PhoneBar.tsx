@@ -9,7 +9,7 @@ import { t } from '@/features/circleai/i18n'
 
 const item = cn('flex min-h-header flex-1 flex-col items-center justify-center gap-0.5 text-xs tabular-nums', focusRing)
 
-type Name = 'inbox' | 'projects' | 'my-tasks' | 'docs'
+type Name = 'inbox' | 'projects' | 'my-tasks' | 'docs' | 'chat' | 'views'
 /** A row in the More sheet: 44 px or taller, one tap. */
 export type Action = { label: string; onClick: () => void; danger?: boolean }
 

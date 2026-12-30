@@ -19,8 +19,8 @@ import { BADGE, ProjectPanel, ProjectPanelMissing, ProjectPanelPending } from '.
 import { GroupHeader } from '../components/lists'
 import { ProjectRow } from '../components/okr'
 import { useOptimisticRemove } from '../home/optimisticRemove'
-import { EmptyState, LoadFailure, PageLoading } from '../components/states'
-import { ChevronDownIcon, PlusIcon } from '../shell/icons'
+import { EmptyState, ListSkeleton, LoadFailure, PageLoading } from '../components/states'
+import { ChevronDownIcon, PlusIcon, SpinnerIcon } from '../shell/icons'
 import { useRailWhile } from '../shell/panelRail'
 import { PANEL } from '../work/work'
 import { usePlanning, useSave, type InsightList, type Portfolio, type ProjectFacts, type Team } from './api'
@@ -36,6 +36,7 @@ const HIDE = 'circleai.hide-amounts'
 // the year shows only when it is not this year, as on Portfolio-default-1440
 const due = (value: string) => new Date(`${value.slice(0, 10)}T12:00:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: new Date(value).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })
 const LAYOUT = 'circleai.portfolio-layout'
+const PAGE_ROWS = 50 // the service pages the list by 50
 
 /** Portfolio-default-1440: every project in 1 row, in rank order. */
 export function ProjectsPage() {
@@ -53,11 +54,37 @@ export function ProjectsPage() {
   const [more, setMore] = useState<{ key: string; rows: ProjectFacts[]; next: string | null }>({ key: '', rows: [], next: null })
   const extra = more.key === listKey ? more.rows : []
   const next = extra.length ? more.next : found.data?.next_cursor
-  const showMore = () =>
-    void ai<Portfolio>(`${workspace.id}/portfolio?period=${listKey}&cursor=${next}`).then(
-      (page) => setMore({ key: listKey, rows: [...extra, ...page.projects], next: page.next_cursor ?? null }),
-      () => toast.error(t('Try again')),
-    )
+  const [loadingMore, setLoadingMore] = useState(false)
+  const loadingRef = useRef(false)
+  const firstNew = useRef<string | null>(null)
+  const [said, setSaid] = useState('')
+  const showMore = () => {
+    if (loadingRef.current || !next) return
+    loadingRef.current = true
+    setLoadingMore(true)
+    void ai<Portfolio>(`${workspace.id}/portfolio?period=${listKey}&cursor=${next}`)
+      .then(
+        (page) => {
+          firstNew.current = page.projects[0]?.id ?? null
+          setMore({ key: listKey, rows: [...extra, ...page.projects], next: page.next_cursor ?? null })
+          setSaid(t('Showing {n1} of {n2} projects', { n1: (found.data?.projects.length ?? 0) + extra.length + page.projects.length, n2: found.data?.total_projects ?? 0 }))
+        },
+        () => toast.error(t('Could not load more projects'), { action: { label: t('Try again'), onClick: showMore } }),
+      )
+      .finally(() => {
+        loadingRef.current = false
+        setLoadingMore(false)
+      })
+  }
+  // after a page loads the first new row comes into view and takes focus, so a keyboard reader continues there
+  useEffect(() => {
+    const id = firstNew.current
+    if (!id) return
+    firstNew.current = null
+    const row = document.querySelector<HTMLElement>(`[data-project-row="${id}"]`)
+    row?.scrollIntoView?.({ block: 'nearest' })
+    row?.querySelector('button')?.focus()
+  }, [more.rows])
   const insights = usePlanning<InsightList>(workspace.id, `insights?period=${currentPeriod(new Date())}`).data
   const save = useSave(workspace.id)
   const archiveRemoval = useOptimisticRemove<ProjectFacts>()
@@ -183,7 +210,12 @@ export function ProjectsPage() {
             {data.truncated && data.projects.length < (data.total_projects ?? 0) ? (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             {t('Showing {n1} of {n2} projects', { n1: data.projects.length, n2: data.total_projects })}
-            {next ? <Button variant="ghost" onClick={showMore}>{t('Show more')}</Button> : null}
+            {next ? (
+              <Button variant="ghost" disabled={loadingMore} aria-busy={loadingMore} onClick={showMore}>
+                {loadingMore ? <SpinnerIcon className="size-4 animate-spin" /> : null}
+                {loadingMore ? t('Loading {n} more...', { n: PAGE_ROWS }) : t('Show more')}
+              </Button>
+            ) : null}
           </p>
         ) : null}
           </section>
@@ -238,7 +270,9 @@ export function ProjectsPage() {
               {done.length ? <section aria-label={t('Done')}><GroupHeader name={t('Done {length}', { length: done.length })} open />{done.map(line)}</section> : null}
             </div>
           )}
-          {data.sum && layout !== 'timeline' ? (
+          {loadingMore ? <ListSkeleton rows={3} /> : null}
+            <span className="sr-only" role="status" aria-live="polite">{said}</span>
+            {data.sum && layout !== 'timeline' ? (
             <div className="flex flex-wrap items-center gap-4 py-2 text-sm">
               {hidden ? null : <span>{count(data.sum.projects, 'project')} {t('with value and cost: value')} {amount(data.sum.value, 'money')}{t(', cost')} {amount(data.sum.cost, 'money')}{data.sum.roi === null ? '' : t(', expected ROI {roi}%', { roi: data.sum.roi })}.</span>}
               <label className="ml-auto flex min-h-control items-center gap-2"><Switch checked={hidden} onCheckedChange={(on) => { setHidden(on); localStorage.setItem(HIDE, on ? '1' : '0') }} />{t('Hide amounts')}</label>

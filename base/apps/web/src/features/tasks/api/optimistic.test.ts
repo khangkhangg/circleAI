@@ -80,7 +80,7 @@ test('descendants come from every cached task query, at any depth', () => {
   expect(cachedDescendantIds(client, 'workspace-a', 'task-9')).toEqual([])
 })
 
-test('an update reaches the task inside cached relations lists and sub-issues, and a failed one is rolled back', () => {
+test('an update reaches the task inside cached relations lists and sub-tasks, and a failed one is rolled back', () => {
   const client = new QueryClient()
   const related = { id: 'task-1', project_id: 'project-1', number: 1, status_id: 'todo', title: 'Before', version: 1 }
   const other = { ...related, id: 'task-2', title: 'Other' }

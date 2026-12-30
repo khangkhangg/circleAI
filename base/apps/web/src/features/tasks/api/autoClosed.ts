@@ -30,7 +30,7 @@ export function autoClosedMessage({ items, parentIds, identifierOf }: {
   if (items.length === 0) return null
   const parents = items.filter((item) => parentIds.has(item.id))
   const subs = items.length - parents.length
-  const subText = tn(subs, '{n1} sub-issue', '{n1} sub-issues', { n1: subs })
+  const subText = tn(subs, '{n1} sub-task', '{n1} sub-tasks', { n1: subs })
   const parentText = parents.length === 1 ? t('parent {n1}', { n1: identifierOf(parents[0]!.id) }) : t('{n1} parent tasks', { n1: parents.length })
   if (parents.length === 0) return t('Closed {n1}', { n1: subText })
   if (subs === 0) return t('Closed {n1}', { n1: parentText })

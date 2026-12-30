@@ -70,7 +70,7 @@ export function BlockedMessageRow({ message, active, onShow }: { message: Messag
       className="mt-1 flex items-center gap-2 px-4 py-1 text-xs text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset max-[899px]:px-3"
     >
       <span>{t('Message from a person you blocked')}</span>
-      <Button variant="link" size="xs" className="h-6 px-0 text-muted-foreground" onClick={onShow}>
+      <Button variant="link" size="xs" className="h-6 touch:min-h-11 touch:min-w-11 px-0 text-muted-foreground" onClick={onShow}>
         {t('Show')}
       </Button>
     </div>

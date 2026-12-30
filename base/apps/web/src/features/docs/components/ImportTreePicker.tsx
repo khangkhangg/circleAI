@@ -14,6 +14,7 @@ import {
   type ImportNode,
   type ImportTree,
 } from '@/features/docs/import/selection'
+import { t } from '@/features/circleai/i18n'
 
 /** Rendering thousands of search hits at once is slow and useless; ask for a narrower query instead. */
 const MAX_ROWS = 1000
@@ -62,28 +63,28 @@ export function ImportTreePicker<T extends ImportNode & { child_count: number }>
           <InputGroupInput
             type="search"
             className="text-xs"
-            placeholder="Filter pages"
-            aria-label="Filter pages"
+            placeholder={t('Filter pages')}
+            aria-label={t('Filter pages')}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
         </InputGroup>
         <span className="flex-1" />
         <span className="text-xs text-muted-foreground tabular-nums" data-testid="selected-count">
-          {count} {count === 1 ? 'page' : 'pages'} selected
+          {count} {count === 1 ? 'page' : 'pages'} {t('selected')}
         </span>
         <Button type="button" variant="ghost" size="sm" onClick={() => onSelectedChange(selectAll(tree))}>
-          Select all
+          {t('Select all')}
         </Button>
         <Button type="button" variant="ghost" size="sm" onClick={() => onSelectedChange(new Set())}>
-          Clear
+          {t('Clear')}
         </Button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-2" role="tree" aria-label={label} aria-multiselectable="true">
         {tree.ids.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">{empty}</p>
         ) : rows.length === 0 ? (
-          <p className="p-4 text-sm text-muted-foreground">No pages match “{query.trim()}”.</p>
+          <p className="p-4 text-sm text-muted-foreground">{t('No pages match “')}{query.trim()}”.</p>
         ) : (
           rows.slice(0, MAX_ROWS).map((row) => {
             const state = states.get(row.id) ?? 'unchecked'
@@ -105,7 +106,7 @@ export function ImportTreePicker<T extends ImportNode & { child_count: number }>
                     size="icon-xs"
                     className="size-5 shrink-0 text-muted-foreground/70 [&>svg]:transition-transform data-[expanded=true]:[&>svg]:rotate-90"
                     data-expanded={row.expanded}
-                    aria-label={`${row.expanded ? 'Collapse' : 'Expand'} ${title}`}
+                    aria-label={`${row.expanded ? t('Collapse') : t('Expand')} ${title}`}
                     onClick={() => toggleExpanded(row.id)}
                   >
                     <ChevronRight className="size-3" />
@@ -140,7 +141,7 @@ export function ImportTreePicker<T extends ImportNode & { child_count: number }>
         )}
         {rows.length > MAX_ROWS ? (
           <p className="p-3 text-xs text-muted-foreground">
-            Showing the first {MAX_ROWS} of {rows.length} rows. Filter to narrow the list.
+            {t('Showing the first')} {MAX_ROWS} of {rows.length} {t('rows. Filter to narrow the list.')}
           </p>
         ) : null}
       </div>

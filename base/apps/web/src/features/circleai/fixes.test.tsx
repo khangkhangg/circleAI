@@ -344,11 +344,11 @@ test('the keys S and P open the status and priority pickers of the open task', a
   expect(screen.queryByPlaceholderText('Type a date')).toBeNull()
 })
 
-test('a task title keeps a minimum width and lets its pills wrap below it', () => {
+test('a task title keeps one line and its pills stay on one line', () => {
   const { container } = render(<TaskRow task={{ id: 'a', title: 'Fix it', status: 'todo', overdue: '2 days' } as never} onOpen={() => {}} />)
   const title = screen.getByRole('button', { name: 'Fix it' })
-  expect(title.className).toContain('min-w-32')
-  expect(title.parentElement?.className).toContain('flex-wrap')
+  expect(title.className).toContain('min-w-12')
+  expect(title.parentElement?.className).toContain('flex-nowrap')
   expect(container.querySelector('[role="row"]')).not.toBeNull()
 })
 

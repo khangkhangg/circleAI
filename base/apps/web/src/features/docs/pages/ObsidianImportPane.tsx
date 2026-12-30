@@ -27,6 +27,7 @@ import { useTeamspaces } from '@/features/docs/api/teamspaces'
 import { ImportBody, ImportHeader, ImportedPages, ProgressBar, RecentImports, Stat } from '@/features/docs/components/ImportParts'
 import { ObsidianImportChooser } from '@/features/docs/components/ObsidianImportChooser'
 import { destinationLabel } from '@/features/docs/import/destination'
+import { t } from '@/features/circleai/i18n'
 
 const TITLE = 'Import from Obsidian'
 const NEW_IMPORT = '/docs/import/obsidian'
@@ -78,28 +79,27 @@ function UploadStep({ workspaceId }: { workspaceId: string }) {
           <div className="flex flex-col gap-2">
             <TitleTip
               as="h2"
-              title="Upload your vault"
-              text="Zip the vault folder and upload the .zip file. Its folders become pages with their notes inside, and a note named like its folder (Projects/Projects.md) becomes that folder’s page. Images and files that notes link to or embed are attached to those pages. The .obsidian/ settings folder, canvases and CSV files are skipped. You choose which notes to import after the upload."
+              title={t('Upload your vault')}
+              text={t('Zip the vault folder and upload the .zip file. Its folders become pages with their notes inside, and a note named like its folder (Projects/Projects.md) becomes that folder’s page. Images and files that notes link to or embed are attached to those pages. The .obsidian/ settings folder, canvases and CSV files are skipped. You choose which notes to import after the upload.')}
               className="text-sm font-semibold text-foreground"
             />
             <p className="text-sm text-muted-foreground">
-              To find the vault folder, open the vault switcher in Obsidian (bottom left) and choose{' '}
-              <span className="font-medium text-foreground">Reveal vault in system explorer</span>. Then right-click the folder
-              and choose <span className="font-medium text-foreground">Compress</span> (macOS) or{' '}
-              <span className="font-medium text-foreground">Compress to ZIP file</span> (Windows).
+              {t('To find the vault folder, open the vault switcher in Obsidian (bottom left) and choose')}{' '}
+              <span className="font-medium text-foreground">{t('Reveal vault in system explorer')}</span>{t('. Then right-click the folder and choose')} <span className="font-medium text-foreground">{t('Compress')}</span> {t('(macOS) or')}{' '}
+              <span className="font-medium text-foreground">{t('Compress to ZIP file')}</span> {t('(Windows).')}
             </p>
           </div>
           {upload ? (
             <div className="flex flex-col gap-2" role="status" aria-live="polite">
               <div className="flex items-center gap-2 text-sm">
                 <Spinner className="size-4 text-muted-foreground" />
-                <span className="min-w-0 flex-1 truncate text-foreground">Uploading {upload.name}…</span>
+                <span className="min-w-0 flex-1 truncate text-foreground">{t('Uploading')} {upload.name}…</span>
                 <span className="shrink-0 text-muted-foreground tabular-nums">{Math.round(upload.fraction * 100)}%</span>
               </div>
-              <ProgressBar done={Math.round(upload.fraction * 100)} total={100} label="Upload progress" />
+              <ProgressBar done={Math.round(upload.fraction * 100)} total={100} label={t('Upload progress')} />
               <div>
                 <Button type="button" variant="outline" size="sm" onClick={() => upload.controller.abort()}>
-                  Cancel upload
+                  {t('Cancel upload')}
                 </Button>
               </div>
             </div>
@@ -124,17 +124,17 @@ function UploadStep({ workspaceId }: { workspaceId: string }) {
               }}
             >
               <DocumentUpload className="size-6 text-muted-foreground/70" />
-              <p className="text-sm text-muted-foreground">Drop the vault’s .zip file here, or</p>
+              <p className="text-sm text-muted-foreground">{t('Drop the vault’s .zip file here, or')}</p>
               <input
                 ref={input}
                 type="file"
                 accept=".zip,application/zip"
                 className="hidden"
-                aria-label="Vault .zip file"
+                aria-label={t('Vault .zip file')}
                 onChange={(event) => void send(event.target.files?.[0])}
               />
               <Button type="button" variant="outline" onClick={() => input.current?.click()}>
-                Choose file
+                {t('Choose file')}
               </Button>
             </div>
           )}
@@ -143,7 +143,7 @@ function UploadStep({ workspaceId }: { workspaceId: string }) {
               {error.message}{' '}
               {error.inProgress && running ? (
                 <Link className="text-primary underline underline-offset-2" to={`${NEW_IMPORT}/${running.id}`}>
-                  Open the running import
+                  {t('Open the running import')}
                 </Link>
               ) : null}
             </p>
@@ -187,10 +187,10 @@ function ScanningStep({ workspaceId, item }: { workspaceId: string; item: Obsidi
       <ImportBody>
         <div className="flex flex-col items-center gap-3 py-16 text-center" role="status">
           <Spinner className="size-6 text-muted-foreground" />
-          <p className="text-sm font-medium text-foreground">Reading “{item.file_name}”…</p>
-          <p className="max-w-sm text-sm text-muted-foreground">Checking the archive and listing its notes. Large vaults take a minute.</p>
+          <p className="text-sm font-medium text-foreground">{t('Reading “')}{item.file_name}”…</p>
+          <p className="max-w-sm text-sm text-muted-foreground">{t('Checking the archive and listing its notes. Large vaults take a minute.')}</p>
           <Button type="button" variant="outline" size="sm" disabled={cancel.pending} onClick={() => void cancel.request(false)}>
-            Cancel
+            {t('Cancel')}
           </Button>
         </div>
       </ImportBody>
@@ -207,11 +207,11 @@ function ChooseStep({ workspaceId, item }: { workspaceId: string; item: Obsidian
   return (
     <>
       <ImportHeader
-        title="Choose notes"
+        title={t('Choose notes')}
         detail={item.file_name}
         actions={
           <Button type="button" variant="ghost" size="sm" disabled={cancel.pending} onClick={() => void cancel.request(false)}>
-            Cancel
+            {t('Cancel')}
           </Button>
         }
       />
@@ -223,7 +223,7 @@ function ChooseStep({ workspaceId, item }: { workspaceId: string; item: Obsidian
             {scan.isError ? obsidianImportErrorMessage(scan.error) : 'The scanned note list is not available.'}
           </p>
           <Button type="button" variant="outline" size="sm" onClick={() => void scan.refetch()}>
-            Retry
+            {t('Retry')}
           </Button>
         </div>
       ) : (
@@ -250,19 +250,19 @@ function ImportingStep({ workspaceId, item }: { workspaceId: string; item: Obsid
               {item.status === 'queued' ? 'Waiting for the import to start…' : 'Importing notes…'}
             </p>
           </div>
-          <ProgressBar done={done + failed} total={total} label="Import progress" />
+          <ProgressBar done={done + failed} total={total} label={t('Import progress')} />
           <div className="flex items-center gap-4 text-sm text-muted-foreground">
             <span>
-              {done} of {total} pages imported
+              {done} of {total} {t('pages imported')}
             </span>
-            {failed > 0 ? <span className="text-destructive">{failed} failed</span> : null}
+            {failed > 0 ? <span className="text-destructive">{failed} {t('failed')}</span> : null}
             <span className="flex-1" />
             <Button type="button" variant="outline" size="sm" disabled={cancel.pending} onClick={() => void cancel.request(true)}>
-              Cancel import
+              {t('Cancel import')}
             </Button>
           </div>
           <p className="text-sm text-muted-foreground">
-            You can leave this page; the import continues on the server and new pages appear in the sidebar as they are created.
+            {t('You can leave this page; the import continues on the server and new pages appear in the sidebar as they are created.')}
           </p>
         </section>
       </ImportBody>
@@ -328,19 +328,19 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: Obsidian
               <p className="text-sm text-muted-foreground">{item.error}</p>
             )
           ) : null}
-          {destination && item.progress.total > 0 ? <p className="text-sm text-muted-foreground">Destination: {destination}</p> : null}
+          {destination && item.progress.total > 0 ? <p className="text-sm text-muted-foreground">{t('Destination:')} {destination}</p> : null}
         </section>
         {item.progress.total > 0 ? (
           <div className="grid grid-cols-3 gap-2 max-[599px]:grid-cols-1">
-            <Stat label="Pages imported" value={item.progress.done} />
-            <Stat label="Files imported" value={report?.files_imported ?? 0} />
-            <Stat label="Pages failed" value={item.progress.failed} />
+            <Stat label={t('Pages imported')} value={item.progress.done} />
+            <Stat label={t('Files imported')} value={report?.files_imported ?? 0} />
+            <Stat label={t('Pages failed')} value={item.progress.failed} />
           </div>
         ) : null}
         <ImportedPages rootIds={item.root_page_ids} pages={tree.data} />
         {notes.length > 0 || (skipped && skipped.total > 0) ? (
-          <section className="flex flex-col gap-2" aria-label="Conversion notes">
-            <h3 className="text-xs font-medium text-muted-foreground">Conversion notes</h3>
+          <section className="flex flex-col gap-2" aria-label={t('Conversion notes')}>
+            <h3 className="text-xs font-medium text-muted-foreground">{t('Conversion notes')}</h3>
             {notes.map((note) => (
               <p key={note} className="text-sm text-foreground">
                 {note}
@@ -348,14 +348,14 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: Obsidian
             ))}
             {skipped && skipped.total > 0 ? (
               <p className="text-sm text-foreground">
-                Skipped files: <span className="text-muted-foreground">{skipped.parts.join(', ')}</span>
+                {t('Skipped files:')} <span className="text-muted-foreground">{skipped.parts.join(', ')}</span>
               </p>
             ) : null}
           </section>
         ) : null}
         {report && report.failures.length > 0 ? (
-          <section className="flex flex-col gap-2" aria-label="Failed pages">
-            <h3 className="text-xs font-medium text-muted-foreground">Failed pages</h3>
+          <section className="flex flex-col gap-2" aria-label={t('Failed pages')}>
+            <h3 className="text-xs font-medium text-muted-foreground">{t('Failed pages')}</h3>
             <ul className="flex flex-col border-t border-border">
               {report.failures.map((failure) => (
                 <li key={failure.path} className="flex flex-col gap-0.5 border-b border-border px-1 py-2">
@@ -400,17 +400,17 @@ export function ObsidianImportPane({ workspaceId, importId }: { workspaceId: str
         <div className="flex flex-1 flex-col p-6">
           <EmptyState
             icon={Import}
-            title={missing ? 'Import not found' : 'Import unavailable'}
-            description={missing ? 'This import does not exist or belongs to someone else.' : 'The server could not load this import.'}
+            title={missing ? t('Import not found') : t('Import unavailable')}
+            description={missing ? t('This import does not exist or belongs to someone else.') : t('The server could not load this import.')}
             action={
               <div className="flex gap-2">
                 {missing ? null : (
                   <Button type="button" variant="outline" onClick={() => void query.refetch()}>
-                    Retry
+                    {t('Retry')}
                   </Button>
                 )}
                 <Link className={buttonVariants({ variant: 'outline' })} to={NEW_IMPORT}>
-                  New import
+                  {t('New import')}
                 </Link>
               </div>
             }

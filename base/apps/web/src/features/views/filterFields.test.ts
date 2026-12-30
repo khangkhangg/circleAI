@@ -55,10 +55,10 @@ test('parent chips read identifier and title, "No parent", "Deleted task", or a 
   expect(valueSummary({ field: 'parent', operator: 'is', value: ['a', 'b', 'c'] }, options)).toBe('3 tasks')
 })
 
-test('the sub-issues filter offers has / none with one operator', () => {
+test('the sub-tasks filter offers has / none with one operator', () => {
   expect(FIELD_META.sub_issues.operators).toEqual(['is'])
-  expect(valueOptions({ field: 'sub_issues' }, FILTER_OPTIONS).map((option) => [option.value, option.label])).toEqual([['has', 'Has sub-issues'], ['none', 'No sub-issues']])
-  expect(valueSummary({ field: 'sub_issues', operator: 'is', value: ['has'] }, FILTER_OPTIONS)).toBe('Has sub-issues')
+  expect(valueOptions({ field: 'sub_issues' }, FILTER_OPTIONS).map((option) => [option.value, option.label])).toEqual([['has', 'Has sub-tasks'], ['none', 'No sub-tasks']])
+  expect(valueSummary({ field: 'sub_issues', operator: 'is', value: ['has'] }, FILTER_OPTIONS)).toBe('Has sub-tasks')
 })
 
 const custom = (fieldId: string, operator: Condition['operator'], value?: unknown): Condition => ({ field: 'custom_field', field_id: fieldId, operator, ...(value !== undefined && { value }) })

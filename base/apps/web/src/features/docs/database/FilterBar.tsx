@@ -17,6 +17,7 @@ import { OPERATOR_LABELS, RELATIVE_DATES, allOf, newRule, operatorsOf, ruleNeeds
 import { filterTypeOf } from '@orbit/database/formula/values'
 import { filterProperty } from '@orbit/database/formula/values'
 import { PROPERTY_TYPES } from './propertyMeta'
+import { t } from '@/features/circleai/i18n'
 
 interface FilterBarProps {
   properties: Property[]
@@ -42,7 +43,7 @@ export function FilterBar({ properties, config, onConfig, openRule, onOpenRule, 
   const setRules = (next: DatabaseFilterRule[]) => onConfig({ ...config, filter: allOf(next) })
   if (rules === null || advanced) {
     return (
-      <div role="toolbar" aria-label="Filters" className="flex flex-wrap items-center gap-1.5 py-1.5">
+      <div role="toolbar" aria-label={t('Filters')} className="flex flex-wrap items-center gap-1.5 py-1.5">
         <FilterChip>
           <Popover open={advanced} onOpenChange={onAdvanced}>
             <PopoverTrigger
@@ -62,7 +63,7 @@ export function FilterBar({ properties, config, onConfig, openRule, onOpenRule, 
           <Button
             type="button"
             variant="ghost"
-            aria-label="Remove all filters"
+            aria-label={t('Remove all filters')}
             className="h-auto w-6 rounded-none border-0 border-l border-l-border px-0 text-muted-foreground"
             onClick={() => {
               onAdvanced(false)
@@ -76,7 +77,7 @@ export function FilterBar({ properties, config, onConfig, openRule, onOpenRule, 
     )
   }
   return (
-    <div role="toolbar" aria-label="Filters" className="flex flex-wrap items-center gap-1.5 py-1.5">
+    <div role="toolbar" aria-label={t('Filters')} className="flex flex-wrap items-center gap-1.5 py-1.5">
       {rules.map((rule, index) => {
         const property = byId.get(rule.property_id)
         if (!property) return null
@@ -98,7 +99,7 @@ export function FilterBar({ properties, config, onConfig, openRule, onOpenRule, 
       {rules.length < MAX_RULES ? (
         <PropertyPicker
           properties={properties}
-          label="Add filter"
+          label={t('Add filter')}
           onPick={(property) => {
             setRules([...rules, newRule(property)])
             onOpenRule(rules.length)
@@ -107,7 +108,7 @@ export function FilterBar({ properties, config, onConfig, openRule, onOpenRule, 
           trigger={
             <Button type="button" variant="ghost" size="sm" className="text-muted-foreground">
               <Add />
-              Add filter
+              {t('Add filter')}
             </Button>
           }
         />
@@ -134,9 +135,9 @@ export function PropertyPicker({ properties, label, onPick, onAdvanced, trigger,
       <PopoverTrigger render={trigger} />
       <PopoverContent align="start" className="w-60 gap-0 p-0">
         <Command label={label} loop>
-          <CommandInput autoFocus aria-label={label} placeholder="Property…" />
+          <CommandInput autoFocus aria-label={label} placeholder={t('Property…')} />
           <CommandList>
-            <CommandEmpty className="py-3 text-center text-xs text-muted-foreground">No properties</CommandEmpty>
+            <CommandEmpty className="py-3 text-center text-xs text-muted-foreground">{t('No properties')}</CommandEmpty>
             <CommandGroup>
               {properties.map((property) => {
                 const Icon = PROPERTY_TYPES[property.type].icon
@@ -169,7 +170,7 @@ export function PropertyPicker({ properties, label, onPick, onAdvanced, trigger,
                     }}
                   >
                     <Add className="text-muted-foreground" />
-                    Add advanced filter
+                    {t('Add advanced filter')}
                   </CommandItem>
                 </CommandGroup>
               </>
@@ -245,7 +246,7 @@ function RuleEditor({ rule, property: source, onChange }: { rule: DatabaseFilter
         <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{property.name}</span>
         {operators.length > 1 ? (
           <Select items={items} value={rule.operator} onValueChange={(value) => value && setOperator(value as DatabaseFilterOperator)}>
-            <SelectTrigger size="sm" aria-label="Operator" className="w-auto shrink-0">
+            <SelectTrigger size="sm" aria-label={t('Operator')} className="w-auto shrink-0">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -276,7 +277,7 @@ export function RuleValue({ rule, property, onChange }: { rule: DatabaseFilterRu
     // A list rollup (number and date rollups edit as their result, `filterProperty`).
     case 'rollup':
       return (
-        <Input autoFocus aria-label="Value" placeholder="Value" value={typeof value === 'string' ? value : ''} onChange={(event) => onChange(event.target.value)} />
+        <Input autoFocus aria-label={t('Value')} placeholder={t('Value')} value={typeof value === 'string' ? value : ''} onChange={(event) => onChange(event.target.value)} />
       )
     case 'number':
     case 'unique_id':
@@ -284,8 +285,8 @@ export function RuleValue({ rule, property, onChange }: { rule: DatabaseFilterRu
         <Input
           autoFocus
           type="number"
-          aria-label="Value"
-          placeholder="Value"
+          aria-label={t('Value')}
+          placeholder={t('Value')}
           value={typeof value === 'number' ? String(value) : ''}
           onChange={(event) => onChange(event.target.value === '' ? null : Number(event.target.value))}
         />
@@ -344,7 +345,7 @@ export function RuleValue({ rule, property, onChange }: { rule: DatabaseFilterRu
       return (
         <div className="flex flex-col gap-2">
           <Select items={items} value={relative ? (value as string) : 'exact'} onValueChange={(next) => next && onChange(next === 'exact' ? null : next)}>
-            <SelectTrigger size="sm" aria-label="Date" className="w-full">
+            <SelectTrigger size="sm" aria-label={t('Date')} className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -358,7 +359,7 @@ export function RuleValue({ rule, property, onChange }: { rule: DatabaseFilterRu
           {relative ? null : (
             <Input
               type="date"
-              aria-label="Exact date"
+              aria-label={t('Exact date')}
               value={typeof value === 'string' ? value.slice(0, 10) : ''}
               onChange={(event) => onChange(event.target.value || null)}
             />
@@ -371,10 +372,10 @@ export function RuleValue({ rule, property, onChange }: { rule: DatabaseFilterRu
 
 function IdList({ ids, items, onChange }: { ids: string[]; items: { id: string; keywords: string[]; label: ReactElement }[]; onChange: (ids: string[]) => void }) {
   return (
-    <Command label="Values" loop className="rounded-md! border border-border p-0">
-      <CommandInput autoFocus aria-label="Search values" placeholder="Search…" />
+    <Command label={t('Values')} loop className="rounded-md! border border-border p-0">
+      <CommandInput autoFocus aria-label={t('Search values')} placeholder={t('Search…')} />
       <CommandList className="max-h-56">
-        <CommandEmpty className="py-3 text-center text-xs text-muted-foreground">Nothing found</CommandEmpty>
+        <CommandEmpty className="py-3 text-center text-xs text-muted-foreground">{t('Nothing found')}</CommandEmpty>
         <CommandGroup>
           {items.map((item) => (
             <CommandItem

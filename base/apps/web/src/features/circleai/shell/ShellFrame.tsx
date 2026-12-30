@@ -3,6 +3,7 @@ import { useLocation } from 'react-router'
 import { PanelRail } from './panelRail'
 import { PhoneBar, type Action } from './PhoneBar'
 import { DoneIcon, SettingsIcon, WarnIcon } from './icons'
+import { currentOf } from './model'
 import { Rail } from './Rail'
 import { Sidebar, type SidebarProps } from './Sidebar'
 import { t } from '@/features/circleai/i18n'
@@ -35,7 +36,7 @@ export function ShellFrame({ sidebar, panelOpen = false, header, panel, phoneMor
   const [paged, setPaged] = useState(false)
   const beside = panelOpen || paged
   const rail = collapsed || narrow || (compact && beside)
-  const current = /\/inbox\b/.test(pathname) ? 'inbox' : /\/my-tasks\b/.test(pathname) ? 'my-tasks' : /^\/projects/.test(pathname) ? 'projects' : /^\/docs/.test(pathname) ? 'docs' : undefined
+  const current = currentOf(pathname)
   const moreLinks = [
     ...(sidebar.links ?? []).filter((link) => link.to !== '/docs'),
     { to: '/objectives', label: t('Objectives'), icon: <DoneIcon className="size-5" /> },

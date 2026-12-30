@@ -35,6 +35,7 @@ import { GripIcon } from './GripIcon'
 import { Pill } from './cells/Pill'
 import { PROPERTY_TYPES } from './propertyMeta'
 import { writeClipboard } from '@/lib/clipboard'
+import { t } from '@/features/circleai/i18n'
 
 const MAX_LABEL = 200
 const MAX_TEXT = 2_000
@@ -73,7 +74,7 @@ export function DatabaseFormView({ database, viewId, form, onForm }: DatabaseFor
             state={{ back: `${location.pathname}${location.search}${location.hash}` } satisfies FormPageState}
           >
             <Maximize4 className="size-4" />
-            Open form
+            {t('Open form')}
           </Link>
         ) : null}
         {onForm ? (
@@ -84,7 +85,7 @@ export function DatabaseFormView({ database, viewId, form, onForm }: DatabaseFor
         ) : null}
         <Button type="button" variant="ghost" size="sm" onClick={copyLink}>
           <Link2 className="size-4" />
-          Copy form link
+          {t('Copy form link')}
         </Button>
       </div>
       {building ? <FormBuilder database={database} form={form} onForm={onForm} /> : <FormFill database={database} viewId={viewId} form={form} preview={preview} />}
@@ -139,7 +140,7 @@ export function FormFill({ database, viewId, form, preview = false }: FormFillPr
               setAnswers({})
             }}
           >
-            Submit another answer
+            {t('Submit another answer')}
           </Button>
         </div>
       </FormColumn>
@@ -166,11 +167,11 @@ export function FormFill({ database, viewId, form, preview = false }: FormFillPr
         <header className="flex flex-col gap-1.5">
           <h2 className="text-2xl font-semibold">{title}</h2>
           {form.description ? <p className="text-sm whitespace-pre-wrap text-muted-foreground">{form.description}</p> : null}
-          {preview ? <p className="text-xs text-muted-foreground">Preview: answers are not sent.</p> : null}
+          {preview ? <p className="text-xs text-muted-foreground">{t('Preview: answers are not sent.')}</p> : null}
         </header>
         {closed ? (
           <p role="status" className="rounded-md border border-border px-3 py-2 text-sm text-muted-foreground">
-            This form does not take answers right now.
+            {t('This form does not take answers right now.')}
           </p>
         ) : null}
         {questions.map((question) => {
@@ -272,7 +273,7 @@ function AnswerInput({ id, property, value, invalid, disabled, onChange }: Answe
       const multi = property.type === 'multi_select'
       const chosen = multi ? (Array.isArray(value) ? (value as string[]) : []) : typeof value === 'string' ? [value] : []
       const choices = options(property)
-      if (choices.length === 0) return <p className="text-sm text-muted-foreground">No options yet.</p>
+      if (choices.length === 0) return <p className="text-sm text-muted-foreground">{t('No options yet.')}</p>
       return (
         <div id={id} role={multi ? 'group' : 'radiogroup'} aria-invalid={invalid || undefined} className="flex flex-wrap gap-1.5">
           {choices.map((option) => {
@@ -350,9 +351,9 @@ function PeopleInput({ id, property, ids, disabled, onChange }: { id: string; pr
         <PopoverTrigger render={<Button id={id} type="button" variant="outline" size="sm" disabled={disabled} />}>{ids.length > 0 ? 'Change' : 'Choose people'}</PopoverTrigger>
         <PopoverContent align="start" className="w-64 gap-0 p-0">
           <Command label={property.name} loop>
-            <CommandInput autoFocus aria-label={`Search ${property.name}`} placeholder="Search people…" />
+            <CommandInput autoFocus aria-label={`Search ${property.name}`} placeholder={t('Search people…')} />
             <CommandList>
-              <CommandEmpty className="py-3 text-center text-xs text-muted-foreground">No people</CommandEmpty>
+              <CommandEmpty className="py-3 text-center text-xs text-muted-foreground">{t('No people')}</CommandEmpty>
               <CommandGroup>
                 {[...users.values()].map((user) => (
                   <CommandItem key={user.id} value={user.id} keywords={[user.name, user.email]} data-checked={ids.includes(user.id) || undefined} onSelect={() => toggle(user.id)}>
@@ -391,10 +392,10 @@ function FormBuilder({ database, form, onForm }: { database: Database; form: Dat
   return (
     <FormColumn>
       <div className="flex flex-col gap-2">
-        <Input aria-label="Form title" placeholder={database.database.title || 'Form title'} className="h-10 text-xl font-semibold md:text-xl" maxLength={MAX_LABEL} value={form.title ?? ''} onChange={(event) => text('title', event.target.value)} />
-        <Textarea aria-label="Form description" placeholder="Description (optional)" maxLength={MAX_TEXT} value={form.description ?? ''} onChange={(event) => text('description', event.target.value)} />
+        <Input aria-label={t('Form title')} placeholder={database.database.title || t('Form title')} className="h-10 text-xl font-semibold md:text-xl" maxLength={MAX_LABEL} value={form.title ?? ''} onChange={(event) => text('title', event.target.value)} />
+        <Textarea aria-label={t('Form description')} placeholder={t('Description (optional)')} maxLength={MAX_TEXT} value={form.description ?? ''} onChange={(event) => text('description', event.target.value)} />
       </div>
-      <ol aria-label="Questions" className="flex flex-col gap-2" onDragOver={(event) => dragged !== null && event.preventDefault()} onDrop={drop}>
+      <ol aria-label={t('Questions')} className="flex flex-col gap-2" onDragOver={(event) => dragged !== null && event.preventDefault()} onDrop={drop}>
         {questions.map((question, index) => (
           <QuestionCard
             key={question.property.id}
@@ -416,23 +417,23 @@ function FormBuilder({ database, form, onForm }: { database: Database; form: Dat
           />
         ))}
       </ol>
-      {questions.length === 0 ? <p className="text-sm text-muted-foreground">Add a question: each answer fills that property of a new row.</p> : null}
+      {questions.length === 0 ? <p className="text-sm text-muted-foreground">{t('Add a question: each answer fills that property of a new row.')}</p> : null}
       <AddQuestion database={database} form={form} onForm={onForm} />
       <div className="flex flex-col gap-3 rounded-lg border border-border p-3">
         <div className="flex items-center justify-between gap-3 text-sm">
           <span className="inline-flex items-center gap-1.5">
-            <label htmlFor={acceptingId}>Accepting answers</label>
-            <InfoTip text="Members who can open this database can submit. Each answer adds a row." />
+            <label htmlFor={acceptingId}>{t('Accepting answers')}</label>
+            <InfoTip text={t('Members who can open this database can submit. Each answer adds a row.')} />
           </span>
           <Switch id={acceptingId} checked={form.access !== 'closed'} onCheckedChange={(open) => onForm({ ...form, access: open ? 'members' : 'closed' })} />
         </div>
         <label className="flex flex-col gap-1 text-sm">
-          Submit button
-          <Input placeholder="Submit" maxLength={MAX_LABEL} value={form.submit_label ?? ''} onChange={(event) => text('submit_label', event.target.value)} />
+          {t('Submit button')}
+          <Input placeholder={t('Submit')} maxLength={MAX_LABEL} value={form.submit_label ?? ''} onChange={(event) => text('submit_label', event.target.value)} />
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          Thank-you message
-          <Textarea placeholder="Your answer was added to the database." maxLength={MAX_TEXT} value={form.confirmation ?? ''} onChange={(event) => text('confirmation', event.target.value)} />
+          {t('Thank-you message')}
+          <Textarea placeholder={t('Your answer was added to the database.')} maxLength={MAX_TEXT} value={form.confirmation ?? ''} onChange={(event) => text('confirmation', event.target.value)} />
         </label>
       </div>
     </FormColumn>
@@ -495,24 +496,24 @@ function QuestionCard({ question, first, last, dragging, dropBefore, dropAfter, 
           <span className="truncate">{property.name}</span>
         </div>
         <Input aria-label={`Question for ${property.name}`} placeholder={property.name} maxLength={MAX_LABEL} value={question.label === property.name ? '' : question.label} onChange={(event) => onChange({ label: event.target.value || undefined })} />
-        <Input aria-label={`Help text for ${property.name}`} placeholder="Help text (optional)" maxLength={MAX_TEXT} className="text-xs" value={question.description} onChange={(event) => onChange({ description: event.target.value || undefined })} />
+        <Input aria-label={`Help text for ${property.name}`} placeholder={t('Help text (optional)')} maxLength={MAX_TEXT} className="text-xs" value={question.description} onChange={(event) => onChange({ description: event.target.value || undefined })} />
         <label className="flex items-center gap-2 pt-1 text-xs">
           <Switch size="sm" checked={question.required} onCheckedChange={(required) => onChange({ required })} />
-          Required
+          {t('Required')}
         </label>
       </div>
       <div className="flex flex-col gap-0.5">
-        <Tip label="Move up">
+        <Tip label={t('Move up')}>
           <Button type="button" variant="ghost" size="icon-xs" aria-label={`Move ${property.name} up`} disabled={first} onClick={() => onMove(-1)}>
             <ChevronUp />
           </Button>
         </Tip>
-        <Tip label="Move down">
+        <Tip label={t('Move down')}>
           <Button type="button" variant="ghost" size="icon-xs" aria-label={`Move ${property.name} down`} disabled={last} onClick={() => onMove(1)}>
             <ChevronDown />
           </Button>
         </Tip>
-        <Tip label="Remove question">
+        <Tip label={t('Remove question')}>
           <Button type="button" variant="ghost" size="icon-xs" aria-label={`Remove ${property.name}`} className="text-muted-foreground hover:text-destructive" onClick={onRemove}>
             <Trash />
           </Button>
@@ -543,16 +544,16 @@ function AddQuestion({ database, form, onForm }: { database: Database; form: Dat
     >
       <PopoverTrigger render={<Button type="button" variant="ghost" size="sm" className="self-start text-muted-foreground" />}>
         <Add className="size-4" />
-        Add question
+        {t('Add question')}
       </PopoverTrigger>
       <PopoverContent align="start" className="w-64 gap-0 p-0">
         {creating ? (
           <NewPropertyForm onCreate={(name, type) => createProperty.mutate({ name, type }, { onSuccess: (property) => add(property.id) })} />
         ) : (
-          <Command label="Add question" loop>
-            <CommandInput autoFocus aria-label="Search properties" placeholder="Search properties…" />
+          <Command label={t('Add question')} loop>
+            <CommandInput autoFocus aria-label={t('Search properties')} placeholder={t('Search properties…')} />
             <CommandList>
-              <CommandEmpty className="py-3 text-center text-xs text-muted-foreground">No properties</CommandEmpty>
+              <CommandEmpty className="py-3 text-center text-xs text-muted-foreground">{t('No properties')}</CommandEmpty>
               <CommandGroup>
                 {addable.map((property) => {
                   const Icon = PROPERTY_TYPES[property.type]?.icon
@@ -566,7 +567,7 @@ function AddQuestion({ database, form, onForm }: { database: Database; form: Dat
                 {canEditSchema ? (
                   <CommandItem value="new-property" keywords={['new', 'create']} onSelect={() => setCreating(true)}>
                     <Add className="text-muted-foreground" />
-                    New property
+                    {t('New property')}
                   </CommandItem>
                 ) : null}
               </CommandGroup>

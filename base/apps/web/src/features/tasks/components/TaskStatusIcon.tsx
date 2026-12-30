@@ -21,7 +21,7 @@ export function TaskStatusIcon({
   }
   if (!status) {
     return (
-      <svg {...common} aria-label={t('No status')}>
+      <svg {...common} aria-label={t('Backlog')}>
         <circle cx="7" cy="7" r="5.5" stroke="var(--muted-foreground)" strokeWidth="1.5" strokeDasharray="2 2" />
       </svg>
     )

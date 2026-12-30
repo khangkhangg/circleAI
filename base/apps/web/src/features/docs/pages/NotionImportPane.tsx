@@ -31,6 +31,7 @@ import { NotionImportChooser } from '@/features/docs/components/NotionImportChoo
 import { ImportBody, ImportHeader, ImportedPages, ProgressBar, RecentImports, Stat } from '@/features/docs/components/ImportParts'
 import { destinationLabel } from '@/features/docs/import/destination'
 import { useQueryClient } from '@tanstack/react-query'
+import { t } from '@/features/circleai/i18n'
 
 const TOKEN_URL = 'https://www.notion.so/developers/tokens'
 
@@ -65,17 +66,17 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
 
   return (
     <>
-      <ImportHeader title="Import from Notion" />
+      <ImportHeader title={t('Import from Notion')} />
       <ImportBody>
         <section className="flex flex-col gap-4 rounded-lg border border-border p-5">
           <div className="flex flex-col gap-1">
-            <h2 className="text-sm font-semibold text-foreground">Connect Notion</h2>
+            <h2 className="text-sm font-semibold text-foreground">{t('Connect Notion')}</h2>
             <p className="text-sm text-muted-foreground">
-              Create a personal access token at{' '}
+              {t('Create a personal access token at')}{' '}
               <a className="text-primary underline underline-offset-2" href={TOKEN_URL} target="_blank" rel="noreferrer noopener">
                 {TOKEN_URL}
               </a>{' '}
-              (it can read everything you can see in Notion). CircleAI keeps it encrypted only until the import finishes.
+              {t('(it can read everything you can see in Notion). CircleAI keeps it encrypted only until the import finishes.')}
             </p>
           </div>
           <form className="flex flex-col gap-3" onSubmit={(event) => void submit(event)} autoComplete="off">
@@ -98,7 +99,7 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
                 {notionImportErrorMessage(error)}{' '}
                 {isImportInProgress(error) && running ? (
                   <Link className="text-primary underline underline-offset-2" to={`/docs/import/${running.id}`}>
-                    Open the running import
+                    {t('Open the running import')}
                   </Link>
                 ) : null}
               </p>
@@ -106,7 +107,7 @@ function ConnectStep({ workspaceId }: { workspaceId: string }) {
             <div>
               <Button type="submit" disabled={!token.trim() || pending}>
                 {pending ? <Spinner className="size-4" /> : null}
-                Scan workspace
+                {t('Scan workspace')}
               </Button>
             </div>
           </form>
@@ -148,16 +149,16 @@ function ScanningStep({ workspaceId, item }: { workspaceId: string; item: Notion
   const cancel = useCancel(workspaceId, item)
   return (
     <>
-      <ImportHeader title="Import from Notion" detail={item.notion_workspace_name} />
+      <ImportHeader title={t('Import from Notion')} detail={item.notion_workspace_name} />
       <ImportBody>
         <div className="flex flex-col items-center gap-3 py-16 text-center" role="status">
           <Spinner className="size-6 text-muted-foreground" />
           <p className="text-sm font-medium text-foreground">
-            Scanning {item.notion_workspace_name ? `“${item.notion_workspace_name}”` : 'your Notion workspace'}…
+            {t('Scanning')} {item.notion_workspace_name ? `“${item.notion_workspace_name}”` : 'your Notion workspace'}…
           </p>
-          <p className="max-w-sm text-sm text-muted-foreground">Listing every page the token can see. Large workspaces take a minute.</p>
+          <p className="max-w-sm text-sm text-muted-foreground">{t('Listing every page the token can see. Large workspaces take a minute.')}</p>
           <Button type="button" variant="outline" size="sm" disabled={cancel.pending} onClick={() => void cancel.request(false)}>
-            Cancel
+            {t('Cancel')}
           </Button>
         </div>
       </ImportBody>
@@ -171,7 +172,7 @@ function ImportingStep({ workspaceId, item }: { workspaceId: string; item: Notio
   const { done, total, failed } = item.progress
   return (
     <>
-      <ImportHeader title="Import from Notion" detail={item.notion_workspace_name} />
+      <ImportHeader title={t('Import from Notion')} detail={item.notion_workspace_name} />
       <ImportBody>
         <section className="flex flex-col gap-4 py-10" role="status" aria-live="polite">
           <div className="flex items-center gap-2">
@@ -180,19 +181,19 @@ function ImportingStep({ workspaceId, item }: { workspaceId: string; item: Notio
               {item.status === 'queued' ? 'Waiting for the import to start…' : 'Importing pages…'}
             </p>
           </div>
-          <ProgressBar done={done + failed} total={total} label="Import progress" />
+          <ProgressBar done={done + failed} total={total} label={t('Import progress')} />
           <div className="flex items-center gap-4 text-sm text-muted-foreground">
             <span>
-              {done} of {total} pages imported
+              {done} of {total} {t('pages imported')}
             </span>
-            {failed > 0 ? <span className="text-destructive">{failed} failed</span> : null}
+            {failed > 0 ? <span className="text-destructive">{failed} {t('failed')}</span> : null}
             <span className="flex-1" />
             <Button type="button" variant="outline" size="sm" disabled={cancel.pending} onClick={() => void cancel.request(true)}>
-              Cancel import
+              {t('Cancel import')}
             </Button>
           </div>
           <p className="text-sm text-muted-foreground">
-            You can leave this page; the import continues on the server and new pages appear in the sidebar as they are created.
+            {t('You can leave this page; the import continues on the server and new pages appear in the sidebar as they are created.')}
           </p>
         </section>
       </ImportBody>
@@ -238,7 +239,7 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: NotionIm
 
   return (
     <>
-      <ImportHeader title="Import from Notion" detail={item.notion_workspace_name} />
+      <ImportHeader title={t('Import from Notion')} detail={item.notion_workspace_name} />
       <ImportBody>
         <section className="flex flex-col gap-3">
           <div className="flex items-center gap-2">
@@ -250,19 +251,19 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: NotionIm
             <h2 className="text-base font-semibold text-foreground">{headline}</h2>
           </div>
           {item.error ? <p className="text-sm text-muted-foreground">{item.error}</p> : null}
-          {destination && item.progress.total > 0 ? <p className="text-sm text-muted-foreground">Destination: {destination}</p> : null}
+          {destination && item.progress.total > 0 ? <p className="text-sm text-muted-foreground">{t('Destination:')} {destination}</p> : null}
         </section>
         {item.progress.total > 0 ? (
           <div className="grid grid-cols-3 gap-2 max-[599px]:grid-cols-1">
-            <Stat label="Pages imported" value={item.progress.done} />
-            <Stat label="Files imported" value={report?.files_imported ?? 0} />
-            <Stat label="Pages failed" value={item.progress.failed} />
+            <Stat label={t('Pages imported')} value={item.progress.done} />
+            <Stat label={t('Files imported')} value={report?.files_imported ?? 0} />
+            <Stat label={t('Pages failed')} value={item.progress.failed} />
           </div>
         ) : null}
         <ImportedPages rootIds={item.root_page_ids} pages={tree.data} />
         {notes.length > 0 || skipped.length > 0 || lossy.length > 0 ? (
-          <section className="flex flex-col gap-2" aria-label="Conversion notes">
-            <h3 className="text-xs font-medium text-muted-foreground">Conversion notes</h3>
+          <section className="flex flex-col gap-2" aria-label={t('Conversion notes')}>
+            <h3 className="text-xs font-medium text-muted-foreground">{t('Conversion notes')}</h3>
             {notes.map((note) => (
               <p key={note} className="text-sm text-foreground">
                 {note}
@@ -270,21 +271,21 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: NotionIm
             ))}
             {skipped.length > 0 ? (
               <p className="text-sm text-foreground">
-                Skipped blocks (not supported in CircleAI):{' '}
+                {t('Skipped blocks (not supported in CircleAI):')}{' '}
                 <span className="text-muted-foreground">{skipped.map(([kind, count]) => `${kind.replaceAll('_', ' ')} (${count})`).join(', ')}</span>
               </p>
             ) : null}
             {lossy.length > 0 ? (
               <p className="text-sm text-foreground">
-                Simplified blocks:{' '}
+                {t('Simplified blocks:')}{' '}
                 <span className="text-muted-foreground">{lossy.map(([kind, count]) => `${kind.replaceAll('_', ' ')} (${count})`).join(', ')}</span>
               </p>
             ) : null}
           </section>
         ) : null}
         {report && report.failures.length > 0 ? (
-          <section className="flex flex-col gap-2" aria-label="Failed pages">
-            <h3 className="text-xs font-medium text-muted-foreground">Failed pages</h3>
+          <section className="flex flex-col gap-2" aria-label={t('Failed pages')}>
+            <h3 className="text-xs font-medium text-muted-foreground">{t('Failed pages')}</h3>
             <ul className="flex flex-col border-t border-border">
               {report.failures.map((failure) => (
                 <li key={failure.notion_id} className="flex flex-col gap-0.5 border-b border-border px-1 py-2">
@@ -298,7 +299,7 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: NotionIm
         <div>
           <Link className={buttonVariants({ variant: 'outline' })} to="/docs/import">
             <Import className="size-4" />
-            Import more
+            {t('Import more')}
           </Link>
         </div>
       </ImportBody>
@@ -315,11 +316,11 @@ function ChooseStep({ workspaceId, item }: { workspaceId: string; item: NotionIm
   return (
     <>
       <ImportHeader
-        title="Choose pages"
+        title={t('Choose pages')}
         detail={item.notion_workspace_name}
         actions={
           <Button type="button" variant="ghost" size="sm" disabled={cancel.pending} onClick={() => void cancel.request(false)}>
-            Cancel
+            {t('Cancel')}
           </Button>
         }
       />
@@ -331,7 +332,7 @@ function ChooseStep({ workspaceId, item }: { workspaceId: string; item: NotionIm
             {scan.isError ? notionImportErrorMessage(scan.error) : 'The scanned page list is not available.'}
           </p>
           <Button type="button" variant="outline" size="sm" onClick={() => void scan.refetch()}>
-            Retry
+            {t('Retry')}
           </Button>
         </div>
       ) : (
@@ -363,21 +364,21 @@ export function NotionImportPane({ workspaceId, importId }: { workspaceId: strin
     const missing = isPageNotFound(query.error)
     content = (
       <>
-        <ImportHeader title="Import from Notion" />
+        <ImportHeader title={t('Import from Notion')} />
         <div className="flex flex-1 flex-col p-6">
           <EmptyState
             icon={Import}
-            title={missing ? 'Import not found' : 'Import unavailable'}
-            description={missing ? 'This import does not exist or belongs to someone else.' : 'The server could not load this import.'}
+            title={missing ? t('Import not found') : t('Import unavailable')}
+            description={missing ? t('This import does not exist or belongs to someone else.') : t('The server could not load this import.')}
             action={
               <div className="flex gap-2">
                 {missing ? null : (
                   <Button type="button" variant="outline" onClick={() => void query.refetch()}>
-                    Retry
+                    {t('Retry')}
                   </Button>
                 )}
                 <Link className={buttonVariants({ variant: 'outline' })} to="/docs/import">
-                  New import
+                  {t('New import')}
                 </Link>
               </div>
             }
@@ -388,7 +389,7 @@ export function NotionImportPane({ workspaceId, importId }: { workspaceId: strin
   } else {
     content = (
       <>
-        <ImportHeader title="Import from Notion" />
+        <ImportHeader title={t('Import from Notion')} />
         <div className="flex flex-1 items-center justify-center">
           <Spinner className="text-muted-foreground" />
         </div>

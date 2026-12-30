@@ -280,7 +280,7 @@ function TeamChooser({ workspaceId, item, tree }: { workspaceId: string; item: L
       </div>
       <div className="flex flex-wrap items-center gap-3 border-t border-border px-3 py-3">
         <p className="min-w-0 flex-1 text-xs text-muted-foreground">
-          {t('Each team becomes a new CircleAI project with its workflow states, issues, sub-issues, labels, comments, files and relations. Nobody is notified.')}
+          {t('Each team becomes a new CircleAI project with its workflow states, issues, sub-tasks, labels, comments, files and relations. Nobody is notified.')}
         </p>
         <div className="flex flex-col items-end gap-1.5">
           {start.isError ? (
@@ -406,7 +406,7 @@ function ResultStep({ workspaceId, item }: { workspaceId: string; item: LinearIm
       notes.push(t('{n1} issues had an assignee with no CircleAI member of the same email; they are unassigned and name the assignee. Assign them to a member in Settings → Import.', { n1: report.unmatched_assignees }))
     if (report.missing_files > 0) notes.push(t('{n1} Linear files could not be downloaded.', { n1: report.missing_files }))
     if (report.detached_sub_issues > 0)
-      notes.push(t('{n1} sub-issues are at the top level (parent in another team, or more than five levels deep); their description names the parent.', { n1: report.detached_sub_issues }))
+      notes.push(t('{n1} sub-tasks are at the top level (parent in another team, or more than five levels deep); their description names the parent.', { n1: report.detached_sub_issues }))
   }
   return (
     <>

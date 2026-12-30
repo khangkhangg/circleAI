@@ -347,6 +347,8 @@ class PageCost(unittest.TestCase):
 
     def orbit(self, path, method="GET", body=None):
         self.calls.append(path)
+        if method == "POST":  # no batch route here, so each project is read on its own
+            raise OSError("no route")
         base_path = path.split("?")[0]
         query = dict(part.split("=") for part in path.split("?")[1].split("&")) if "?" in path else {}
         if base_path == "/b/projects":

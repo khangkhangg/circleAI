@@ -80,7 +80,7 @@ function PinTile({ project, color, active, tabbable, onFocus, onTogglePin }: { p
   )
 }
 
-export function Rail({ role, user, links, inbox, myTasks, projects, activeProject, pinned = [], onTogglePin, onSearch, onRecord, onExpand, current, railAccountMenu }: SidebarProps & { onExpand: () => void; current: 'inbox' | 'my-tasks' | 'projects' | 'docs' }) {
+export function Rail({ role, user, links, inbox, myTasks, projects, activeProject, pinned = [], onTogglePin, onSearch, onRecord, onExpand, current, railAccountMenu }: SidebarProps & { onExpand: () => void; current: 'inbox' | 'my-tasks' | 'projects' | 'docs' | 'chat' | 'views' }) {
   const [roving, setRoving] = useState<string | null>(null)
   const tiles = projects.filter((project) => pinned.includes(project.id))
   const colors = pinColors(tiles.map((tile) => ({ id: tile.id, color: tile.color })))

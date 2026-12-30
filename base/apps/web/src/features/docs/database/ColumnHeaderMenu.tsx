@@ -34,6 +34,7 @@ import { ButtonConfigDialog } from './ButtonConfigDialog'
 import { FormulaDialog } from './FormulaDialog'
 import { UniqueIdPrefix } from './UniqueIdPrefix'
 import { PropertyOptions } from './PropertyOptions'
+import { t } from '@/features/circleai/i18n'
 
 const CURRENCIES = ['USD', 'EUR', 'GBP', 'JPY', 'CHF', 'CAD', 'AUD', 'HUF']
 
@@ -154,7 +155,7 @@ export function ColumnHeaderMenu({ property, config, onConfig, onFilter }: Colum
         <DropdownMenuContent align="start" className="w-60" finalFocus={() => !insertingRef.current}>
           <div className="p-1" onKeyDown={(event) => event.stopPropagation()}>
             <Input
-              aria-label="Property name"
+              aria-label={t('Property name')}
               value={name}
               readOnly={!canEditSchema}
               maxLength={200}
@@ -171,7 +172,7 @@ export function ColumnHeaderMenu({ property, config, onConfig, onFilter }: Colum
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
                 <Settings />
-                Edit property
+                {t('Edit property')}
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent className="w-56">
                 {property.type === 'select' || property.type === 'multi_select' || property.type === 'status' ? (
@@ -186,7 +187,7 @@ export function ColumnHeaderMenu({ property, config, onConfig, onFilter }: Colum
                   </>
                 ) : null}
                 <DropdownMenuGroup>
-                  <DropdownMenuLabel>Type</DropdownMenuLabel>
+                  <DropdownMenuLabel>{t('Type')}</DropdownMenuLabel>
                   <DropdownMenuRadioGroup value={property.type} onValueChange={(type) => void changeType(type as DatabasePropertyType)}>
                     {CREATABLE_TYPES.map((type) => {
                       const Icon = PROPERTY_TYPES[type].icon
@@ -203,16 +204,16 @@ export function ColumnHeaderMenu({ property, config, onConfig, onFilter }: Colum
                   <>
                     <DropdownMenuSeparator />
                     <DropdownMenuGroup>
-                      <DropdownMenuLabel>Format</DropdownMenuLabel>
+                      <DropdownMenuLabel>{t('Format')}</DropdownMenuLabel>
                       <DropdownMenuRadioGroup
                         value={property.config.format === 'currency' ? `currency:${property.config.currency ?? 'USD'}` : property.config.format}
                         onValueChange={(value: string) =>
                           value.startsWith('currency:') ? setConfig({ format: 'currency', currency: value.slice(9) }) : setConfig({ format: value })
                         }
                       >
-                        <DropdownMenuRadioItem value="number">Number</DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem value="number_with_commas">Number with commas</DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem value="percent">Percent</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="number">{t('Number')}</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="number_with_commas">{t('Number with commas')}</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="percent">{t('Percent')}</DropdownMenuRadioItem>
                         {CURRENCIES.map((currency) => (
                           <DropdownMenuRadioItem key={currency} value={`currency:${currency}`}>
                             {currency}
@@ -226,18 +227,18 @@ export function ColumnHeaderMenu({ property, config, onConfig, onFilter }: Colum
                   <>
                     <DropdownMenuSeparator />
                     <DropdownMenuGroup>
-                      <DropdownMenuLabel>Date format</DropdownMenuLabel>
+                      <DropdownMenuLabel>{t('Date format')}</DropdownMenuLabel>
                       <DropdownMenuRadioGroup value={property.config.date_format} onValueChange={(value: string) => setConfig({ date_format: value })}>
-                        <DropdownMenuRadioItem value="relative">Relative</DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem value="short">Short (Nov 9, 2026)</DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem value="iso">ISO (2026-11-09)</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="relative">{t('Relative')}</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="short">{t('Short (Nov 9, 2026)')}</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="iso">{t('ISO (2026-11-09)')}</DropdownMenuRadioItem>
                       </DropdownMenuRadioGroup>
                     </DropdownMenuGroup>
                     <DropdownMenuGroup>
-                      <DropdownMenuLabel>Time format</DropdownMenuLabel>
+                      <DropdownMenuLabel>{t('Time format')}</DropdownMenuLabel>
                       <DropdownMenuRadioGroup value={property.config.time_format} onValueChange={(value: string) => setConfig({ time_format: value })}>
-                        <DropdownMenuRadioItem value="12h">12 hour</DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem value="24h">24 hour</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="12h">{t('12 hour')}</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="24h">{t('24 hour')}</DropdownMenuRadioItem>
                       </DropdownMenuRadioGroup>
                     </DropdownMenuGroup>
                   </>
@@ -245,13 +246,13 @@ export function ColumnHeaderMenu({ property, config, onConfig, onFilter }: Colum
                 {property.type === 'button' ? (
                   <>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => setConfiguringButton(true)}>Edit button…</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setConfiguringButton(true)}>{t('Edit button…')}</DropdownMenuItem>
                   </>
                 ) : null}
                 {property.type === 'formula' ? (
                   <>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => setEditingFormula(true)}>Edit formula…</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setEditingFormula(true)}>{t('Edit formula…')}</DropdownMenuItem>
                   </>
                 ) : null}
                 {property.type === 'unique_id' ? (
@@ -272,17 +273,17 @@ export function ColumnHeaderMenu({ property, config, onConfig, onFilter }: Colum
                 <>
                   <DropdownMenuItem onClick={() => sortBy('asc')}>
                     <ArrowUp />
-                    Sort ascending
+                    {t('Sort ascending')}
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => sortBy('desc')}>
                     <ArrowDown />
-                    Sort descending
+                    {t('Sort descending')}
                   </DropdownMenuItem>
                 </>
               ) : null}
               <DropdownMenuItem onClick={() => onFilter(property.id)}>
                 <Filter />
-                Filter
+                {t('Filter')}
               </DropdownMenuItem>
             </>
           )}
@@ -293,7 +294,7 @@ export function ColumnHeaderMenu({ property, config, onConfig, onFilter }: Colum
               }
             >
               <EyeSlash />
-              Hide
+              {t('Hide')}
             </DropdownMenuItem>
           )}
           {canEditSchema ? (
@@ -301,23 +302,23 @@ export function ColumnHeaderMenu({ property, config, onConfig, onFilter }: Colum
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => startInsert('left')}>
                 <ArrowLeft />
-                Insert left
+                {t('Insert left')}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => startInsert('right')}>
                 <ArrowRight />
-                Insert right
+                {t('Insert right')}
               </DropdownMenuItem>
               {isTitle ? null : (
                 <>
                   {property.type === 'unique_id' ? null : (
                     <DropdownMenuItem onClick={() => createProperty.mutate({ duplicate_of: property.id })}>
                       <Copy />
-                      Duplicate
+                      {t('Duplicate')}
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuItem variant="destructive" onClick={() => void remove()}>
                     <Trash />
-                    Delete property
+                    {t('Delete property')}
                   </DropdownMenuItem>
                 </>
               )}
@@ -362,8 +363,8 @@ export function AddPropertyButton() {
   return (
     <>
       <Popover open={open} onOpenChange={setOpen}>
-        <Tip label="Add a property">
-          <PopoverTrigger render={<Button type="button" variant="ghost" size="icon-sm" className="m-0.5 text-muted-foreground" aria-label="Add a property" />}>
+        <Tip label={t('Add a property')}>
+          <PopoverTrigger render={<Button type="button" variant="ghost" size="icon-sm" className="m-0.5 text-muted-foreground" aria-label={t('Add a property')} />}>
             <Add />
           </PopoverTrigger>
         </Tip>
@@ -398,13 +399,13 @@ export function NewPropertyForm({ onCreate, relations = false }: { onCreate: (na
   if (setup === 'rollup') return <RollupSetup onBack={() => setSetup(null)} onCreate={(config) => onCreate(nameFor('rollup'), 'rollup', config)} />
   const types = relations ? [...CREATABLE_TYPES, ...NEW_ONLY_TYPES] : CREATABLE_TYPES
   return (
-    <Command label="Property type" loop>
+    <Command label={t('Property type')} loop>
       <div className="p-1">
-        <Input autoFocus aria-label="Property name" placeholder="Property name" value={name} maxLength={200} onChange={(event) => setName(event.target.value)} />
+        <Input autoFocus aria-label={t('Property name')} placeholder={t('Property name')} value={name} maxLength={200} onChange={(event) => setName(event.target.value)} />
       </div>
-      <CommandInput aria-label="Search types" placeholder="Type…" />
+      <CommandInput aria-label={t('Search types')} placeholder={t('Type…')} />
       <CommandList>
-        <CommandEmpty className="py-3 text-center text-xs text-muted-foreground">No types</CommandEmpty>
+        <CommandEmpty className="py-3 text-center text-xs text-muted-foreground">{t('No types')}</CommandEmpty>
         <CommandGroup>
           {types.map((type) => {
             const Icon = PROPERTY_TYPES[type].icon
@@ -417,7 +418,7 @@ export function NewPropertyForm({ onCreate, relations = false }: { onCreate: (na
               >
                 <Icon className="text-muted-foreground" />
                 {PROPERTY_TYPES[type].label}
-                {isComputed(type) ? <span className="ml-auto text-xs text-muted-foreground">Automatic</span> : null}
+                {isComputed(type) ? <span className="ml-auto text-xs text-muted-foreground">{t('Automatic')}</span> : null}
               </CommandItem>
             )
           })}

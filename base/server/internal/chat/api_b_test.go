@@ -471,6 +471,7 @@ func TestA2SearchFindsMessagesInReadableConversationsOnly(t *testing.T) {
 		page := ada.must(http.StatusOK, "GET", query, nil)
 		a2Equal(t, "prefix search", ids(page), []string{release})
 		a2Equal(t, "ranges", a2At(page, "items", 0, "ranges"), ranges)
+	a2Equal(t, "body", a2At(page, "items", 0, "message", "body"), "The Über release plan is ready")
 		a2Equal(t, "cursor", page["cursor"], nil)
 
 		// A member of the private channel finds its messages, newest first; others do not.

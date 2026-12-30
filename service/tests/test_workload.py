@@ -1,7 +1,10 @@
 import unittest
 from datetime import date
 
-from circleai import teams, workload
+from collections import Counter
+from urllib.parse import parse_qs, urlsplit
+
+from circleai import objectives, teams, workload
 from unittest import mock
 from circleai.db import connect
 from circleai.notes import Refused
@@ -33,7 +36,7 @@ class FakeBase:
     def work(self, project_id):
         return self.tasks, []
 
-    def read(self, path):
+    def read(self, path, *keep):
         return [{"id": "L1", "name": "Feature"}] if path.endswith("/labels") else []
 
     def person(self, user_id):
@@ -423,6 +426,90 @@ class Scope(unittest.TestCase):
         ids, _, info = workload._scope(base, ["maya"])
         self.assertEqual((len(ids), "p0" in ids), (workload.MAX_PROJECTS, True))
         self.assertEqual((info["truncated"], info["total_projects"], len(info["left_out"])), (True, 60, 10))
+
+
+class CountingOrbit:
+    """A base app with 30 projects and 400 tasks that counts every HTTP call."""
+
+    def __init__(self, batch=True, due="2026-12-20T10:00:00.000Z"):
+        self.calls, self.batch = Counter(), batch
+        self.pids = [f"p{n}" for n in range(30)]
+        self.tasks = [{"id": f"t{n}", "title": f"T{n}", "project_id": self.pids[n % 30],
+                       "assignee_ids": ["maya" if n % 4 else "priya"], "due_at": due, "estimate": 3,
+                       "status_id": f"s-{self.pids[n % 30]}", "label_ids": ["l1"] if n % 7 == 0 else [],
+                       "parent_task_id": None, "version": 1} for n in range(400)]
+
+    def __call__(self, path, method="GET", body=None):
+        url = urlsplit(path)
+        self.calls[(method, url.path)] += 1
+        q, p = parse_qs(url.query), url.path
+        if p.endswith("/projects"):
+            items = [{"id": i, "name": i, "updated_at": "2026-12-01"} for i in self.pids]
+        elif p.endswith("/members"):
+            items = [{"user_id": "maya", "display_name": "Maya", "role": "owner"},
+                     {"user_id": "priya", "display_name": "Priya", "role": "member"}]
+        elif p.endswith("/statuses"):
+            items = [{"id": f"s-{i}", "project_id": i, "name": "Todo", "category": "started"} for i in self.pids]
+        elif p.endswith("/labels"):
+            items = [{"id": "l1", "name": "Bug"}]
+        elif p.endswith("/tasks/query"):
+            if not self.batch:
+                raise OSError("no route")
+            wanted = body["filter"]["children"][0]["value"]
+            items = [t for t in self.tasks if t["project_id"] in wanted]
+        elif p.endswith("/tasks"):
+            items = [t for t in self.tasks if t["project_id"] == q["project_id"][0]]
+        else:
+            raise OSError(path)
+        return {"items": items, "next_cursor": None}
+
+
+class ColdCalls(unittest.TestCase):
+    def setUp(self):
+        objectives.FETCHED.clear()
+        workload._TEAM.clear()
+
+    def run_it(self, call, **kw):
+        orbit = CountingOrbit(**kw)
+        base = objectives.Base(connect(":memory:"), Reader("maya", "w1", "admin"), orbit, "/b",
+                               ttl=3, milestones=False, keep_members=True)
+        answer = call(base)
+        print(f"CALLS {call.__name__ if hasattr(call, '__name__') else ''} {sum(orbit.calls.values())}", flush=True)
+        return answer, orbit
+
+    def team(self, base):
+        return workload.team(base.db, base, base.reader, {}, TODAY)
+
+    def rebalance(self, base):
+        return workload.rebalance(base.db, base, base.reader, {}, TODAY)
+
+    def test_cold_team_reads_the_tasks_in_one_call(self):
+        answer, orbit = self.run_it(self.team)
+        self.assertEqual(orbit.calls[("POST", "/b/tasks/query")], 1)
+        self.assertLess(sum(orbit.calls.values()), 10)  # was 63
+        self.assertEqual(len(answer["members"]), 2)
+
+    def test_batch_failure_falls_back_to_one_read_per_project(self):
+        objectives.FETCHED.clear()
+        workload._TEAM.clear()
+        fast, _ = self.run_it(self.team)
+        objectives.FETCHED.clear()
+        workload._TEAM.clear()
+        slow, orbit = self.run_it(self.team, batch=False)
+        self.assertEqual(fast, slow)
+        self.assertEqual(orbit.calls[("GET", "/b/tasks")], 30)
+
+    def test_rebalance_with_nobody_over_capacity_reads_no_task_lists(self):
+        answer, orbit = self.run_it(self.rebalance)
+        self.assertEqual(answer["suggestions"], [])
+        self.assertLess(sum(orbit.calls.values()), 10)  # was 63
+
+    def test_members_are_kept_for_ten_minutes(self):
+        self.run_it(self.team)
+        workload._TEAM.clear()
+        _, orbit = self.run_it(self.team)
+        self.assertEqual(orbit.calls[("GET", "/b/members")], 0)
+        self.assertEqual(orbit.calls[("POST", "/b/tasks/query")], 0)  # the fresh task copies are reused
 
 
 if __name__ == "__main__":

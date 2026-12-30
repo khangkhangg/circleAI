@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { EditorViews } from '@orbit/editor/schema'
 import { formulaHtml } from '@/components/common/formulaHtml'
+import { t } from '@/features/circleai/i18n'
 
 /** A formula inside a sentence. A click opens the LaTeX source. */
 export const MathInlineView: EditorViews['math']['render'] = ({ inlineContent, updateInlineContent }) => {
@@ -24,7 +25,7 @@ export const MathInlineView: EditorViews['math']['render'] = ({ inlineContent, u
       <span contentEditable={false} data-slot="inline-math">
         <input
           autoFocus
-          aria-label="Formula"
+          aria-label={t('Formula')}
           value={draft}
           size={Math.max(draft.length, 8)}
           className="rounded border border-border bg-background px-1 align-middle font-mono text-[0.9em] outline-none"

@@ -50,7 +50,7 @@ export function ComposerUploads({
           ) : (
             <span role="alert" className="flex shrink-0 items-center gap-1.5 text-destructive">
               {upload.storageFull ? t('The workspace storage is full.') : t('Upload failed.')}
-              <Button variant="link" size="xs" className="h-6 px-0 text-destructive" onClick={() => onRetry(upload.id)}>
+              <Button variant="link" size="xs" className="h-6 touch:min-h-11 touch:min-w-11 px-0 text-destructive" onClick={() => onRetry(upload.id)}>
                 {t('Try again')}
               </Button>
             </span>

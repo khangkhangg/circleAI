@@ -12,6 +12,7 @@ import { useDatabase } from '../database/api'
 import { useDatabaseEnvValue } from '../database/context'
 import { DatabaseSurface } from '../database/DatabaseSurface'
 import { usePageEditorContext, type DatabaseBlockHost } from './pageEditorContext'
+import { t } from '@/features/circleai/i18n'
 
 /** Rows a table in a page shows before "Load more", and cards per board column before "Show more" (spec 3.5). */
 export const BLOCK_ROW_LIMIT = 25
@@ -39,7 +40,7 @@ export function DatabaseBlockView({ block, editor }: DatabaseBlockViewProps) {
       className="flex w-full min-w-0 flex-col py-1 font-sans text-sm wrap-normal [font-feature-settings:normal] [font-variant-ligatures:normal]"
     >
       {!databaseId ? (
-        <Notice>Database not found</Notice>
+        <Notice>{t('Database not found')}</Notice>
       ) : !databaseHost ? (
         <DatabaseTitle databaseId={databaseId} linked={!!linkId} />
       ) : (
@@ -81,9 +82,9 @@ function DatabaseBlockBody({ host, blockId, databaseId, linkId, onShowOwnViews }
       <MissingDatabase workspaceId={host.workspaceId} databaseId={databaseId} />
     ) : (
       <Notice>
-        The database could not load.
+        {t('The database could not load.')}
         <Button type="button" variant="outline" size="xs" onClick={() => void query.refetch()}>
-          Retry
+          {t('Retry')}
         </Button>
       </Notice>
     )
@@ -152,7 +153,7 @@ function DatabaseTitle({ databaseId, linked, title, icon }: { databaseId: string
         </span>
       ) : null}
       <span className="truncate">{name}</span>
-      {linked ? <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground" aria-label="Linked view" /> : null}
+      {linked ? <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground" aria-label={t('Linked view')} /> : null}
     </button>
   )
 }

@@ -51,7 +51,7 @@ export function TrashedTaskPage() {
   const requestPurge = async () => {
     const confirmed = await confirmAction({
       title: t('Delete “{n1}” forever?', { n1: record.title || 'Untitled task' }),
-      description: t('The task and the sub-issues trashed with it are deleted permanently. They can’t be restored.'),
+      description: t('The task and the sub-tasks trashed with it are deleted permanently. They can’t be restored.'),
       confirmLabel: t('Delete forever'),
       danger: true,
     })

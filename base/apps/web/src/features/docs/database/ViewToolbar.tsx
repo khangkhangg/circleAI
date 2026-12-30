@@ -39,6 +39,7 @@ import { NewRowButton } from './NewRowButton'
 import { PROPERTY_TYPES } from './propertyMeta'
 import { SortPopover } from './SortPopover'
 import { writeClipboard } from '@/lib/clipboard'
+import { t } from '@/features/circleai/i18n'
 
 interface ViewToolbarProps {
   properties: Property[]
@@ -92,13 +93,13 @@ export function ViewToolbar({ properties, config, onConfig, onAddFilter, onAdvan
     <div className="ml-auto flex min-w-0 items-center gap-0.5">
       <PropertyPicker
         properties={properties.filter((property) => filterable(property.type))}
-        label="Filter by"
+        label={t('Filter by')}
         onPick={onAddFilter}
         onAdvanced={onAdvancedFilter}
         trigger={
-          <Button type="button" variant="ghost" size="sm" data-active={rules > 0 || undefined} className="text-muted-foreground data-active:text-primary" aria-label={rules > 0 ? `Filter (${rules})` : 'Filter'}>
+          <Button type="button" variant="ghost" size="sm" data-active={rules > 0 || undefined} className="text-muted-foreground data-active:text-primary" aria-label={rules > 0 ? `Filter (${rules})` : t('Filter')}>
             <Filter />
-            <span className="@max-lg/controls:hidden">Filter</span>
+            <span className="@max-lg/controls:hidden">{t('Filter')}</span>
             {rules > 0 ? <Badge className="h-4 min-w-4 px-1 text-xs tabular-nums">{rules}</Badge> : null}
           </Button>
         }
@@ -108,9 +109,9 @@ export function ViewToolbar({ properties, config, onConfig, onAddFilter, onAdvan
         config={config}
         onConfig={onConfig}
         trigger={
-          <Button type="button" variant="ghost" size="sm" data-active={sorts > 0 || undefined} className="text-muted-foreground data-active:text-primary" aria-label={sorts > 0 ? `Sort (${sorts})` : 'Sort'}>
+          <Button type="button" variant="ghost" size="sm" data-active={sorts > 0 || undefined} className="text-muted-foreground data-active:text-primary" aria-label={sorts > 0 ? `Sort (${sorts})` : t('Sort')}>
             <Sort />
-            <span className="@max-lg/controls:hidden">Sort</span>
+            <span className="@max-lg/controls:hidden">{t('Sort')}</span>
             {sorts > 0 ? <Badge className="h-4 min-w-4 px-1 text-xs tabular-nums">{sorts}</Badge> : null}
           </Button>
         }
@@ -120,8 +121,8 @@ export function ViewToolbar({ properties, config, onConfig, onAddFilter, onAdvan
           <Search className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
           <input
             autoFocus
-            aria-label="Search this view"
-            placeholder="Search…"
+            aria-label={t('Search this view')}
+            placeholder={t('Search…')}
             className="min-w-0 flex-1 bg-transparent text-sm outline-none"
             value={search}
             onChange={(event) => onSearch(event.target.value)}
@@ -136,21 +137,21 @@ export function ViewToolbar({ properties, config, onConfig, onAddFilter, onAdvan
             }}
           />
           {search ? (
-            <button type="button" aria-label="Clear search" className="text-muted-foreground hover:text-foreground" onClick={() => onSearch('')}>
+            <button type="button" aria-label={t('Clear search')} className="text-muted-foreground hover:text-foreground" onClick={() => onSearch('')}>
               <Xmark className="size-3" />
             </button>
           ) : null}
         </div>
       ) : (
-        <Tip label="Search">
-          <Button type="button" variant="ghost" size="icon-sm" aria-label="Search" className="text-muted-foreground" onClick={() => setSearching(true)}>
+        <Tip label={t('Search')}>
+          <Button type="button" variant="ghost" size="icon-sm" aria-label={t('Search')} className="text-muted-foreground" onClick={() => setSearching(true)}>
             <Search />
           </Button>
         </Tip>
       )}
       <DropdownMenu>
-        <Tip label="View options">
-          <DropdownMenuTrigger render={<Button ref={moreRef} type="button" variant="ghost" size="icon-sm" aria-label="View options" className="text-muted-foreground" />}>
+        <Tip label={t('View options')}>
+          <DropdownMenuTrigger render={<Button ref={moreRef} type="button" variant="ghost" size="icon-sm" aria-label={t('View options')} className="text-muted-foreground" />}>
             <MoreH />
           </DropdownMenuTrigger>
         </Tip>
@@ -169,13 +170,13 @@ export function ViewToolbar({ properties, config, onConfig, onAddFilter, onAdvan
           {viewType === 'board' ? (
             <DropdownMenuCheckboxItem checked={config.hide_empty_groups} onCheckedChange={(checked) => onConfig({ ...config, hide_empty_groups: checked })}>
               <EyeSlash />
-              Hide empty groups
+              {t('Hide empty groups')}
             </DropdownMenuCheckboxItem>
           ) : null}
           {viewType === 'table' ? (
             <DropdownMenuCheckboxItem checked={config.wrap_cells} onCheckedChange={(checked) => onConfig({ ...config, wrap_cells: checked })}>
               <ArrowSwapHorizontal />
-              Wrap cells
+              {t('Wrap cells')}
             </DropdownMenuCheckboxItem>
           ) : null}
           <DropdownMenuSeparator />
@@ -187,17 +188,17 @@ export function ViewToolbar({ properties, config, onConfig, onAddFilter, onAdvan
           ) : null}
           <DropdownMenuItem onClick={copyLink}>
             <Link />
-            Copy link to view
+            {t('Copy link to view')}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={onExportCsv}>
             <DocumentDownload />
-            Export view as CSV
+            {t('Export view as CSV')}
           </DropdownMenuItem>
           {canEditValues ? (
             <DropdownMenuItem onClick={() => setMerging(true)}>
               <DocumentUpload />
-              Merge with CSV
+              {t('Merge with CSV')}
             </DropdownMenuItem>
           ) : null}
         </DropdownMenuContent>
@@ -236,7 +237,7 @@ function PropertiesList({ properties, config, onConfig }: { properties: Property
   const dragFrom = useRef<number | null>(null)
   const byId = new Map(properties.map((property) => [property.id, property]))
   return (
-    <ul aria-label="Properties" className="flex max-h-80 flex-col overflow-y-auto">
+    <ul aria-label={t('Properties')} className="flex max-h-80 flex-col overflow-y-auto">
       {config.columns.map((column, index) => {
         const property = byId.get(column.property_id)
         if (!property) return null
@@ -303,14 +304,14 @@ function GroupMenus({ properties, config, onConfig }: { properties: Property[]; 
   return (
     <>
       <GroupMenu
-        label="Group by"
+        label={t('Group by')}
         icon={<Kanban />}
         choices={properties.filter(groupable)}
         value={config.group_by}
         onChange={(id) => onConfig(withGroupBy(config, id))}
       />
       <GroupMenu
-        label="Sub-group"
+        label={t('Sub-group')}
         icon={<RowHorizontal />}
         choices={properties.filter((property) => laneable(property) && property.id !== config.group_by)}
         value={config.sub_group_by}
@@ -333,7 +334,7 @@ function CalendarMenus({ properties, config, onConfig }: { properties: Property[
   return (
     <>
       <GroupMenu
-        label="Calendar by"
+        label={t('Calendar by')}
         icon={<Calendar />}
         choices={properties.filter(datable)}
         value={config.date_property_id ?? null}
@@ -342,7 +343,7 @@ function CalendarMenus({ properties, config, onConfig }: { properties: Property[
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>
           <Calendar />
-          Start week on
+          {t('Start week on')}
           <span className="ml-auto text-xs text-muted-foreground">{weekdayName(addDays(SUNDAY, weekStart), ctx.locale)}</span>
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent className="w-40">
@@ -375,7 +376,7 @@ function GroupMenu({ label, icon, choices, value, onChange, none = false }: { la
             if (next !== value) onChange(next)
           }}
         >
-          {none ? <DropdownMenuRadioItem value="">None</DropdownMenuRadioItem> : null}
+          {none ? <DropdownMenuRadioItem value="">{t('None')}</DropdownMenuRadioItem> : null}
           {choices.map((property) => {
             const Icon = PROPERTY_TYPES[property.type].icon
             return (
@@ -395,7 +396,7 @@ function GroupMenu({ label, icon, choices, value, onChange, none = false }: { la
 function CardPropertiesList({ properties, config, onConfig }: { properties: Property[]; config: ViewConfig; onConfig: (config: ViewConfig) => void }) {
   const shown = new Set(config.card_properties)
   return (
-    <ul aria-label="Card properties" className="flex max-h-80 flex-col overflow-y-auto">
+    <ul aria-label={t('Card properties')} className="flex max-h-80 flex-col overflow-y-auto">
       {properties
         .filter((property) => property.type !== 'title')
         .map((property) => {

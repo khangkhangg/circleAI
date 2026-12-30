@@ -11,7 +11,10 @@ export interface Item {
   note: { id: string; title: string; date: string } | null
   quote: { text: string; speaker: string; person_id: string | null; at: number } | null
   private: string | null
-  task_id?: string | null; can_undo?: boolean; undo_ended?: string | null; version?: number; guest_answer?: { kind: 'accept' | 'decline'; name: string }
+  task_id?: string | null; can_undo?: boolean; undo_ended?: string | null
+  duplicate_of?: string | null
+  duplicate_key?: string | null
+  duplicate_title?: string | null; version?: number; guest_answer?: { kind: 'accept' | 'decline'; name: string }
 }
 export interface ProposalComment { id: number; author: string; guest?: boolean; body: string; created_at: string }
 export interface Lines { lines: { seq: number; at: number; speaker: string; text: string; quoted: boolean }[]; comments?: ProposalComment[] }
@@ -56,7 +59,7 @@ export function useProposalComment(workspaceId: string, id: string) {
 export function useDecide(workspaceId: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, action, body = {} }: { id: string; action: 'accept' | 'decline' | 'restore' | 'undo'; body?: Edit }) => ai(`${workspaceId}/proposals/${id}/${action}`, 'POST', body),
+    mutationFn: ({ id, action, body = {} }: { id: string; action: 'accept' | 'decline' | 'restore' | 'undo' | 'link'; body?: Edit }) => ai(`${workspaceId}/proposals/${id}/${action}`, 'POST', body),
     // the change also shows in the task and milestone lists, which are not under the circleai key
     // not returned: the decision is done when the service answers, and every list loads behind it
     // only what a decision can change: reloading everything keeps a slow server busy

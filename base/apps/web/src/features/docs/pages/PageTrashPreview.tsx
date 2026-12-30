@@ -16,6 +16,7 @@ import { CoverBanner } from '@/features/docs/components/CoverBanner'
 // Type-only: erased at build time, so the BlockNote chunk stays lazy.
 import type { PageRef } from '@/features/docs/editor/pageEditorContext'
 import { childrenOf, pageTitle } from '@/features/docs/pageTree'
+import { t } from '@/features/circleai/i18n'
 
 const PageEditor = lazy(() => import('@/features/docs/editor/PageEditor').then((module) => ({ default: module.PageEditor })))
 
@@ -65,10 +66,10 @@ export function PageTrashPreview({ workspaceId, pageId }: { workspaceId: string;
 
   const back = (
     <PaneHeader>
-      <Link to="/docs/trash" aria-label="Back to the trash" className={buttonVariants({ variant: 'ghost', size: 'icon-sm', className: 'text-muted-foreground/70' })}>
+      <Link to="/docs/trash" aria-label={t('Back to the trash')} className={buttonVariants({ variant: 'ghost', size: 'icon-sm', className: 'text-muted-foreground/70' })}>
         <ArrowLeft className="size-4" />
       </Link>
-      <PaneTitle className="min-w-0 flex-1">Trash</PaneTitle>
+      <PaneTitle className="min-w-0 flex-1">{t('Trash')}</PaneTitle>
     </PaneHeader>
   )
 
@@ -80,16 +81,16 @@ export function PageTrashPreview({ workspaceId, pageId }: { workspaceId: string;
           <div className="flex flex-1 flex-col p-6">
             <EmptyState
               icon={Trash2}
-              title={isPageNotFound(detail.error) ? 'Page not in the trash' : 'Page unavailable'}
+              title={isPageNotFound(detail.error) ? t('Page not in the trash') : t('Page unavailable')}
               description={
                 isPageNotFound(detail.error)
-                  ? 'It was restored or deleted forever, or its 30 days in the trash are over.'
-                  : 'The server could not load this page.'
+                  ? t('It was restored or deleted forever, or its 30 days in the trash are over.')
+                  : t('The server could not load this page.')
               }
               action={
                 isPageNotFound(detail.error) ? undefined : (
                   <Button type="button" variant="outline" onClick={() => void detail.refetch()}>
-                    Retry
+                    {t('Retry')}
                   </Button>
                 )
               }
@@ -151,7 +152,7 @@ export function PageTrashPreview({ workspaceId, pageId }: { workspaceId: string;
       {back}
       <div role="alert" className="flex shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-2 bg-destructive px-4 py-2 text-[0.8125rem] text-white">
         <span className="min-w-0 text-center">
-          {who} moved this page to Trash{when}. It will be permanently deleted {days === 0 ? 'today' : `in ${days} day${days === 1 ? '' : 's'}`}.
+          {who} {t('moved this page to Trash')}{when}{t('. It will be permanently deleted')} {days === 0 ? 'today' : `in ${days} day${days === 1 ? '' : 's'}`}.
         </span>
         <div className="flex shrink-0 gap-2">
           <Button
@@ -163,7 +164,7 @@ export function PageTrashPreview({ workspaceId, pageId }: { workspaceId: string;
             onClick={requestRestore}
           >
             {restore.isPending ? <Spinner /> : <RotateCcw className="size-3.5" />}
-            Restore page
+            {t('Restore page')}
           </Button>
           {canPurge ? (
             <Button
@@ -175,12 +176,12 @@ export function PageTrashPreview({ workspaceId, pageId }: { workspaceId: string;
               onClick={() => void requestPurge()}
             >
               {purge.isPending ? <Spinner /> : <Trash2 className="size-3.5" />}
-              Delete forever
+              {t('Delete forever')}
             </Button>
           ) : null}
         </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto pb-16" aria-label="Page preview" role="region">
+      <div className="min-h-0 flex-1 overflow-y-auto pb-16" aria-label={t('Page preview')} role="region">
         {page.cover_url ? <CoverBanner url={page.cover_url} position={page.cover_position} onChange={noop} readOnly /> : null}
         <div className="mx-auto max-w-[708px] px-6 pt-10 max-[899px]:px-3 max-[899px]:pt-6">
           {page.icon ? (
@@ -210,8 +211,8 @@ export function PageTrashPreview({ workspaceId, pageId }: { workspaceId: string;
             />
           </Suspense>
           {children.length > 0 ? (
-            <section aria-label="Sub-pages in the trash" className="mt-8 border-t border-border pt-4">
-              <h2 className="mb-1 text-xs font-medium text-muted-foreground">Sub-pages trashed with it</h2>
+            <section aria-label={t('Sub-pages in the trash')} className="mt-8 border-t border-border pt-4">
+              <h2 className="mb-1 text-xs font-medium text-muted-foreground">{t('Sub-pages trashed with it')}</h2>
               {children.map(({ page: child, depth }) => (
                 <Link
                   key={child.id}

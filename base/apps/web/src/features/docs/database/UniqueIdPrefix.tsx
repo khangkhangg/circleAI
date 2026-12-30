@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { Input } from '@/components/ui/input'
 import { validPrefix } from '@orbit/database/fields'
+import { t } from '@/features/circleai/i18n'
 
 /** The prefix field of a unique ID property's menu: saved on Enter or blur; empty removes it. */
 export function UniqueIdPrefix({ prefix, onSave }: { prefix: string | null; onSave: (prefix: string | null) => void }) {
@@ -19,11 +20,11 @@ export function UniqueIdPrefix({ prefix, onSave }: { prefix: string | null; onSa
   return (
     <div className="flex flex-col gap-1 p-1" onKeyDown={(event) => event.key !== 'Escape' && event.stopPropagation()}>
       <label className="px-1 text-xs text-muted-foreground" htmlFor="unique-id-prefix">
-        Prefix
+        {t('Prefix')}
       </label>
       <Input
         id="unique-id-prefix"
-        placeholder="None"
+        placeholder={t('None')}
         value={text}
         maxLength={10}
         onChange={(event) => setText(event.target.value)}

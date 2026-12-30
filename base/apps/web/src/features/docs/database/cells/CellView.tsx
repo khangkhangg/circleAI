@@ -15,6 +15,7 @@ import { FileChips } from './FilesCell'
 import { RelationPills, RollupView } from './RelationCell'
 import { hiddenLinks } from '@orbit/database/relations'
 import { Pill } from './Pill'
+import { t } from '@/features/circleai/i18n'
 
 interface CellViewProps {
   property: Property
@@ -35,7 +36,7 @@ export function CellView({ property, row, width, wrap, onToggle }: CellViewProps
         <span className={cn('flex min-w-0 items-center gap-1.5 font-medium', wrap ? 'items-start' : '')}>
           {row.icon ? <Emoji value={row.icon} className="shrink-0" /> : null}
           <Text wrap={wrap} muted={!row.title}>{row.title || 'Untitled'}</Text>
-          {row.has_content ? <DocumentText className="size-3.5 shrink-0 text-muted-foreground" aria-label="Has text" /> : null}
+          {row.has_content ? <DocumentText className="size-3.5 shrink-0 text-muted-foreground" aria-label={t('Has text')} /> : null}
         </span>
       )
     case 'number':

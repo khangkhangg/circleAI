@@ -106,30 +106,30 @@ test('ordering hides on timeline, where rows always follow dates', async () => {
   expect(view.getAllByRole('combobox', { name: 'Ordering' })).toHaveLength(1)
 })
 
-test('sub-issues: nested by default, flat or hidden, plus a progress property', async () => {
+test('sub-tasks: nested by default, flat or hidden, plus a progress property', async () => {
   const view = render(<Harness />)
   open(view)
-  const select = await view.findByRole('combobox', { name: 'Sub-issues' })
+  const select = await view.findByRole('combobox', { name: 'Sub-tasks' })
   expect(select.textContent).toContain('Nested')
   fireEvent.click(select)
   const options = await view.findAllByRole('option')
   expect(options.map((option) => option.textContent)).toEqual(['Nested', 'Flat', 'Hidden'])
   await userEvent.click(view.getByRole('option', { name: 'Hidden' }))
   expect(read(view).sub_issues).toBe('hidden')
-  await userEvent.click(view.getByRole('button', { name: 'Sub-issue progress' }))
+  await userEvent.click(view.getByRole('button', { name: 'Sub-task progress' }))
   expect(read(view).properties).not.toContain('sub_issue_progress')
 })
 
-test('on board and timeline, Nested sub-issues say they show flat there', async () => {
+test('on board and timeline, Nested sub-tasks say they show flat there', async () => {
   const view = render(<Harness />)
   open(view)
-  const select = await view.findByRole('combobox', { name: 'Sub-issues' })
-  expect(view.queryAllByText(/shows sub-issues flat/)).toHaveLength(0)
+  const select = await view.findByRole('combobox', { name: 'Sub-tasks' })
+  expect(view.queryAllByText(/shows sub-tasks flat/)).toHaveLength(0)
   await userEvent.click(view.getByRole('button', { name: 'Board' }))
-  const hint = view.getByText('Board shows sub-issues flat')
+  const hint = view.getByText('Board shows sub-tasks flat')
   expect(select.getAttribute('aria-describedby')).toBe(hint.id)
   await userEvent.click(view.getByRole('button', { name: 'Timeline' }))
-  expect(view.getByText('Timeline shows sub-issues flat')).toBeTruthy()
+  expect(view.getByText('Timeline shows sub-tasks flat')).toBeTruthy()
   expect(read(view).sub_issues).toBe('nested')
 })
 

@@ -19,6 +19,7 @@ import { useMoveRow } from './api'
 import { CellView } from './cells/CellView'
 import { useDatabaseEnv } from './context'
 import { PROPERTY_TYPES } from './propertyMeta'
+import { t } from '@/features/circleai/i18n'
 
 interface DatabaseGalleryProps {
   database: Database
@@ -70,9 +71,9 @@ export function DatabaseGallery({ database, config, rows, onAddRow, onOpenRow, f
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           {filtered && database.rows.length > 0 ? (
             <>
-              No results
+              {t('No results')}
               <Button type="button" variant="outline" size="sm" onClick={onClearFilters}>
-                Clear filters
+                {t('Clear filters')}
               </Button>
             </>
           ) : (
@@ -80,7 +81,7 @@ export function DatabaseGallery({ database, config, rows, onAddRow, onOpenRow, f
           )}
         </div>
       ) : null}
-      <div role="list" aria-label="Cards" aria-busy={moveRow.isPending} className="grid gap-3" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(${width}px, 100%), 1fr))` }}>
+      <div role="list" aria-label={t('Cards')} aria-busy={moveRow.isPending} className="grid gap-3" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(${width}px, 100%), 1fr))` }}>
         {rows.map((row, index) => (
           <GalleryCard
             key={row.id}
@@ -112,7 +113,7 @@ export function DatabaseGallery({ database, config, rows, onAddRow, onOpenRow, f
             onClick={onAddRow}
           >
             <Add className="size-4" aria-hidden="true" />
-            New
+            {t('New')}
           </button>
         ) : null}
       </div>
@@ -223,7 +224,7 @@ export function GalleryMenus({ properties, config, onConfig }: { properties: Pro
       <DropdownMenuSub>
         <DropdownMenuSubTrigger className="whitespace-nowrap">
           <Image />
-          Card preview
+          {t('Card preview')}
           <span className="ml-auto max-w-20 min-w-0 truncate text-xs text-muted-foreground">{currentLabel}</span>
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent className="w-48">
@@ -254,7 +255,7 @@ export function GalleryMenus({ properties, config, onConfig }: { properties: Pro
       <DropdownMenuSub>
         <DropdownMenuSubTrigger className="whitespace-nowrap">
           <GalleryIcon />
-          Card size
+          {t('Card size')}
           <span className="ml-auto text-xs text-muted-foreground">{SIZE_LABELS[gallery.size]}</span>
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent className="w-40">
@@ -269,7 +270,7 @@ export function GalleryMenus({ properties, config, onConfig }: { properties: Pro
       </DropdownMenuSub>
       <DropdownMenuCheckboxItem checked={gallery.fitImage} disabled={gallery.preview === 'none'} onCheckedChange={(checked) => onConfig({ ...config, fit_image: checked })}>
         <Image />
-        Fit image
+        {t('Fit image')}
       </DropdownMenuCheckboxItem>
     </>
   )

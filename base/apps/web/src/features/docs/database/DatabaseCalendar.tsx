@@ -27,6 +27,7 @@ import { useCreateProperty, useUpdateValues } from './api'
 import { CellView } from './cells/CellView'
 import { useDatabaseEnv } from './context'
 import { useWeekStart } from './weekStart'
+import { t } from '@/features/circleai/i18n'
 
 const DAY_HEADER = 26
 const MONTH_LANE = 24
@@ -72,8 +73,8 @@ export function DatabaseCalendar({ database, config, rows, onConfig, onAddRow, o
     const choices = database.properties.filter(datable)
     return (
       <div className="flex h-40 flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
-        Choose a date property
-        <span className="text-xs">A calendar places its rows by a Date, Created time or Last edited time property.</span>
+        {t('Choose a date property')}
+        <span className="text-xs">{t('A calendar places its rows by a Date, Created time or Last edited time property.')}</span>
         {canEditViews && choices.length > 0 ? (
           <div className="flex flex-wrap justify-center gap-1.5">
             {choices.map((property) => (
@@ -85,7 +86,7 @@ export function DatabaseCalendar({ database, config, rows, onConfig, onAddRow, o
         ) : canEditSchema ? (
           <Button type="button" variant="outline" size="sm" disabled={createProperty.isPending} onClick={() => createProperty.mutate({ name: 'Date', type: 'date' })}>
             <Add />
-            Add a Date property
+            {t('Add a Date property')}
           </Button>
         ) : null}
       </div>
@@ -141,18 +142,18 @@ export function DatabaseCalendar({ database, config, rows, onConfig, onAddRow, o
     <div className="flex flex-col gap-2 pb-4 text-sm [contain:inline-size]">
       <div className="flex flex-wrap items-center gap-1">
         <h3 className="mr-2 text-base font-semibold">{monthTitle(week ? weeks[0]![0]! : anchor, ctx.locale)}</h3>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label={week ? 'Previous week' : 'Previous month'} onClick={() => step(-1)}>
+        <Button type="button" variant="ghost" size="icon-sm" aria-label={week ? t('Previous week') : t('Previous month')} onClick={() => step(-1)}>
           <ChevronLeft />
         </Button>
         <Button type="button" variant="ghost" size="sm" onClick={() => setAnchor(today)}>
-          Today
+          {t('Today')}
         </Button>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label={week ? 'Next week' : 'Next month'} onClick={() => step(1)}>
+        <Button type="button" variant="ghost" size="icon-sm" aria-label={week ? t('Next week') : t('Next month')} onClick={() => step(1)}>
           <ChevronRight />
         </Button>
         <span className="flex-1" />
         {undated.length > 0 ? <RowListPopover label={`No date (${undated.length})`} rows={undated} title={database.properties.find((other) => other.type === 'title')} onOpenRow={onOpenRow} /> : null}
-        <div role="radiogroup" aria-label="Calendar range" className="flex rounded-md border border-border p-0.5">
+        <div role="radiogroup" aria-label={t('Calendar range')} className="flex rounded-md border border-border p-0.5">
           {(['month', 'week'] as const).map((mode) => (
             <button
               key={mode}
@@ -305,7 +306,7 @@ function CalendarCard({ bar, property, cardProperties, top, height, draggable, d
     >
       <div className="flex h-[22px] min-w-0 shrink-0 items-center gap-1">
         {time ? <span className="shrink-0 text-muted-foreground tabular-nums">{time}</span> : null}
-        <span className="min-w-0 flex-1 truncate font-medium">{row.title || <span className="text-muted-foreground">Untitled</span>}</span>
+        <span className="min-w-0 flex-1 truncate font-medium">{row.title || <span className="text-muted-foreground">{t('Untitled')}</span>}</span>
       </div>
       {filled.map((other) => (
         <div key={other.id} className="flex h-[18px] min-w-0 items-center">
@@ -316,7 +317,7 @@ function CalendarCard({ bar, property, cardProperties, top, height, draggable, d
         <span
           draggable
           role="separator"
-          aria-label="Drag to change the end date"
+          aria-label={t('Drag to change the end date')}
           className="absolute inset-y-0 right-0 w-1.5 cursor-ew-resize"
           onClick={(event) => event.stopPropagation()}
           onDragStart={onEndStart}

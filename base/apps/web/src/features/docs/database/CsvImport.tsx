@@ -27,6 +27,7 @@ import {
 import type { Property } from '@orbit/database/types'
 import { csvImportErrorMessage } from './csvImportText'
 import { PROPERTY_TYPES } from './propertyMeta'
+import { t } from '@/features/circleai/i18n'
 
 const PREVIEW_ROWS = 5
 const IMPORT_TYPES: ImportType[] = ['text', 'number', 'select', 'multi_select', 'status', 'date', 'person', 'checkbox', 'url', 'email', 'phone']
@@ -133,7 +134,7 @@ export function CsvImportFlow({
           }}
         >
           <DocumentUpload className="size-6 text-muted-foreground/70" />
-          <p className="text-sm text-muted-foreground">Drop a .csv file here (5 MB, 5,000 rows and 100 columns at most), or</p>
+          <p className="text-sm text-muted-foreground">{t('Drop a .csv file here (5 MB, 5,000 rows and 100 columns at most), or')}</p>
           <input
             ref={input}
             type="file"
@@ -143,7 +144,7 @@ export function CsvImportFlow({
             onChange={(event) => void read(event.target.files?.[0])}
           />
           <Button type="button" variant="outline" onClick={() => input.current?.click()}>
-            Choose file
+            {t('Choose file')}
           </Button>
         </div>
         {error ? <ErrorLine>{error}</ErrorLine> : null}
@@ -214,13 +215,13 @@ export function CsvImportFlow({
               setPending(null)
             }}
           />
-          First row is the header
+          {t('First row is the header')}
         </Label>
         <Button type="button" variant="ghost" size="sm" onClick={() => setLoaded(null)}>
-          Choose another file
+          {t('Choose another file')}
         </Button>
       </div>
-      <ul aria-label="Columns" className="flex max-h-64 flex-col divide-y divide-border overflow-y-auto rounded-lg border border-border">
+      <ul aria-label={t('Columns')} className="flex max-h-64 flex-col divide-y divide-border overflow-y-auto rounded-lg border border-border">
         {table.header.map((name, index) => {
           const sample = table.rows.map((row) => row[index]?.trim() ?? '').find((cell) => cell !== '') ?? ''
           const target = targets[index] ?? { kind: 'skip' }
@@ -256,7 +257,7 @@ export function CsvImportFlow({
         <div role="alert" className="flex flex-col gap-2 rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 text-sm">
           <span className="flex items-center gap-2 font-medium text-foreground">
             <Warning className="size-4 text-amber-600" aria-hidden="true" />
-            {pending.result.cleared.toLocaleString()} {pending.result.cleared === 1 ? 'value does not fit its property' : 'values do not fit their property'} and will be left empty
+            {pending.result.cleared.toLocaleString()} {pending.result.cleared === 1 ? 'value does not fit its property' : 'values do not fit their property'} {t('and will be left empty')}
           </span>
           <ul className="list-disc pl-6 text-muted-foreground">
             {clearedLines(pending.result, table).map((line) => (
@@ -270,7 +271,7 @@ export function CsvImportFlow({
         {problem ? <span className="mr-auto text-sm text-muted-foreground">{problem}</span> : null}
         {onCancel ? (
           <Button type="button" variant="ghost" onClick={onCancel}>
-            Cancel
+            {t('Cancel')}
           </Button>
         ) : null}
         <Button type="button" disabled={problem !== null || busy} onClick={() => void (pending ? send(false) : start())}>
@@ -311,7 +312,7 @@ function targetChoices(destination: CsvDestination) {
     <>
       {existing.length > 0 ? (
         <SelectGroup>
-          <SelectLabel>Properties</SelectLabel>
+          <SelectLabel>{t('Properties')}</SelectLabel>
           {existing.map((property) => item(`p:${property.id}`, property.name, iconOf(property.type)))}
         </SelectGroup>
       ) : null}
@@ -333,7 +334,7 @@ function Preview({ table, targets }: { table: CsvTable; targets: ColumnTarget[] 
   if (rows.length === 0) return null
   return (
     <div className="min-w-0 overflow-x-auto rounded-lg border border-border">
-      <table aria-label="Preview" className="w-max min-w-full border-collapse text-xs">
+      <table aria-label={t('Preview')} className="w-max min-w-full border-collapse text-xs">
         <thead>
           <tr>
             {table.header.map((name, index) => (
@@ -396,9 +397,9 @@ export function MergeCsvDialog({
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
       <DialogContent className="flex flex-col sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Merge with CSV</DialogTitle>
+          <DialogTitle>{t('Merge with CSV')}</DialogTitle>
           <DialogDescription>
-            Adds each row of the file as a new row. Existing rows stay as they are.
+            {t('Adds each row of the file as a new row. Existing rows stay as they are.')}
             {canAddProperties ? null : ' The database is locked, so columns can only go to existing properties.'}
           </DialogDescription>
         </DialogHeader>

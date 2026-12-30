@@ -8,6 +8,7 @@ import { MathFormula } from '@/components/common/MathFormula'
 import { MermaidDiagram } from '@/components/common/MermaidDiagram'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { t } from '@/features/circleai/i18n'
 
 /** A language whose block shows a picture of the source: a diagram or a formula. */
 function previewLanguage(language: string) {
@@ -70,7 +71,7 @@ function CodeTools({ editor, id, language, children }: { editor: CodeBlockEditor
         >
           <SelectTrigger
             size="sm"
-            aria-label="Language"
+            aria-label={t('Language')}
             className="w-auto bg-background/90 text-xs transition-opacity duration-(--dur-fast) focus-visible:opacity-100 data-popup-open:opacity-100 hover-fine:opacity-0 hover-fine:group-hover:opacity-100 dark:bg-background/90"
           >
             <SelectValue />
@@ -118,10 +119,10 @@ function SourcePreview({ editor, id, language }: { editor: CodeBlockEditor; id: 
           >
             <TabsList className="group-data-horizontal/tabs:h-7">
               <TabsTrigger value="edit" className="px-2 text-xs">
-                Edit
+                {t('Edit')}
               </TabsTrigger>
               <TabsTrigger value="view" className="px-2 text-xs">
-                View
+                {t('View')}
               </TabsTrigger>
             </TabsList>
           </Tabs>

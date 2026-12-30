@@ -8,6 +8,7 @@ import { useMoveRow } from './api'
 import { CellView } from './cells/CellView'
 import { useDatabaseEnv } from './context'
 import { dropAfterRowId } from './databaseLib'
+import { t } from '@/features/circleai/i18n'
 
 const PROPERTY_WIDTH = 240
 
@@ -56,7 +57,7 @@ export function DatabaseList({ database, config, rows, onAddRow, onOpenRow, filt
 
   return (
     <div className="flex flex-col pb-2 text-sm" aria-busy={moveRow.isPending}>
-      <ul aria-label={database.database.title || 'Database'} className="flex flex-col">
+      <ul aria-label={database.database.title || t('Database')} className="flex flex-col">
         {rows.map((row) => (
           <ListLine
             key={row.id}
@@ -89,9 +90,9 @@ export function DatabaseList({ database, config, rows, onAddRow, onOpenRow, filt
         <div className="flex h-24 flex-col items-center justify-center gap-2 border-b border-border text-muted-foreground">
           {filtered && database.rows.length > 0 ? (
             <>
-              No results
+              {t('No results')}
               <Button type="button" variant="outline" size="sm" onClick={onClearFilters}>
-                Clear filters
+                {t('Clear filters')}
               </Button>
             </>
           ) : (
@@ -106,7 +107,7 @@ export function DatabaseList({ database, config, rows, onAddRow, onOpenRow, filt
           onClick={onAddRow}
         >
           <Add className="size-4" />
-          New
+          {t('New')}
         </button>
       ) : null}
     </div>

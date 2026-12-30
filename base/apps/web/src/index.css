@@ -519,7 +519,7 @@
 
 /* Tables keep a readable cell (120 px) and scroll sideways inside their block; a database block scrolls the same way. */
 [data-slot='page-editor'] [data-content-type='table'] .tableWrapper { max-width: 100%; overflow-x: auto; }
-[data-slot='page-editor'] [data-content-type='table'] table { table-layout: auto; width: max-content; min-width: 100%; overflow: visible; }
+[data-slot='page-editor'] [data-content-type='table'] table { table-layout: auto; width: 100%; min-width: 100%; overflow: visible; }
 [data-slot='page-editor'] [data-content-type='table'] :is(td, th) { min-width: 120px; }
 
 /* The slash menu stops short of the viewport and scrolls (UL14). */
@@ -553,7 +553,7 @@
 }
 
 /* Checklist boxes keep a 20 px box with a 44 px hit area on touch. */
-@media (any-pointer: coarse) {
+@media (any-pointer: coarse), (max-width: 1199px) {
   [data-slot='page-editor'] [data-content-type='checkListItem'] input[type='checkbox'] {
     appearance: none;
     box-sizing: border-box;

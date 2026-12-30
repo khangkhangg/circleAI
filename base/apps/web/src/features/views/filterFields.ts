@@ -78,7 +78,7 @@ export const FIELD_META: Record<BuiltinFilterField, FieldMeta> = {
   priority: { label: 'Priority', plural: 'priorities', icon: Flag, kind: 'list', operators: ['is', 'is_not'], defaultOperator: 'is' },
   project: { label: 'Project', plural: 'projects', icon: Folder, kind: 'list', operators: ['is', 'is_not'], defaultOperator: 'is' },
   parent: { label: 'Parent', plural: 'tasks', icon: Hierarchy2, kind: 'task', operators: ['is', 'is_not'], defaultOperator: 'is' },
-  sub_issues: { label: 'Sub-issues', plural: 'options', icon: Hierarchy2, kind: 'list', operators: ['is'], defaultOperator: 'is' },
+  sub_issues: { label: 'Sub-tasks', plural: 'options', icon: Hierarchy2, kind: 'list', operators: ['is'], defaultOperator: 'is' },
   due_date: { label: 'Due date', plural: 'dates', icon: Calendar, kind: 'date', operators: ['before', 'after', 'between', 'is_empty', 'is_not_empty'], defaultOperator: 'before' },
   created_at: { label: 'Created', plural: 'dates', icon: CalendarTick, kind: 'date', operators: ['before', 'after'], defaultOperator: 'after' },
   updated_at: { label: 'Updated', plural: 'dates', icon: Clock, kind: 'date', operators: ['before', 'after'], defaultOperator: 'after' },
@@ -238,8 +238,8 @@ export function valueOptions(target: FilterTarget, options: FilterOptions): Valu
       ]
     case 'sub_issues':
       return [
-        { value: 'has', label: 'Has sub-issues', glyph: { kind: 'icon', icon: Hierarchy2 } },
-        { value: 'none', label: 'No sub-issues', glyph: { kind: 'icon', icon: TaskSquare } },
+        { value: 'has', label: 'Has sub-tasks', glyph: { kind: 'icon', icon: Hierarchy2 } },
+        { value: 'none', label: 'No sub-tasks', glyph: { kind: 'icon', icon: TaskSquare } },
       ]
     case 'custom_field':
       // in the field's own order, as rows and the task sidebar list them

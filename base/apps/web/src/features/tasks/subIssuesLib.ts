@@ -8,14 +8,14 @@ import { t, tn } from '@/features/circleai/i18n'
 /** Success toast after a parent change; `parentIdentifier` null = the tasks were detached. */
 export function parentToastMessage(identifiers: string[], parentIdentifier: string | null): string {
   const one = identifiers.length === 1
-  if (parentIdentifier === null) return one ? t('{n1} is no longer a sub-issue', { n1: identifiers[0] }) : t('{n1} tasks are no longer sub-issues', { n1: identifiers.length })
-  return one ? t('{n1} is now a sub-issue of {n2}', { n1: identifiers[0], n2: parentIdentifier }) : t('{n1} tasks are now sub-issues of {n2}', { n1: identifiers.length, n2: parentIdentifier })
+  if (parentIdentifier === null) return one ? t('{n1} is no longer a sub-task', { n1: identifiers[0] }) : t('{n1} tasks are no longer sub-tasks', { n1: identifiers.length })
+  return one ? t('{n1} is now a sub-task of {n2}', { n1: identifiers[0], n2: parentIdentifier }) : t('{n1} tasks are now sub-tasks of {n2}', { n1: identifiers.length, n2: parentIdentifier })
 }
 
 /** Error toast for a failed parent change: the server's `parent_cycle` / `parent_invalid` refusals explain themselves. */
 export function parentErrorMessage(error: unknown): string {
   if (error instanceof ApiProblem) {
-    if (error.code === 'parent_cycle') return t("A task can't be a sub-issue of itself or of its own sub-issues.")
+    if (error.code === 'parent_cycle') return t("A task can't be a sub-task of itself or of its own sub-tasks.")
     if (error.code === 'parent_invalid') return t("That parent task isn't available anymore.")
   }
   if (error instanceof BulkTaskLimitError) return t('Select {n1} or fewer tasks and try again.', { n1: MAX_BULK_TASK_UPDATES })
@@ -73,12 +73,12 @@ export function descendantCount(direct: number, childrenOf: (id: string) => read
 /** The trash confirmation's body: says how many sub-issues go to trash too (spec §5 trashes the whole subtree). */
 export function trashConfirmDescription({ total, exact }: { total: number; exact: boolean }): string {
   if (total === 0) return t('You can restore this task from trash later.')
-  const count = tn(total, '{n1} sub-issue', '{n1} sub-issues', { n1: total })
+  const count = tn(total, '{n1} sub-task', '{n1} sub-tasks', { n1: total })
   const moved = exact ? t('This also moves {n1} to trash.', { n1: count }) : t('This also moves its {n1} and everything nested under them to trash.', { n1: count })
   return `${moved} ${t('You can restore them from trash later.')}`
 }
 
 /** "+2 sub-issues" beside a trashed parent; null when it went to trash alone. */
 export function trashedSubIssuesLabel(count: number): string | null {
-  return count > 0 ? `+${count} sub-issue${count === 1 ? '' : 's'}` : null
+  return count > 0 ? `+${count} sub-task${count === 1 ? '' : 's'}` : null
 }

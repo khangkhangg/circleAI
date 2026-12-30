@@ -8,6 +8,7 @@ import { buildImportTree, importSelection, selectAll, selectedCount } from '@/fe
 import { useImportDestination } from '@/features/docs/import/destination'
 import { ImportDestinationFields } from './ImportDestinationFields'
 import { ImportTreePicker } from './ImportTreePicker'
+import { t } from '@/features/circleai/i18n'
 
 interface Props {
   workspaceId: string
@@ -42,7 +43,7 @@ export function NotionImportChooser({ workspaceId, item, tree, teamspaces, pages
           {tree.truncated ? (
             <p className="flex items-start gap-2">
               <Warning className="mt-px size-3.5 shrink-0 text-amber-600" />
-              This token can see more than 5,000 pages. Only the first 5,000 are listed; import the rest in a later import.
+              {t('This token can see more than 5,000 pages. Only the first 5,000 are listed; import the rest in a later import.')}
             </p>
           ) : null}
           {tree.incomplete ? (
@@ -63,7 +64,7 @@ export function NotionImportChooser({ workspaceId, item, tree, teamspaces, pages
           node.icon ? (
             <Emoji value={node.icon} />
           ) : node.kind === 'database' ? (
-            <Database className="size-[15px]" aria-label="Database" />
+            <Database className="size-[15px]" aria-label={t('Database')} />
           ) : (
             <FileText className="size-[15px]" />
           )
@@ -79,7 +80,7 @@ export function NotionImportChooser({ workspaceId, item, tree, teamspaces, pages
             </p>
           ) : null}
           <Button type="button" className="tabular-nums" disabled={count === 0 || start.isPending} onClick={submit}>
-            Import {count} {count === 1 ? 'page' : 'pages'}
+            {t('Import')} {count} {count === 1 ? 'page' : 'pages'}
           </Button>
         </div>
       </div>

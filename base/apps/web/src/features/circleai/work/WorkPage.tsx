@@ -26,7 +26,7 @@ import { TypeIcon } from '../components/TypeIcon'
 import { PageTitle } from '../components/PageTitle'
 import { LoadingText } from '@/components/ui/spinner'
 import { Banner, EmptyState, ListSkeleton, LoadFailure } from '../components/states'
-import { CheckIcon, ChevronDownIcon, CloseIcon, FilterIcon, PlusIcon, SettingsIcon, TrashIcon } from '../shell/icons'
+import { CheckIcon, ChevronDownIcon, CloseIcon, FilterIcon, MoreIcon, PlusIcon, SettingsIcon, TrashIcon } from '../shell/icons'
 import { useRailWhile } from '../shell/panelRail'
 import type { Template } from '../templates/builtin'
 import { useTemplateChoices } from '../templates/saved'
@@ -189,6 +189,8 @@ export function WorkPage() {
   const [filtersOpen, setFiltersOpen] = useState(false)
   const saved = useSavedViews(projectId)
   const [saving, setSaving] = useState<{ id?: string; name: string }>()
+  // shortcut: read once per mount, a resize across 1024 px keeps the old anchor until the next render of this page
+  const desktop = typeof window.matchMedia !== 'function' || window.matchMedia('(min-width: 1024px)').matches
   const completed = (COMPLETED.some(([id]) => id === params.get('done')) ? params.get('done') : 'week') as Completed
   const setCompleted = (value: Completed) => setParams((old) => { if (value === 'week') old.delete('done'); else old.set('done', value); return old }, { replace: true })
   const [emptyGroups, setEmptyGroups] = useState(true)
@@ -569,8 +571,8 @@ export function WorkPage() {
             ))}
           </DropdownMenuContent>
           </DropdownMenu>
-        <Popover open={!!saving} onOpenChange={(open) => setSaving(open ? { name: '' } : undefined)}>
-          <PopoverTrigger render={<Button variant="ghost">{t('Save view')}</Button>} />
+        <span className="relative inline-flex"><Popover open={!!saving} onOpenChange={(open) => setSaving(open ? { name: '' } : undefined)}>
+          <PopoverTrigger render={desktop ? <Button variant="ghost">{t('Save view')}</Button> : <span aria-hidden className="pointer-events-none absolute inset-0" />} />
           <PopoverContent align="start" className="w-64">
             <form className="flex gap-2" onSubmit={(event) => {
               event.preventDefault()
@@ -584,7 +586,15 @@ export function WorkPage() {
             </form>
           </PopoverContent>
         </Popover>
-          {view !== 'timeline' ? <Button variant="outline" aria-pressed={mine} className={cn(mine && 'border-foreground')} onClick={toggleMine}>{t('Mine')}<span aria-hidden className="rounded border border-border px-1 text-xs text-muted-foreground touch:hidden">M</span></Button> : null}
+        <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="outline" size="icon" className="lg:hidden" aria-label={t('More')}><MoreIcon /></Button>} />
+        <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={() => setSaving({ name: '' })}>{t('Save view')}</DropdownMenuItem>
+        {view !== 'timeline' ? <DropdownMenuItem onClick={toggleMine}>{t('Mine')}</DropdownMenuItem> : null}
+        {guest ? null : <DropdownMenuItem onClick={() => { setSelecting(!selecting); setTicked(new Set()) }}>{t('Select')}</DropdownMenuItem>}
+        </DropdownMenuContent>
+        </DropdownMenu></span>
+          {view !== 'timeline' ? <Button variant="outline" aria-pressed={mine} className={cn('max-lg:hidden', mine && 'border-foreground')} onClick={toggleMine}>{t('Mine')}<span aria-hidden className="rounded border border-border px-1 text-xs text-muted-foreground touch:hidden">M</span></Button> : null}
           {view === 'board' && guest ? null : <GroupMenu value={groupId} options={groupOptions} onPick={setGroup} />}
 <ViewSwitch views={[{ id: 'list', label: t('List') }, { id: 'board', label: t('Board') }, { id: 'timeline', label: t('Timeline') }]} value={view}
           onChange={(next) => setParams((old) => { if (next === 'list') old.delete('view'); else old.set('view', next); return old })} />
@@ -615,7 +625,7 @@ export function WorkPage() {
     {displayChanged ? <div className="border-t border-border p-1"><Button variant="ghost" size="sm" onClick={resetDisplay}>{t('Reset to defaults')}</Button></div> : null}
           </PopoverContent>
           </Popover>
-        <Button variant="outline" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setTicked(new Set()) }} className={cn(guest && 'hidden')}><CheckIcon />{t('Select')}</Button></div>
+        <Button variant="outline" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setTicked(new Set()) }} className={cn('max-lg:hidden', guest && 'hidden')}><CheckIcon />{t('Select')}</Button></div>
           {view === 'timeline' ? <ZoomBar zoom={zoom} onZoom={setZoom} onToday={() => setJump(jump + 1)} names={{ week: 'Week', month: 'Month', quarter: 'Quarter' }} /> : null}
       </div>}
       {filtered ? (

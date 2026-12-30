@@ -62,7 +62,7 @@ const PROPERTY_LABEL: Record<TaskProperty, string> = {
   labels: 'Labels',
   created: 'Created',
   updated: 'Updated',
-  sub_issue_progress: 'Sub-issue progress',
+  sub_issue_progress: 'Sub-task progress',
 }
 
 const SUB_ISSUE_LABEL: Record<SubIssuesMode, string> = { nested: 'Nested', flat: 'Flat', hidden: 'Hidden' }
@@ -240,9 +240,9 @@ export function DisplayPopover({ display, defaultDisplay, onChange, projectPage 
               </div>
             </Row>
           )}
-          <Row label="Sub-issues">
+          <Row label="Sub-tasks">
             <OptionSelect
-              label="Sub-issues"
+              label="Sub-tasks"
               value={display.sub_issues}
               items={SUB_ISSUE_OPTIONS.map((mode) => ({ value: mode, label: SUB_ISSUE_LABEL[mode] }))}
               onChange={(sub_issues) => onChange({ sub_issues })}
@@ -252,7 +252,7 @@ export function DisplayPopover({ display, defaultDisplay, onChange, projectPage 
           {/* Board and timeline render Nested as Flat (spec §7.1): the value stays (it is saved with the view for the list) */}
           {flatOnly ? (
             <p id="display-sub-issues-hint" className="-mt-1 mb-1 w-40 self-end text-xs text-muted-foreground">
-              {timeline ? 'Timeline' : 'Board'} shows sub-issues flat
+              {timeline ? 'Timeline' : 'Board'} shows sub-tasks flat
             </p>
           ) : null}
           <Row label="Completed tasks">

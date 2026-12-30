@@ -12,6 +12,7 @@ import { CALCULATION_LABELS, calculate, calculationsFor } from '@orbit/database/
 import { filterTypeOf } from '@orbit/database/formula/values'
 import type { DatabaseCalculation, Property, Row, ViewConfig } from '@orbit/database/types'
 import { useDatabaseEnv } from './context'
+import { t } from '@/features/circleai/i18n'
 
 interface CalculationFooterProps {
   columns: { property: Property; width: number }[]
@@ -29,7 +30,7 @@ export function CalculationFooter({ columns, rows, config, onConfig }: Calculati
   }
   return (
     <div role="rowgroup" className="sticky bottom-0 z-10 bg-background">
-      <div role="row" aria-label="Calculations" className="group/footer flex h-[33px] text-sm text-muted-foreground">
+      <div role="row" aria-label={t('Calculations')} className="group/footer flex h-[33px] text-sm text-muted-foreground">
         {columns.map(({ property, width }) => (
           <div key={property.id} role="gridcell" className="flex shrink-0" style={{ width }}>
             <CalculationCell property={property} rows={rows} fn={config.calculations[property.id] ?? null} onChange={(fn) => setCalculation(property.id, fn)} />
@@ -61,14 +62,14 @@ function CalculationCell({ property, rows, fn, onChange }: { property: Property;
             <span className="truncate text-foreground tabular-nums">{result.value}</span>
           </>
         ) : (
-          <span className={cn('truncate text-xs', !open && 'hover-fine:opacity-0 hover-fine:group-hover/footer:opacity-100')}>Calculate</span>
+          <span className={cn('truncate text-xs', !open && 'hover-fine:opacity-0 hover-fine:group-hover/footer:opacity-100')}>{t('Calculate')}</span>
         )}
       </DropdownMenuTrigger>
       {open ? (
         <DropdownMenuContent align="end" className="w-52">
           <DropdownMenuRadioGroup value={fn ?? 'none'} onValueChange={(value: string) => onChange(value === 'none' ? null : (value as DatabaseCalculation))}>
             <DropdownMenuRadioItem value="none" closeOnClick>
-              None
+              {t('None')}
             </DropdownMenuRadioItem>
             <DropdownMenuSeparator />
             {calculationsFor(filterTypeOf(property)).map((option) => (

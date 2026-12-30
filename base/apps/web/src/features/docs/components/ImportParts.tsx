@@ -8,6 +8,7 @@ import { PaneTitle } from '@/components/common/Pane'
 import { relativeTime } from '@/lib/format'
 import { isActiveImport } from '@/features/docs/api/notionImports'
 import { pageTitle } from '@/features/docs/pageTree'
+import { t } from '@/features/circleai/i18n'
 
 // Shared pieces of the Docs import panes (Notion, Obsidian).
 
@@ -20,7 +21,7 @@ export function ImportHeader({ title, detail, actions }: { title: string; detail
         variant="ghost"
         size="icon-sm"
         className="hidden text-muted-foreground/70 max-[899px]:inline-flex"
-        aria-label="Back to docs"
+        aria-label={t('Back to docs')}
         onClick={() => navigate('/docs')}
       >
         <ArrowLeft className="size-4" />
@@ -107,8 +108,8 @@ export function RecentImports<T extends ImportListItem>({
   if (isPending) return null
   if (!imports?.length) return null
   return (
-    <section className="flex flex-col gap-2" aria-label="Recent imports">
-      <h2 className="text-xs font-medium text-muted-foreground">Recent imports</h2>
+    <section className="flex flex-col gap-2" aria-label={t('Recent imports')}>
+      <h2 className="text-xs font-medium text-muted-foreground">{t('Recent imports')}</h2>
       <div className="flex flex-col border-t border-border">
         {imports.map((item) => (
           <Link
@@ -119,7 +120,7 @@ export function RecentImports<T extends ImportListItem>({
             <span className="min-w-0 flex-1 truncate text-foreground">{name(item)}</span>
             {item.progress.total > 0 ? (
               <span className="shrink-0 text-xs text-muted-foreground">
-                {item.progress.done} of {item.progress.total} pages
+                {item.progress.done} of {item.progress.total} {t('pages')}
               </span>
             ) : null}
             <Badge variant={importStatusVariant(item.status)}>{IMPORT_STATUS_LABELS[item.status]}</Badge>
@@ -139,12 +140,12 @@ export function ImportedPages({ rootIds, pages }: { rootIds: string[]; pages: Pa
   if (rootIds.length === 0) return null
   const titles = new Map((pages ?? []).map((page) => [page.id, page]))
   return (
-    <section className="flex flex-col gap-2" aria-label="Imported pages">
+    <section className="flex flex-col gap-2" aria-label={t('Imported pages')}>
       <div className="flex items-center gap-2">
-        <h3 className="text-xs font-medium text-muted-foreground">Imported pages</h3>
+        <h3 className="text-xs font-medium text-muted-foreground">{t('Imported pages')}</h3>
         <span className="flex-1" />
         <Button type="button" size="sm" onClick={() => navigate(`/docs/${rootIds[0]}`)}>
-          Open imported pages
+          {t('Open imported pages')}
         </Button>
       </div>
       <ul className="flex flex-col border-t border-border">
@@ -157,7 +158,7 @@ export function ImportedPages({ rootIds, pages }: { rootIds: string[]; pages: Pa
           </li>
         ))}
       </ul>
-      {rootIds.length > 50 ? <p className="text-xs text-muted-foreground">and {rootIds.length - 50} more</p> : null}
+      {rootIds.length > 50 ? <p className="text-xs text-muted-foreground">{t('and')} {rootIds.length - 50} {t('more')}</p> : null}
     </section>
   )
 }

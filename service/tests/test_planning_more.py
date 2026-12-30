@@ -8,6 +8,7 @@ from tests.test_portfolio import DANIEL, DEC3, HANA, orbit
 
 class PlanningMore(unittest.TestCase):
     def setUp(self):
+        portfolio._ROWS.clear()
         self.db = connect(":memory:")
         self.first = objectives.add(self.db, HANA, {"period": "2026-Q4", "name": "A"})["id"]
         self.second = objectives.add(self.db, HANA, {"period": "2026-Q4", "name": "B", "visible": "admins"})["id"]
