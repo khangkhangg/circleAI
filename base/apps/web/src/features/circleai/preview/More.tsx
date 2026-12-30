@@ -49,17 +49,17 @@ export function WorkBoard() {
         <ChangeReceipt {...moved} title="Insurance card upload moved to phase 2" from={undefined} later={undefined} notChanged="8 lines stay in scope." tell={{ label: 'Tell Lukas' }} />
       </Part>
       <Part title="C50 Display popover" note="320 px wide under the Display button. At 1024 it is a sheet (C40).">
-        <States items={[['List', <DisplayPanel rows={rows()} emptyGroups={false} properties={props} />]]} />
-        <States items={[['A setting that does not apply', <DisplayPanel rows={[{ label: 'Grouping', value: 'Milestone' }, { label: 'Sub-grouping', value: 'None', disabled: true, note: 'Features nest only under milestones.' }]} emptyGroups={false} properties={props} />]]} />
-        <States items={[['Timeline, no Ordering row', <DisplayPanel rows={rows(false)} emptyGroups={false} properties={props} />]]} />
+        <States items={[['List', <DisplayPanel key="list-displaypanel" rows={rows()} emptyGroups={false} properties={props} />]]} />
+        <States items={[['A setting that does not apply', <DisplayPanel key="a-setting-that-does-not-apply-displaypanel" rows={[{ label: 'Grouping', value: 'Milestone' }, { label: 'Sub-grouping', value: 'None', disabled: true, note: 'Features nest only under milestones.' }]} emptyGroups={false} properties={props} />]]} />
+        <States items={[['Timeline, no Ordering row', <DisplayPanel key="timeline-no-ordering-row-displaypanel" rows={rows(false)} emptyGroups={false} properties={props} />]]} />
       </Part>
       <Part title="C51 Condition chip" note="Field, operator, value and remove in 1 edge.">
-        <States items={LOOKS.map(([label, look]) => [label, <ConditionChip field="Owner" value="Priya Nair" valueClass={look} />])} />
+        <States items={LOOKS.map(([label, look]) => [label, <ConditionChip key="timeline-no-ordering-row-conditionchip" field="Owner" value="Priya Nair" valueClass={look} />])} />
         <div className="flex flex-wrap items-center gap-2"><ConditionChip field="Owner" value="Priya Nair" /><Button variant="ghost">+ Add filter</Button><Button variant="ghost">Reset</Button><Button variant="ghost">Save as new view</Button><Button variant="outline">Update view</Button></div>
       </Part>
       <Part title="C52 Board item" note="Status and avatar, then the title, then the feature and date. Columns are trays.">
-        <States items={[['Default', <BoardItem card={card} />], ['Hover', <BoardItem card={card} className="bg-hover" />], ['Open in the panel', <BoardItem card={card} selected />], ['Focus on the title', <BoardItem card={card} titleClass="shadow-focus" />], ['Overdue', <BoardItem card={{ title: 'Error states for slot picker', status: 'todo', owner: 'Daniel Reyes', feature: 'Slot picker', due: 'Tue 1 Dec', overdue: 'Overdue 2 days' }} />], ['Priority chip on', <BoardItem card={{ ...card, priority: 'High' }} />], ['Done', <BoardItem card={{ ...card, status: 'done' }} />], ['Linked tasks (D236)', <BoardItem card={{ ...card, waitsOn: 1, blocks: 2 }} />]]} />
-        <States items={[['Empty column', <div className="w-full rounded-lg bg-sunken p-2"><p className="font-medium">Blocked 0</p><p className="text-muted-foreground">No tasks</p></div>]]} />
+        <States items={[['Default', <BoardItem key="default-boarditem" card={card} />], ['Hover', <BoardItem key="hover-boarditem" card={card} className="bg-hover" />], ['Open in the panel', <BoardItem key="open-in-the-panel-boarditem" card={card} selected />], ['Focus on the title', <BoardItem key="focus-on-the-title-boarditem" card={card} titleClass="shadow-focus" />], ['Overdue', <BoardItem key="overdue-boarditem" card={{ title: 'Error states for slot picker', status: 'todo', owner: 'Daniel Reyes', feature: 'Slot picker', due: 'Tue 1 Dec', overdue: 'Overdue 2 days' }} />], ['Priority chip on', <BoardItem key="priority-chip-on-boarditem" card={{ ...card, priority: 'High' }} />], ['Done', <BoardItem key="done-boarditem" card={{ ...card, status: 'done' }} />], ['Linked tasks (D236)', <BoardItem key="linked-tasks-d236-boarditem" card={{ ...card, waitsOn: 1, blocks: 2 }} />]]} />
+        <States items={[['Empty column', <div key="empty-column-div" className="w-full rounded-lg bg-sunken p-2"><p className="font-medium">Blocked 0</p><p className="text-muted-foreground">No tasks</p></div>]]} />
       </Part>
       <Part title="C53 Timeline marks" note="A range bar, a feature summary line and a late stripe.">
         <div className="flex w-full max-w-xl flex-col gap-2"><TimelineBar from={60} width={8} /><TimelineBar from={40} width={16} late /><TimelineBar from={60} width={8} done /><TimelineBar from={60} width={8} grips /></div>
@@ -70,7 +70,7 @@ export function WorkBoard() {
         <Toast actions={[{ label: 'Undo' }]}>3 tasks moved to Slot picker.</Toast>
       </Part>
       <Part title="C55 Drop marks" note="Mouse drag only. A mark is never the only signal, so a live region names the target.">
-        <States items={[['Slot line', <div className="w-full"><p className="border-b-2 border-primary py-2">Fix the timezone bug in slot picker</p><p className="py-2">Error states for slot picker</p></div>], ['Group outline', <div className="w-full border-2 border-primary"><p className="p-2 font-semibold">Booking form and confirmation</p><p className="p-2">Booking confirmation email</p></div>], ['Slot box, board', <div className="h-24 w-full rounded-lg border border-dashed border-primary" />]]} />
+        <States items={[['Slot line', <div key="slot-line-div" className="w-full"><p className="border-b-2 border-primary py-2">Fix the timezone bug in slot picker</p><p className="py-2">Error states for slot picker</p></div>], ['Group outline', <div key="group-outline-div" className="w-full border-2 border-primary"><p className="p-2 font-semibold">Booking form and confirmation</p><p className="p-2">Booking confirmation email</p></div>], ['Slot box, board', <div key="slot-box-board-div" className="h-24 w-full rounded-lg border border-dashed border-primary" />]]} />
         <p role="status" className="text-sm text-muted-foreground">Live region: "Over Booking form and confirmation".</p>
       </Part>
       <Part title="Linked tasks (D236)" note="Under Sub-tasks on the task page and panel. A link never changes a status or a count.">
@@ -104,7 +104,7 @@ export function ProofBoard() {
         </div>
       </Part>
       <Part title="C15 Quote chip" note="The short form, used in rows. On touch the hit area is 44 px.">
-        <States items={LOOKS.map(([label, look]) => [label, <QuoteChip {...lukas} className={look} />])} />
+        <States items={LOOKS.map(([label, look]) => [label, <QuoteChip key="slot-box-board-quotechip" {...lukas} className={look} />])} />
       </Part>
       <Part title="C16 Proposal row" note="1 change that waits for a person. The actions are always visible.">
         <div className="w-full">
@@ -183,11 +183,11 @@ export function MemoryBoard() {
   return (
     <Board title="Components, memory and Ask">
       <Part title="C60 Memory line" note="A link in a page header and under an answer, plain status text on the memory page. The words carry the state.">
-        <States items={LOOKS.map(([label, look]) => [label, <MemoryLine state="ok" title="Memory is up to date." detail="Checked today at 09:00." onOpen={nothing} className={look} />])} />
+        <States items={LOOKS.map(([label, look]) => [label, <MemoryLine key="sources-memoryline" state="ok" title="Memory is up to date." detail="Checked today at 09:00." onOpen={nothing} className={look} />])} />
         {MEMORY.map(([label, state, title, detail]) => <div key={label}><span className="text-xs text-muted-foreground">{label}</span><MemoryLine state={state} title={title} detail={detail} /></div>)}
       </Part>
       <Part title="C61 Source chip" note="A 24 px number at the end of its sentence. On touch the target is 44 px.">
-        <States items={[['Closed', <SourceChip n={2} />], ['Hover', <SourceChip n={2} className="bg-hover" />], ['Focus', <SourceChip n={2} className="shadow-focus" />], ['Open', <SourceChip n={1} open />], ['Private source', <SourceChip n={2} locked />]]} />
+        <States items={[['Closed', <SourceChip key="closed-sourcechip" n={2} />], ['Hover', <SourceChip key="hover-sourcechip" n={2} className="bg-hover" />], ['Focus', <SourceChip key="focus-sourcechip" n={2} className="shadow-focus" />], ['Open', <SourceChip key="open-sourcechip" n={1} open />], ['Private source', <SourceChip key="private-source-sourcechip" n={2} locked />]]} />
       </Part>
       <Part title="C62 Answer" note="The AI badge line, then paragraphs with source chips. No blinking cursor.">
         <Answer line={FROM} sentences={[fact, staging, { text: "A move of M3 Booking flow to Tue 22 Dec is proposed and waits for Maya Okafor's decision.", sources: [3] }, { text: 'M3 has 8 open tasks today. 2 are overdue and 1 is blocked.', sources: [4] }]} />
@@ -240,7 +240,7 @@ export function OkrBoard() {
         </div>
       </Part>
       <Part title="C72 Pace bar" note="C14 with a 2 px mark for where the period stands today.">
-        <States items={[['Behind the pace', <PaceBar percent={68} pace={70} />], ['No progress', <PaceBar percent={0} pace={70} />], ['Behind, counted', <PaceBar percent={64} pace={70} />], ['Ahead of the pace', <PaceBar percent={83} pace={70} />]]} />
+        <States items={[['Behind the pace', <PaceBar key="behind-the-pace-pacebar" percent={68} pace={70} />], ['No progress', <PaceBar key="no-progress-pacebar" percent={0} pace={70} />], ['Behind, counted', <PaceBar key="behind-counted-pacebar" percent={64} pace={70} />], ['Ahead of the pace', <PaceBar key="ahead-of-the-pace-pacebar" percent={83} pace={70} />]]} />
         <p>Pace today: 70%. Expected by today: $125,217.</p>
       </Part>
       <Part title="C73 Insight row" note="An icon for the kind, a linked sentence, the owner and 1 button. Line 2 gives the numbers.">

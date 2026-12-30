@@ -8,6 +8,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 
+from .dates import local_date, today as local_today
 from . import objectives, teams
 from .notes import Refused, rows
 from .objectives import is_admin, now
@@ -284,7 +285,7 @@ def team(db, base, reader, query, today=None):
 
 
 def _team(db, base, reader, query, today=None):
-    today = today or date.today()
+    today = today or local_today()
     who = _members_of(db, base, reader, query)
     peers = _peers(base, reader, query, who)
     project_ids, tasks, scope = _scope(base, who, query.get("project_id"))
@@ -334,7 +335,7 @@ def _scope(base, who, project_id=None):
 
 
 def _member(db, base, reader, user_id, query, today=None):
-    today = today or date.today()
+    today = today or local_today()
     _who(base, reader, user_id)
     if user_id not in base.members:
         raise Refused(404, "Not found")
@@ -452,7 +453,7 @@ def objectives_matrix(db, base, reader, query, today=None):
 
 def _matrix(db, base, reader, query, today=None):
     """Members by objectives: each cell is that person's key results on the objective."""
-    today = today or date.today()
+    today = today or local_today()
     who = _members_of(db, base, reader, query)
     project_ids, _, _ = _scope(base, who, query.get("project_id"))
     period, start, *_ = _range(query, base, project_ids, today)
@@ -490,7 +491,7 @@ def _drill(base, query, tasks, user_id, done, today):
 
 def rebalance(db, base, reader, query, today=None):
     """Smallest unblocked tasks move from over-capacity people to those with most room, never past 90%."""
-    today = today or date.today()
+    today = today or local_today()
     found = team(db, base, reader, query, today)
     s, e, t0 = found["from"], found["to"], today.isoformat()
     load = {m["user"]["id"]: m["load"] for m in found["members"]}

@@ -38,10 +38,10 @@ const gate = {
 const reply = (url: string, payload: object) =>
   /\/releases\b/.test(url) ? [] : /\/release\b/.test(url) ? { ...gate, release: null } : /\/workload\/teams/.test(url) ? [] : payload
 const pages: [string, string, React.ReactNode][] = [
-  ['Release', '/projects/p1/release', <ReleasePage />],
-  ['Workload', '/workload', <WorkloadPage />],
-  ['Objectives', '/objectives', <ObjectivesPage />],
-  ['Home', '/projects/p1/home', <HomePage />],
+  ['Release', '/projects/p1/release', <ReleasePage key="release-releasepage" />],
+  ['Workload', '/workload', <WorkloadPage key="workload-workloadpage" />],
+  ['Objectives', '/objectives', <ObjectivesPage key="objectives-objectivespage" />],
+  ['Home', '/projects/p1/home', <HomePage key="home-homepage" />],
 ]
 
 for (const [payloadName, payload] of [['empty lists', empty]] as const) {

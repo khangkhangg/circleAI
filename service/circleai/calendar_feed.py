@@ -13,6 +13,7 @@ import zlib
 from pathlib import Path
 from datetime import date, datetime, timedelta, timezone
 
+from .dates import local_date, today as local_today
 from . import mail, workload
 from .notes import Refused, rows
 
@@ -110,7 +111,7 @@ def events(db, base, reader, before=()):
     recent = _recent(base, RECENT_PROJECTS)
     mine = [p for p in before if p in names and p not in recent]
     project_ids = recent + mine
-    today = date.today()
+    today = local_today()
     first, last = today - timedelta(days=OVERDUE_DAYS), today + timedelta(days=AHEAD_DAYS)
     base.prefetch(project_ids)
     found = []

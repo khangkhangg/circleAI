@@ -57,8 +57,8 @@ export function Overlays() {
     <>
       <Board title="Components, overlays">
         <Part title="C19 and C40 Side panel and sheet" note="440 px at 1440 and 400 px at 1024. The footer is pinned and proof comes first.">
-          <States items={[['C19 side panel, desktop', <Panel />]]} />
-          <States items={[['C40 sheet, phone', <Panel phone />]]} />
+          <States items={[['C19 side panel, desktop', <Panel key="c19-side-panel-desktop-panel" />]]} />
+          <States items={[['C40 sheet, phone', <Panel key="c40-sheet-phone-panel" phone />]]} />
         </Part>
         <Part title="C39 Bottom bar" note="The phone navigation. A guest has 2 entries.">
           <div className="flex flex-wrap gap-4">{(['inbox', 'my-tasks'] as const).map((current) => <div key={current} className="w-60"><PhoneBar role="member" current={current} inbox={3} myTasks={8} /></div>)}<div className="w-60"><PhoneBar role="guest" current="inbox" inbox={3} myTasks={8} /></div></div>

@@ -17,11 +17,11 @@ afterEach(() => {
 })
 
 const pages = [
-  ['Home', 'home', <HomePage />],
-  ['Roadmap', 'roadmap', <RoadmapPage />],
-  ['Decisions', 'decisions', <DecisionsPage />],
-  ['Context', 'context', <ContextPage />],
-  ['Ask', 'ask', <AskPage />],
+  ['Home', 'home', <HomePage key="home-homepage" />],
+  ['Roadmap', 'roadmap', <RoadmapPage key="roadmap-roadmappage" />],
+  ['Decisions', 'decisions', <DecisionsPage key="decisions-decisionspage" />],
+  ['Context', 'context', <ContextPage key="context-contextpage" />],
+  ['Ask', 'ask', <AskPage key="ask-askpage" />],
 ] as const
 
 for (const [name, slug, element] of pages) {

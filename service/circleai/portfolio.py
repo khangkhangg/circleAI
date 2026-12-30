@@ -5,6 +5,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
 
+from .dates import local_date, today as local_today
 from .notes import Refused, rows
 from . import closeout, objectives, quality
 from .db import connect
@@ -252,7 +253,7 @@ def _project_rows(base, period, today, only=None, archived=False, meta=None, cur
 
 
 def portfolio(base, period, today=None, only=None, archived=False, cursor=None, team=None, lead=None, objective=None):
-    today = today or date.today()
+    today = today or local_today()
     if base.reader.role == "guest":
         raise Refused(403, "You cannot see this page.")
     start, end = period_range(period)
@@ -400,7 +401,7 @@ def set_completed(base, project_id, body):
     editable_project(base, project_id)
     done = bool(body.get("completed"))
     if done and not body.get("anyway"):
-        today = date.today()
+        today = local_today()
         period = body.get("period") or f"{today.year}-Q{(today.month - 1) // 3 + 1}"
         row = project_rows(base, period, today, only=project_id)[0][0]
         tasks = row["total"] - row["done"]
@@ -413,7 +414,7 @@ def set_completed(base, project_id, body):
 
 def insights(base, period, today=None):
     """The 9 rules of the Insights page. A row about something the reader may not see is not made."""
-    today, reader, db = today or date.today(), base.reader, base.db
+    today, reader, db = today or local_today(), base.reader, base.db
     if reader.role == "guest":
         raise Refused(403, "You cannot see this page.")
     projects, objectives = project_rows(base, period, today, meta={}, whole=True)
@@ -441,7 +442,7 @@ def insights(base, period, today=None):
                     unset.append((o, k))
                 continue
             latest = k["history"][0] if k["history"] else None
-            age = (today - datetime.fromisoformat(latest["at"].replace("Z", "+00:00")).date()).days if latest else None
+            age = (today - local_date(latest["at"])).days if latest else None
             stale = age is not None and age > QUIET_DAYS
             if k["state"] == "at_risk":
                 short = abs(k["expected"] - k["actual"]) / (abs(k["target"] - k["start"]) or 1)

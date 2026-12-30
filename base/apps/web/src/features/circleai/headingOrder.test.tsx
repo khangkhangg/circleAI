@@ -39,10 +39,10 @@ const levels = () => [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].map((no
 const skips = (list: number[]) => list.filter((level, at) => at > 0 && level - list[at - 1]! > 1)
 
 const pages: [string, ReactElement, string, string][] = [
-  ['Inbox', <InboxPage />, '/inbox', '.'],
-  ['Objectives', <ObjectivesPage />, '/objectives?period=2026-Q4', 'Grow'],
-  ['Projects', <ProjectsPage />, '/projects', 'Portal'],
-  ['Templates', <TemplatesPage />, '/templates', 'Our bug'],
+  ['Inbox', <InboxPage key="inbox-inboxpage" />, '/inbox', '.'],
+  ['Objectives', <ObjectivesPage key="objectives-objectivespage" />, '/objectives?period=2026-Q4', 'Grow'],
+  ['Projects', <ProjectsPage key="projects-projectspage" />, '/projects', 'Portal'],
+  ['Templates', <TemplatesPage key="templates-templatespage" />, '/templates', 'Our bug'],
 ]
 
 for (const [name, page, path, wait] of pages) {

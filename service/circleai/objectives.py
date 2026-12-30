@@ -11,6 +11,7 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import quote
 
+from .dates import now as _dates_now, local_date, today as local_today
 from . import teams
 from . import rich
 from .notes import Refused, rows
@@ -31,7 +32,7 @@ PRESETS = {  # D188: name, unit, how, target
 
 
 def now():
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return _dates_now().strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def period_range(period):
@@ -452,7 +453,7 @@ def amount(value, unit):
 
 def born(kr, start):
     """A key result with no check-in is quiet from the day it was made, not from the start of its period."""
-    made = date.fromisoformat(kr["created_at"][:10]) if kr["created_at"] else start
+    made = local_date(kr["created_at"]) if kr["created_at"] else start
     return max(start, made)
 
 
@@ -460,7 +461,7 @@ def follow_up(objective, kr, history, state, closed, today):
     """What the owner said about the number, whether that disagrees with the rule, and how long it has been quiet."""
     said = history[0]["confidence"] if history else None
     start, end = period_range(objective["period"])
-    since = date.fromisoformat(history[0]["at"][:10]) if history else born(kr, start)
+    since = local_date(history[0]["at"]) if history else born(kr, start)
     days = (today - since).days
     open_typed = kr["how"] == "typed" and kr["target"] is not None and not closed and start < today <= end
     return {"confidence": said,
@@ -470,7 +471,7 @@ def follow_up(objective, kr, history, state, closed, today):
 
 def check_ins_due(db, reader, today=None):
     """The weekly nudge: typed key results this person owns with no check-in for NUDGE_DAYS."""
-    today, found = today or date.today(), []
+    today, found = today or local_today(), []
     for k in rows(db, "SELECT k.id, k.name, k.target, k.created_at, o.period FROM key_results k JOIN objectives o ON o.id = k.objective_id "
                       "WHERE o.workspace_id = ? AND k.owner_id = ? AND k.how = 'typed' AND k.deleted_at IS NULL AND o.deleted_at IS NULL",
                   reader.workspace_id, reader.user_id):
@@ -478,7 +479,7 @@ def check_ins_due(db, reader, today=None):
         if k["target"] is None or not start < today <= end or closing(db, reader.workspace_id, k["period"]):
             continue
         last = db.execute("SELECT MAX(at) FROM check_ins WHERE key_result_id = ?", (k["id"],)).fetchone()[0]
-        days = (today - (date.fromisoformat(last[:10]) if last else born(k, start))).days
+        days = (today - (local_date(last) if last else born(k, start))).days
         if days >= NUDGE_DAYS:
             found.append({"id": k["id"], "name": k["name"], "days": days})
     return found
@@ -590,7 +591,7 @@ def move_link(base, reader, body):
 
 def view(base, period, today=None, with_tasks=False):
     started = time.perf_counter()
-    today, reader, db = today or date.today(), base.reader, base.db
+    today, reader, db = today or local_today(), base.reader, base.db
     if reader.role == "guest":
         raise Refused(403, "You cannot see this page.")
     start, end = period_range(period)
@@ -623,7 +624,7 @@ def view(base, period, today=None, with_tasks=False):
             "starts_in": max((start - today).days, 0), "gone": round(passed * 100 / total), "ended": today > end,
             "closed": closed, "can_edit": is_admin(reader) and not closed,
             "can_reopen": bool(closed and is_admin(reader) and
-                               (today - date.fromisoformat(closed["at"][:10])).days <= REOPEN_DAYS),
+                               (today - local_date(closed["at"])).days <= REOPEN_DAYS),
             "projects": [{"id": p["id"], "name": p["name"]} for p in base.projects.values()],
             "members": [{"id": i, "name": n} for i, n in base.members.items()], "within": quarter_of(period) if re.fullmatch(r"\d{4}-\d\d", str(period)) else None,
             "objectives": scored(found), "teams": teams.listing(db, reader)}
@@ -897,7 +898,7 @@ def check_in(db, reader, key_result_id, body, name, today=None):
             given = date.fromisoformat(str(body["date"])[:10])
         except ValueError:
             raise Refused(400, "That date cannot be read") from None
-        if given > (today or date.today()) or not start <= given <= end:
+        if given > (today or local_today()) or not start <= given <= end:
             raise Refused(400, "Pick a date from this period that is not ahead of today")
         at = f"{given.isoformat()}T12:00:00Z"
     made = db.execute("INSERT INTO check_ins (key_result_id, value, note, by_id, by_name, at, confidence, note_json) "
@@ -921,7 +922,7 @@ def undo_check_in(db, reader, check_in_id):
 
 def close(base, period, body, name, today=None):
     """D172: a key result at or past its target ends as achieved, and any other as missed."""
-    today, db, reader = today or date.today(), base.db, base.reader
+    today, db, reader = today or local_today(), base.db, base.reader
     if not is_admin(reader):
         raise Refused(403, "Only owners and admins close a period")
     if today <= period_range(period)[1]:
@@ -952,7 +953,7 @@ def reopen(db, reader, period, today=None):
     closed = closing(db, reader.workspace_id, period)
     if not is_admin(reader) or not closed:
         raise Refused(403, "Only owners and admins reopen a closed period")
-    if ((today or date.today()) - date.fromisoformat(closed["at"][:10])).days > REOPEN_DAYS:
+    if ((today or local_today()) - local_date(closed["at"])).days > REOPEN_DAYS:
         raise Refused(409, f"A period can be reopened for {REOPEN_DAYS} days")
     db.execute("DELETE FROM closed_periods WHERE workspace_id = ? AND period = ?", (reader.workspace_id, period))
     db.execute("UPDATE key_results SET final = NULL, result = NULL WHERE objective_id IN "

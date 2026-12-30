@@ -1,6 +1,8 @@
+import os
 import re
 from calendar import monthrange
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 # English only, as SPEC.md 5.2 sets for version 1
 WEEKDAYS = "monday tuesday wednesday thursday friday saturday sunday".split()
@@ -9,6 +11,25 @@ MONTH = (r"(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug
          r"sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)")
 DAY = r"(\d{1,2})(?:st|nd|rd|th)?"
 NUMBERS = "a one two three four five six seven eight nine ten eleven twelve".split()
+
+
+def now():  # the one clock; tests replace it
+    return datetime.now(timezone.utc)
+
+
+def _zone():  # shortcut: one zone per server, no per-workspace setting exists; add one if teams span zones
+    name = os.environ.get("CIRCLEAI_TZ")
+    return ZoneInfo(name) if name else None  # None = server local zone
+
+
+def today(base=None):
+    return now().astimezone(_zone()).date()
+
+
+def local_date(stamp):
+    """Local date of a stored UTC stamp such as 2026-12-30T17:00:00Z."""
+    d = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
+    return (d if d.tzinfo else d.replace(tzinfo=timezone.utc)).astimezone(_zone()).date()
 
 
 def resolve(phrase, meeting_date):

@@ -10,6 +10,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 
+from .dates import local_date, today as local_today
 from . import decisions, releases, switches
 from .notes import Refused, rows as _rows
 from .work import audit
@@ -39,9 +40,8 @@ def _day(value):
 
 
 def _age(value, today):
-    day = _day(value)
     try:
-        return (today - date.fromisoformat(day)).days
+        return (today - local_date(value)).days
     except ValueError:  # an odd date counts as 0 days old
         return 0
 
@@ -293,7 +293,7 @@ def counts(base, project_id, today=None, scope=None):
 
 def _counts(base, project_id, today=None):
     """Slice 1: every number the Home block, Insights and the gate use. One place."""
-    today = today or date.today()
+    today = today or local_today()
     if not tracking(base, project_id):
         return {"tracking": False}
     labels = _labels(base, project_id)
@@ -414,7 +414,7 @@ def _manual(db, project_id):
 def view(db, base, reader, project_id, today=None, release_id=None):
     """The Home block, and the flag that shows the Release tab."""
     staff(reader)
-    today = today or date.today()
+    today = today or local_today()
     rel, scope = _scope(db, base, project_id, release_id)
     found = counts(base, project_id, today, scope)
     if not found["tracking"]:
@@ -586,7 +586,7 @@ def _week(today):
 def weekly(db, today=None):
     """Slice 5: once a week, for each project whose Quality tracking was seen in the last 7 days, keep a short
     summary and an Inbox notice for the required signers. No mail. Safe to call every hour."""
-    today = today or date.today()
+    today = today or local_today()
     week, made = _week(today), 0
     cut = (today - timedelta(days=7)).isoformat()
     for snap in rows(db, "SELECT s.* FROM quality_snapshots s WHERE s.day >= ? AND s.day = "

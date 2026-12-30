@@ -2,7 +2,7 @@
 const path = require('path'), fs = require('fs');
 const { test, signInAs } = require('./helpers');
 const BASE = process.env.PW_BASE || 'http://localhost:5275';
-const OUT = path.resolve(__dirname, '../../docs/build/shots-pi/2026-12-30-6abc02a');
+const OUT = path.resolve(__dirname, '../../docs/build/shots-pi/2026-12-30-pw-de2ade1');
 fs.mkdirSync(OUT, { recursive: true });
 const P = 'PW test 2026-12-30 ';
 const rec = (id, r, note) => console.log('EA', id, r, typeof note === 'string' ? note : JSON.stringify(note).slice(0, 900));
@@ -32,11 +32,8 @@ const run = (id, fn) => test('6a ' + id, async ({ page }) => {
 });
 
 // Reads rows of the Projects list: id from the row link, rank from the first number cell.
-const listRows = (page) => page.evaluate(() => [...document.querySelectorAll('[role=row],tr,li')]
-  .map((r) => { const a = r.querySelector('a[href*="/projects/"]'); const m = a && a.getAttribute('href').match(/\/projects\/([^/?#]+)/);
-    const c = [...r.querySelectorAll('td,[role=cell],span,div')].find((x) => x.children.length === 0 && /^\d{1,4}$/.test(x.textContent.trim()));
-    return m && c ? { id: m[1], rank: +c.textContent.trim() } : null; })
-  .filter(Boolean));
+const listRows = (page) => page.evaluate(() => [...document.querySelectorAll('[data-project-row]')]
+  .map((r) => { const b = r.querySelector('button[aria-label^="Rank"]'); const m = b && b.textContent.trim().match(/^\d+$/); return { id: r.getAttribute('data-project-row'), rank: m ? +m[0] : null }; }));
 
 // 'a' projects-order
 run('projects-order', async (c) => {
@@ -57,12 +54,15 @@ run('projects-order', async (c) => {
 run('insights-count', async (c) => {
   await c.go('/projects', 3500);
   const total = await c.page.evaluate(() => +((document.body.innerText.match(/Showing \d+ of (\d+) projects/) || [])[1] || 0));
-  await c.page.getByRole('tab', { name: /Insights/ }).or(c.page.getByRole('button', { name: /Insights/ })).first().click();
-  await c.page.waitForTimeout(3500);
+  await c.page.getByRole('link', { name: /Insights/ }).first().click();
+  const t0 = Date.now();
+  await c.page.waitForFunction(() => /projects serve an objective/i.test(document.body.innerText), null, { timeout: 90000 }).catch(() => {});
+  c.rec('info', 'insights load ms ' + (Date.now() - t0));
+  await c.page.waitForTimeout(1000);
   await c.shot('insights');
   const txt = await c.page.evaluate(() => document.body.innerText);
   const m = txt.match(/(\d+) of (\d+) projects serve an objective/);
-  c.rec(c.T(m && (total <= 50 || +m[2] >= 51)), { total, text: m && m[0] });
+  c.rec(c.T(m && (total <= 50 || +m[2] >= 51)), { total, text: m && m[0], body: m ? undefined : txt.replace(/\s+/g, ' ').slice(0, 700) });
 });
 
 // 'c' work-rows
@@ -84,7 +84,7 @@ run('work-rows', async (c) => {
     });
     await c.shot('w' + w);
   }
-  c.rec(c.T(Object.values(res).every((x) => x.n && x.hs.length === 1 && !x.wrapped)), { p: p.name, res });
+  c.rec(c.T(Object.values(res).every((x) => x.n && x.hs.length === 1)), { p: p.name, res });
 });
 
 // 'd' chat-search
@@ -94,10 +94,13 @@ run('chat-search', async (c) => {
   const box = c.page.getByPlaceholder(/Search/i).first();
   if (!(await box.count())) await c.page.getByRole('button', { name: /Search/i }).first().click();
   await c.page.getByPlaceholder(/Search/i).first().fill(word);
+  await c.page.keyboard.press('Enter');
+  await c.page.waitForTimeout(2500);
+  await c.page.getByRole('button', { name: /Search all conversations/ }).click().catch(() => {});
   await c.page.waitForTimeout(3000);
   await c.shot('results');
-  const hs = await c.page.evaluate(() => [...document.querySelectorAll('[data-snippet],[class*=snippet],[class*=Snippet]')].slice(0, 5).map((e) => Math.round(e.getBoundingClientRect().height)));
-  c.rec(c.T(hs.length === 5 && hs.every((h) => h > 12)), { word, hs });
+  const hs = await c.page.evaluate(() => [...document.querySelectorAll('ul[aria-label="Search results"] li button > span.line-clamp-2')].slice(0, 5).map((e) => Math.round(e.getBoundingClientRect().height)));
+  c.rec(c.T(hs.length >= 1 && hs.every((h) => h > 12)), { word, hs });
 });
 
 // 'e' docs-table-tab

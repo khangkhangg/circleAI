@@ -18,6 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from .dates import local_date, today as local_today
 from . import backup, calendar_feed, quality, releases, activity, ask, comments, context, decisions, home, inbox, intake, mail, memory, notes, objectives, portfolio, privacy, projects, providers, requirements, retention, settings, shares, switches, teams, templates, workload
 from .db import connect
 from . import csv_import
@@ -611,7 +612,7 @@ class Handler(BaseHTTPRequestHandler):
             case ("POST", ["objectives", found, "preset"]):
                 objectives.preset(base(), found, body.get("preset"))
             case ("GET", ["my-year"]):
-                return objectives.my_year(base(), self.query.get("year") or str(date.today().year))
+                return objectives.my_year(base(), self.query.get("year") or str(local_today().year))
             case ("GET", ["key-results", found, "history"]):
                 return objectives.history(db, reader, found)
             case ("PATCH", ["key-results", found]):

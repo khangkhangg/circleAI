@@ -13,6 +13,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from .dates import today as local_today
 from . import decisions, home, inbox, mail, settings
 from .notes import orbit_list, Refused, may_read, rows
 from .readers import Item, Reader, can_read
@@ -284,7 +285,7 @@ def public(db, token):
                             "quote": {"text": found["quote"], "at": found["start_s"],
                                       "speaker": inbox.voices(db, found["note_id"]).get(found["speaker"], {}).get("name", found["speaker"])},
                             "replies": replies(proposal_id)})
-    today = _now().date().isoformat()
+    today = local_today().isoformat()
     late = lambda day: day is not None and day < today
     risk = copy.pop("risk", {})
     proposed_date = any(_shareable(db, row[0], share["project_id"]) for row in db.execute(

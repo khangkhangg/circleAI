@@ -76,68 +76,68 @@ export function Actions() {
     <Board title="Components, actions">
       <Part title="C1 Button" note="1 primary button per screen. Minimum width 64 px, 1 to 3 words. Pressed looks like hover.">
         <States items={[
-          ['Default', <Button>Accept change</Button>],
-          ['Hover', <Button className="border-primary-hover bg-primary-hover">Accept change</Button>],
-          ['Focus', <Button className="shadow-focus">Accept change</Button>],
+          ['Default', <Button key="default-button">Accept change</Button>],
+          ['Hover', <Button key="hover-button" className="border-primary-hover bg-primary-hover">Accept change</Button>],
+          ['Focus', <Button key="focus-button" className="shadow-focus">Accept change</Button>],
           ['Disabled', <><Button disabled>Accept change</Button>{waiting}</>],
-          ['Loading', <Button className="w-32">Accepting...</Button>],
+          ['Loading', <Button key="loading-button" className="w-32">Accepting...</Button>],
         ]} />
         <States items={[
-          ['Default', <Button variant="outline">Edit</Button>],
-          ['Hover', <Button variant="outline" className="bg-hover">Edit</Button>],
-          ['Focus', <Button variant="outline" className="shadow-focus">Edit</Button>],
+          ['Default', <Button key="default-button" variant="outline">Edit</Button>],
+          ['Hover', <Button key="hover-button" variant="outline" className="bg-hover">Edit</Button>],
+          ['Focus', <Button key="focus-button" variant="outline" className="shadow-focus">Edit</Button>],
           ['Disabled', <><Button variant="outline" disabled>Edit</Button>{waiting}</>],
-          ['Loading', <Button variant="outline" className="w-32">Saving...</Button>],
+          ['Loading', <Button key="loading-button" variant="outline" className="w-32">Saving...</Button>],
         ]} />
         <States items={[
-          ['Default', <Button variant="ghost">Decline</Button>],
-          ['Hover', <Button variant="ghost" className="bg-hover text-foreground">Decline</Button>],
-          ['Focus', <Button variant="ghost" className="shadow-focus">Decline</Button>],
+          ['Default', <Button key="default-button" variant="ghost">Decline</Button>],
+          ['Hover', <Button key="hover-button" variant="ghost" className="bg-hover text-foreground">Decline</Button>],
+          ['Focus', <Button key="focus-button" variant="ghost" className="shadow-focus">Decline</Button>],
           ['Disabled', <><Button variant="ghost" disabled>Decline</Button>{waiting}</>],
-          ['Loading', <Button variant="ghost" className="w-32">Declining...</Button>],
+          ['Loading', <Button key="loading-button" variant="ghost" className="w-32">Declining...</Button>],
         ]} />
         <States items={[
-          ['Default', <Button variant="destructive">Delete recording</Button>],
-          ['Focus', <Button variant="destructive" className="shadow-focus">Delete recording</Button>],
-          ['Loading', <Button variant="destructive" className="w-36">Deleting...</Button>],
+          ['Default', <Button key="default-button" variant="destructive">Delete recording</Button>],
+          ['Focus', <Button key="focus-button" variant="destructive" className="shadow-focus">Delete recording</Button>],
+          ['Loading', <Button key="loading-button" variant="destructive" className="w-36">Deleting...</Button>],
         ]} />
         <States items={[
-          ['With an icon, secondary', <Button variant="outline"><PlayIcon />Play 10 seconds</Button>],
-          ['With an icon, quiet', <Button variant="ghost"><UndoIcon />Undo</Button>],
+          ['With an icon, secondary', <Button key="with-an-icon-secondary-button" variant="outline"><PlayIcon />Play 10 seconds</Button>],
+          ['With an icon, quiet', <Button key="with-an-icon-quiet-button" variant="ghost"><UndoIcon />Undo</Button>],
         ]} />
       </Part>
       <Part title="C2 Icon button" note="For Close, More, Play, Pause and Collapse sidebar only.">
         <States items={[
-          ['Close panel', <Button variant="ghost" size="icon" aria-label="Close panel"><CloseIcon /></Button>],
-          ['More', <Button variant="ghost" size="icon" aria-label="More"><MoreIcon /></Button>],
-          ['Play', <Button variant="ghost" size="icon" aria-label="Play"><PlayIcon /></Button>],
-          ['Pause', <Button variant="ghost" size="icon" aria-label="Pause"><PauseIcon /></Button>],
-          ['Collapse sidebar', <Button variant="ghost" size="icon" aria-label="Collapse sidebar"><PanelIcon /></Button>],
-          ['Hover', <Button variant="ghost" size="icon" aria-label="Close" className="bg-hover"><CloseIcon /></Button>],
-          ['Focus', <Button variant="ghost" size="icon" aria-label="Close" className="shadow-focus"><CloseIcon /></Button>],
-          ['Disabled', <Button variant="ghost" size="icon" aria-label="Close" disabled><CloseIcon /></Button>],
+          ['Close panel', <Button key="close-panel-button" variant="ghost" size="icon" aria-label="Close panel"><CloseIcon /></Button>],
+          ['More', <Button key="more-button" variant="ghost" size="icon" aria-label="More"><MoreIcon /></Button>],
+          ['Play', <Button key="play-button" variant="ghost" size="icon" aria-label="Play"><PlayIcon /></Button>],
+          ['Pause', <Button key="pause-button" variant="ghost" size="icon" aria-label="Pause"><PauseIcon /></Button>],
+          ['Collapse sidebar', <Button key="collapse-sidebar-button" variant="ghost" size="icon" aria-label="Collapse sidebar"><PanelIcon /></Button>],
+          ['Hover', <Button key="hover-button" variant="ghost" size="icon" aria-label="Close" className="bg-hover"><CloseIcon /></Button>],
+          ['Focus', <Button key="focus-button" variant="ghost" size="icon" aria-label="Close" className="shadow-focus"><CloseIcon /></Button>],
+          ['Disabled', <Button key="disabled-button" variant="ghost" size="icon" aria-label="Close" disabled><CloseIcon /></Button>],
         ]} />
       </Part>
       <Part title="C3 Link" note="Always underlined.">
         <States items={[
-          ['Default', <Button variant="link" className="h-auto min-w-0 border-0 px-0">Open in meeting note</Button>],
-          ['Hover', <Button variant="link" className="h-auto min-w-0 border-0 bg-hover px-0">Open in meeting note</Button>],
-          ['Focus', <Button variant="link" className="h-auto min-w-0 border-0 px-0 shadow-focus">Open in meeting note</Button>],
+          ['Default', <Button key="default-button" variant="link" className="h-auto min-w-0 border-0 px-0">Open in meeting note</Button>],
+          ['Hover', <Button key="hover-button" variant="link" className="h-auto min-w-0 border-0 bg-hover px-0">Open in meeting note</Button>],
+          ['Focus', <Button key="focus-button" variant="link" className="h-auto min-w-0 border-0 px-0 shadow-focus">Open in meeting note</Button>],
         ]} />
       </Part>
       <Part title="C4 Menu" note="Opens under its button, or above when less than 240 px is free. The chosen item has the selected ground and a check.">
         <States items={[
-          ['Default, Done chosen', <Menu />],
-          ['Hover on In progress', <Menu hover="In progress" />],
-          ['Focus on Blocked', <Menu focus="Blocked" />],
+          ['Default, Done chosen', <Menu key="default-done-chosen-menu" />],
+          ['Hover on In progress', <Menu key="hover-on-in-progress-menu" hover="In progress" />],
+          ['Focus on Blocked', <Menu key="focus-on-blocked-menu" focus="Blocked" />],
         ]} />
       </Part>
       <Part title="C36 Record button" note="In the sidebar under Search. Guests do not get it.">
         <States items={[
-          ['Default', <RecordButton className="w-full" />],
-          ['Hover', <RecordButton className="w-full bg-hover" />],
-          ['Focus', <RecordButton className="w-full shadow-focus" />],
-          ['64 px rail, 44 px square', <Button variant="outline" size="icon" aria-label="Record" className="size-11"><span className="size-2.5 rounded-full bg-destructive" /></Button>],
+          ['Default', <RecordButton key="default-recordbutton" className="w-full" />],
+          ['Hover', <RecordButton key="hover-recordbutton" className="w-full bg-hover" />],
+          ['Focus', <RecordButton key="focus-recordbutton" className="w-full shadow-focus" />],
+          ['64 px rail, 44 px square', <Button key="64-px-rail-44-px-square-button" variant="outline" size="icon" aria-label="Record" className="size-11"><span className="size-2.5 rounded-full bg-destructive" /></Button>],
         ]} />
       </Part>
     </Board>
@@ -180,9 +180,9 @@ export function Inputs() {
       </Part>
       <Part title="C4 Select (menu button)" note="A button with a chevron that opens the C4 menu.">
         <States items={[
-          ['Default', <Owner />],
-          ['Hover', <Owner className="bg-hover" />],
-          ['Focus', <Owner className="shadow-focus" />],
+          ['Default', <Owner key="default-owner" />],
+          ['Hover', <Owner key="hover-owner" className="bg-hover" />],
+          ['Focus', <Owner key="focus-owner" className="shadow-focus" />],
           ['Open', <><Owner /><Menu items={names.map((name) => [name] as const)} chosen="Priya Nair" /></>],
           ['Disabled', <><Owner disabled />{waiting}</>],
         ]} />

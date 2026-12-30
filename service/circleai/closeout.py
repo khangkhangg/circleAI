@@ -32,12 +32,12 @@ def finding(objectives, done, total, late, moves, finished=True, today=None):
 
 def needs_check_in(objectives, today, days=14):
     """Typed key results still open whose last value is more than `days` old."""
-    from datetime import datetime
+    from .dates import local_date
     count = 0
     for o in objectives:
         for k in o["key_results"]:
             if k["how"] != "typed" or k.get("target") is None or k["state"] in ("done", "achieved", "missed") or not k.get("history"):
                 continue
-            last = datetime.fromisoformat(k["history"][0]["at"].replace("Z", "+00:00")).date()
+            last = local_date(k["history"][0]["at"])
             count += (today - last).days > days
     return count
