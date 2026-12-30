@@ -85,7 +85,7 @@ export function MilestonePanel({
       className="w-full"
       onClose={onClose}
       menu={menu}
-      crumb={<span className="flex min-w-0 items-center gap-1 text-sm text-muted-foreground"><span className="truncate">{projectName}</span><span aria-hidden>/</span><Link className="hover:underline" to={`/projects/${projectId}/roadmap`}>{t('Roadmap')}</Link></span>}
+      crumb={<span className="flex min-w-0 items-center gap-1 text-sm text-muted-foreground"><span className="truncate">{projectName}</span><span aria-hidden>/</span><Link className="hover:underline touch:inline-flex touch:min-h-11 touch:items-center" to={`/projects/${projectId}/roadmap`}>{t('Roadmap')}</Link></span>}
     >
       <div className="flex flex-col gap-5 px-4 pb-6">
         {canEdit ? (

@@ -1,6 +1,10 @@
+import sys
+import threading
+import time
 import unittest
 from collections import Counter
 from datetime import date
+from unittest import mock
 
 from circleai import objectives, portfolio
 from circleai.db import connect
@@ -123,6 +127,47 @@ class Paging(unittest.TestCase):
         rows = portfolio.project_rows(base, "2026-Q4", today)[0]
         self.assertEqual(len(portfolio.ranked(base, portfolio.stored(base))), N - 2)
         self.assertEqual({page["total_projects"], only["total_projects"], team["total_projects"], page["counts"]["total"], len(rows)}, {N - 2})
+
+
+    def test_a_cold_load_reads_milestones_8_at_a_time(self):
+        n, flight = 417, {"now": 0, "max": 0, "reads": 0}
+        lock, here = threading.Lock(), sys.modules[__name__]
+        projects = [{"id": f"p{i}", "name": f"P{i}", "created_at": "2026-10-01", "updated_at": "2026-12-01"} for i in range(1, n + 1)]
+        statuses = [{"id": f"s{i}", "project_id": f"p{i}", "name": "Open", "category": "unstarted"} for i in range(1, n + 1)]
+        inner = make_orbit(Counter())
+
+        def orbit(path, method="GET", body=None):
+            if not path.split("?")[0].endswith("/milestones"):
+                return inner(path, method, body)
+            with lock:
+                flight["now"] += 1
+                flight["reads"] += 1
+                flight["max"] = max(flight["max"], flight["now"])
+            time.sleep(0.05)
+            with lock:
+                flight["now"] -= 1
+            return {"items": [], "next_cursor": None}
+
+        started = time.monotonic()
+        with mock.patch.object(here, "PROJECTS", projects), mock.patch.object(here, "STATUSES", statuses):
+            base = objectives.Base(self.db, HANA, orbit, "/b", ttl=60)
+            portfolio.portfolio(base, "2026-Q4", date(2026, 12, 3))
+        self.assertLessEqual(flight["max"], 8)
+        self.assertEqual(flight["reads"], n)  # shortcut: the header counts need every project's milestones
+        self.assertLess(time.monotonic() - started, 4)
+
+    def test_a_slow_milestone_read_falls_back_to_the_last_copy(self):
+        key = (HANA.workspace_id, HANA.user_id, "/b/projects/p1/milestones")
+        objectives.FETCHED[key] = (0, [{"id": "m1"}])
+        calls = Counter()
+
+        def orbit(path, method="GET", body=None):
+            if path.endswith("/p1/milestones"):
+                raise OSError("slow")
+            return make_orbit(calls)(path, method, body)
+
+        base = objectives.Base(self.db, HANA, orbit, "/b", ttl=60)
+        self.assertEqual(base.fetch("p1", [])[2], [{"id": "m1"}])
 
 
 if __name__ == "__main__":

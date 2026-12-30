@@ -164,7 +164,7 @@ export function DocsPage({ view = 'page' }: { view?: 'page' | 'trash' | 'import'
           control?.dispose()
           if (isAffected(activeIdRef.current)) {
             markGone(activeIdRef.current!)
-            navigate('/docs', { replace: true })
+            navigate('/docs', { replace: true, state: pages.some((item) => item.id === targetId) ? { index: true } : undefined })
           }
           undoToast('Moved to trash', () => void undo(targetId))
         },
@@ -233,7 +233,7 @@ export function DocsPage({ view = 'page' }: { view?: 'page' | 'trash' | 'import'
     // The landing order needs the default teamspace; a failed teamspace list falls back to private / any page.
     const spacesKnown = !teamspaces.isPending
     const first = spacesKnown ? landingPage(pages, teamspaces.data) : null
-    if (first && landsOnFirstPage()) return <Navigate to={`/docs/${first.id}`} replace />
+    if (first && landsOnFirstPage() && !(location.state as { index?: boolean } | null)?.index) return <Navigate to={`/docs/${first.id}`} replace />
     content = (
       <DocsPane>
         {tree.isPending || !spacesKnown ? (

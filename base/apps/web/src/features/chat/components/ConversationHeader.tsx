@@ -28,7 +28,7 @@ function PaneToggle({ label, pressed, className, onToggle, children }: { label: 
   return (
     <Tooltip>
       <TooltipTrigger
-        render={<Toggle aria-label={label} pressed={pressed} onPressedChange={onToggle} className={cn('size-8 min-w-8 px-0 text-muted-foreground aria-pressed:text-foreground', className)} />}
+        render={<Toggle aria-label={label} pressed={pressed} onPressedChange={onToggle} className={cn('size-8 min-w-8 touch:size-11 touch:min-w-11 px-0 text-muted-foreground aria-pressed:text-foreground', className)} />}
       >
         {children}
       </TooltipTrigger>

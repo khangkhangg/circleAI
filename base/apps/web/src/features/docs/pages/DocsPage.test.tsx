@@ -1122,6 +1122,10 @@ test('Move to trash from the page options trashes the open page, with no confirm
   await waitFor(() => expect(calls.some((call) => call.method === 'DELETE' && call.path === '/pages/a')).toBe(true))
   expect(calls.some((call) => call.method === 'DELETE' && call.path === '/pages/b')).toBe(false)
   expect(await view.findByText('Moved to trash')).toBeTruthy()
+  // The index stays: it must not auto-open another real page after the move.
+  await waitFor(() => expect(location(view)).toBe('/docs'))
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  expect(location(view)).toBe('/docs')
 })
 
 test('a page with sub-pages asks first, names itself and its sub-page count, and cancel trashes nothing', async () => {

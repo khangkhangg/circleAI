@@ -50,7 +50,7 @@ export function QualityBlock({ workspaceId, projectId, guest }: { workspaceId: s
       <div className="flex items-baseline gap-3">
         <SectionTitle>{t('Quality')}</SectionTitle>
         {tests.build && tests.at ? <span className="text-xs text-muted-foreground">{t('Build {build}, updated {day}', { build: tests.build, day: dayLocal(tests.at) })}</span> : null}
-        <Link to={release} className="ml-auto text-sm text-primary hover:underline">{t('Open Release')}</Link>
+        <Link to={release} className="ml-auto text-sm text-primary hover:underline touch:inline-flex touch:min-h-11 touch:items-center">{t('Open Release')}</Link>
       </div>
       <div className="grid grid-cols-2 rounded-md border border-border md:grid-cols-5">
         <div className={TILE}>
@@ -108,7 +108,7 @@ export function QualityBlock({ workspaceId, projectId, guest }: { workspaceId: s
         <span className="font-medium">{t('Release readiness')}</span>
         <VerdictChip state={verdict.state} />
         <span className="min-w-0 basis-full text-muted-foreground sm:flex-1 sm:basis-0">{readiness(quality)}</span>
-        <Link to={release} className="text-sm text-primary hover:underline">{t('Open Release')}</Link>
+        <Link to={release} className="text-sm text-primary hover:underline touch:inline-flex touch:min-h-11 touch:items-center">{t('Open Release')}</Link>
       </div>
     </section>
   )

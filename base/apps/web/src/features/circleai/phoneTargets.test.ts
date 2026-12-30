@@ -42,3 +42,18 @@ test('327-346: a check-in card stacks to a column on a phone and its fields take
   expect(page).toContain('max-sm:flex-col max-sm:items-stretch')
   expect(page).toContain('max-sm:w-full')
 })
+
+test('PS-04 to PS-07 and UM14: Home, Roadmap, Objectives and Settings links and buttons take the 44 px touch height', () => {
+  const T = 'touch:min-h-11'
+  expect(src('features/circleai/work/LoadStrip.tsx')).toContain('max-sm:sr-only')
+  expect(src('features/circleai/home/MilestoneEdit.tsx')).toContain(`hover:bg-hover ${T}`)
+  const quality = src('features/circleai/home/QualityBlock.tsx')
+  expect(quality.match(new RegExp(`hover:underline touch:inline-flex ${T}`, 'g'))).toHaveLength(2)
+  expect(src('features/circleai/home/HomePage.tsx').match(new RegExp(`hover:underline touch:inline-flex ${T}`, 'g'))?.length).toBeGreaterThanOrEqual(2)
+  expect(src('features/circleai/roadmap/MilestoneList.tsx')).toContain(`hover:underline touch:inline-flex ${T}`)
+  expect(src('features/circleai/roadmap/MilestonePanel.tsx')).toContain(`hover:underline touch:inline-flex ${T}`)
+  expect(src('features/circleai/planning/ObjectivesPage.tsx')).toContain(`hover:underline touch:inline-flex ${T}`)
+  const orbit = src('features/settings/pages/OrbitImportPage.tsx')
+  expect(orbit).toContain(`underline-offset-2 touch:inline-flex ${T}`)
+  expect(orbit.match(new RegExp(`text-left (text-xs font-semibold )?${T}`, 'g'))).toHaveLength(3)
+})

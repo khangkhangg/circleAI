@@ -105,3 +105,8 @@ test('without a member id, and outside the shell, the content is not a button', 
   expect(outside.queryByRole('button')).toBeNull()
   expect(outside.getByText('Ada')).toBeTruthy()
 })
+
+test('a name trigger gets a 44 px hit zone on touch', () => {
+  const { view } = setup(() => <ProfileTrigger userId="u1" name="Ada">Ada</ProfileTrigger>)
+  expect(view.container.innerHTML).toContain('touch:after:-inset-y-3.5')
+})

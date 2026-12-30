@@ -31,3 +31,7 @@ test('the topic gives way before the title does', () => {
 test('search box is 160 px wide in a header under 760 px so the title keeps its 244 px at 1200', () => {
   expect(classOf('<InputGroup className="w-56')).toContain('@max-[760px]/header:w-40')
 })
+
+test('the right pane toggles are 44 px on touch', () => {
+  expect(src).toContain('touch:size-11 touch:min-w-11')
+})

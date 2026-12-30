@@ -9027,3 +9027,106 @@ Removed by the app's own controls: doc `UX test 2026-12-30 neo-y Kickoff...` (Mo
 
 ### Totals (this re-check)
 PASS 17 (docs: title grows, callout icon, block menu not clipped, link second line, inline link, one toast + Undo; chat: header icons at 4 widths, search focus, rail highlight, 390 "..." 44 px; projects: loading state, focus on first new row, count line; work list: toolbar "..." menu; settings: no 404, 44 px nav; English wording), FAIL 11 (Tab in last cell, table width, trash lands on a real page, Vietnamese docs menus, search rows show no text, 390 Members and name link under 44 px, second Show more > 15 s, Insights "of 50" vs 417, Work rows not one line at all 4 widths, Vietnamese board/task terms mixed, Title Case statuses), NOT TESTED 1 (Attachment / No text fallback in search). Build ab39751, bundle DeKUSdfW the whole run (no new deploy landed).
+
+## Neo verify Projects header v2 (30 Dec)
+Tester neo-h. Build 357b691 (CircleAI v0.6.0 on /settings footer), bundle assets/index-DA9eFgjh.js. Pi load 2.61 at start. Pictures in docs/build/shots-pi/2026-12-30-neo13/ (Neo screenshots at 1440 unless noted). Board source: design-debate/project/projects-header-v2.dc.html.
+
+### Item 1 filter row order - PASS with 1 minor
+- PASS order at 1440: All projects 417, Objectives, All teams, Q4 2026, Archived, By objective, List/Timeline at right. No Mine/Owner toggle. Picture 1440-01-default.png.
+- FAIL minor: the dropdown reads "Objectives" when nothing is chosen, the board says "All objectives". Fix: label "All objectives" when none chosen.
+- FAIL minor: board has "Save view" left of List/Timeline, live has none. Fix: add it or mark it as out of scope in the board.
+- FAIL minor: board table last column is "Owner"/"Status", live says "Lead"/"State" (live words are consistent with the app; update board).
+
+### Item 2 objective dropdown and chips row - PARTIAL
+- PASS no chips row with none chosen: filter row bottom 216, table header top 244, gap 28 px, no blank strip. 1440-01-default.png.
+- PASS multi-select with search ("1 of 28 match"), Select all / Clear / Done, blue button with count badge, chips with x, "Clear objectives". 1440-03, 1440-04.
+- PASS clear removes the row; table header moves 282 -> 244 = 38 px (chips row), not more than the row height.
+- FAIL medium: every objective in the menu says "0 projects" although "PW sim Ship release 1 on time" has 2 projects after choosing it (counts come from the 50 loaded rows, only "No objective" says 50). Fix: server count per objective. 1440-02-objective-menu.png.
+- FAIL low: menu lists the 0-project objectives first; sort by count desc, then name.
+- FAIL medium: choosing an objective took 7.9 s until the list changed (count line stays "50 of 417" and the old rows stay with no loading state). Pi was loaded lightly (load 2.6). Fix: show a loading state on the list at once and keep the count line honest; make the server filter faster.
+- FAIL low: chips row vanished 450 ms after click on Clear objectives (board says 120 ms open). Fix: remove at once, animate height only.
+- FAIL low: when objective filter shows a row with sub-lines (PW sim Hotel PMS, row 47) the first row's text sits flush under the table header with no top padding. 1440-04.
+- Note: when the dropdown gains a count badge it grows 120 -> 146 px and moves All teams, Q4 2026 and Archived right by 26 px (filter row jumps). Fix: reserve the badge width.
+- URL gets ?objective=<id> (item 10 partial).
+
+### Item 6 Show more - FAIL (high)
+- PASS: after click "Loading 50 more..." shows at 32 ms; first new row (rank 318) gets focus (blue ring) 1440-06-show-more-done.png; count line becomes "Showing 100 of 417 projects".
+- FAIL high: the FIRST page is ranks 368-417 (the LAST 50 ranks) and Show more adds 318-367 ABOVE them. Rank 1 to 317 are not on the first two pages, and a project ranked 47 is not in the top 100. Ranks 45-60 of the list read 362..377, rows 95-110 read 412..417, so ascending but wrong end of the list. Fix: server page must slice by rank ascending (offset 0 = rank 1), append new rows below.
+- FAIL high: Show more took 16.3 s on the Pi. Fix: cache the page, add an index on rank, or load smaller pages.
+- FAIL low: "Show more" is a quiet text link next to the count at the far left, 459 px from the avatars; the board shows it the same, but there is no indication on the board of a 16 s wait.
+
+### Item 3 lead avatar stack - PARTIAL
+- PASS placement: stack on the count line, right-aligned above List/Timeline (1440, y 145-175), viewer (Maya Okafor, MO) first. 1440-01-default.png.
+- PASS keyboard: avatar is a button with aria-pressed; Space toggles. Selected: blue ring, raised, other avatar dimmed, round count badge 1, x ("Clear leads"). URL becomes ?lead=<id>. 1440-07-lead-selected-loading.png.
+- PASS filter: Maya Okafor gives "Showing 14 of 417 projects for Maya Okafor" (1 she leads + 13 serving her objectives), header text becomes "14 projects. 3 on track.", All projects 14. 1440-08-lead-filtered.png. Second lead: "for 2 leads", 15 projects, badge 2, URL ?lead=a,b. 1440-09-two-leads.png. x clears (URL back to /projects).
+- NOT TESTED: tooltip on hover (Neo overlay blocks hover). A real mouse click on an avatar could not be sent (BROWSEROS-AGENT-OVERLAY covers it), so I clicked by script; same handler.
+- NOT TESTED: "+N" chip and its searchable list: this workspace has only 2 leads (MO, RO), the chip never shows. Escape on the popover not testable for the same reason.
+- FAIL medium: for 8 s after the click the list still shows the old 50 rows (ranks 368-417) while the count line already says "Showing 50 of 417 projects for Maya Okafor" - a wrong claim until the data arrives (14). Fix: dim the list or show a spinner until the filtered page is back; do not say "50 of 417 for Maya".
+- FAIL low: aria-label reads "Maya Okafor: 1 projects, 27 objectives" - "1 projects". Fix: plural rule (also Vietnamese).
+- FAIL low: the selected avatar covers 70 percent of the second avatar ("RO" clipped to "O" at 1440-07). Fix: keep a 6 px visible edge or raise the stack gap on select.
+- FAIL low: after clearing, the count line shows "Showing 100 of 417" (the earlier loaded size) - ok, but the 14-project view had extra Value and ROI columns the full list does not; the table columns shift between filtered and unfiltered lists (Serves column 669 vs 593 px). Fix: same columns in both.
+- FAIL low: sub-lines under project names ("Feeds an at-risk key result", "PW sim Plan is past its date") sit 5 px above the next row's text and the first sub-line touches the row above; rows are 66-70 px tall in the filtered list vs 40 px in the plain list. 1440-08.
+
+### Item 4 sticky header - PARTIAL
+Scrolled the list 2000 px (scroller is the div inside main, not the window), measured position:sticky elements.
+- PASS at 1440 and 1280: count line + filter row stick at 0 px under the tabs bar, block 88 px tall (board: about 83), table column header sticks directly below (top 160, height 24). Title "417 projects. 351 on track." scrolls away. 1440-10-sticky.png, 1280-10-sticky.png.
+- FAIL medium: the tabs row (Projects/Objectives/.../New project, 55 px) does not scroll away, it is the app page header. Total pinned height at 1280 = 55 + 16 gap + 88 = 160 px (184 with the column header). The board promises tabs scroll away and "under 120 px at 1280". Fix: put the tabs row inside the scroller or count the bar and say 160 px in the board.
+- FAIL low: a 16 px strip between the tabs bar and the sticky block lets a half row show through (a clipped rank box "353 ..." at y 60-70). 1440-10-sticky.png. Fix: sticky top 0 with no gap, or padding-top in the block and a solid background.
+- FAIL medium: no shadow while stuck: computed box-shadow is none on both sticky blocks at 1440, 1280, 1024, 768. Board shows a shadow. Fix: add shadow on stuck state (IntersectionObserver sentinel).
+- FAIL high at 1024 and 768: sticky block is 164 px (count line + two filter rows, the By objective toggle wraps), top 121 because New project moves to its own row; pinned total 285 px = 32 percent of a 900 px screen, with the column header 337 px. At 768 the column header collapsed to 0 height (hidden) but still takes the sticky slot. 1024-10-sticky.png, 768-10-sticky.png. Fix: at under 1100 px stick only the count line and put the filters in the Filters sheet like the phone.
+- FAIL low 1024: columns Serves and Lead disappear at 1024 and below, header "Project" label sits 14 px higher than "Rank" (baseline mismatch, 1024-10-sticky.png).
+- NOT TESTED at 1200: Neo clamps setViewportSize 1200 to 1280 (innerWidth stayed 1280).
+- NOT TESTED: sticky with the chips row (height not measured while scrolling because the filtered lists have 2 rows); intrinsic height measured in item 2: chips row 34 px + gap, so 88 + 38 = 126 px at 1280 > 120 (FAIL low vs board 117).
+
+### Item 5 phone 390 - PARTIAL
+- PASS: one "Filters" button (44 px high) opens a bottom sheet with All projects, Objectives, All teams, Q4 2026, Archived, By objective and a blue footer "Show N projects". Count badge on the Filters button after choosing an objective ("Filters 1"). Objectives menu inside the sheet has search, Select all, Clear, Done. 390-12-filters-sheet.png, 390-13-filters-objective-picked.png.
+- PASS: "Leads" button (44 px) opens a sheet with Search leads, rows with avatar, name, "N projects, M objectives", Clear, Done. 390-14-leads-sheet.png.
+- PASS: List/Timeline, Show more, Leads, Filters all 44 px high; no sideways scroll (scrollWidth 390).
+- FAIL medium: sheet footer says "Show 417 projects" while the dropdown behind already says "All projects 2" after choosing an objective: the number is stale. Fix: use the filtered count (2), or "Show 2 projects".
+- FAIL low: the "Objectives" control in the sheet is a centered borderless button with a grey fill, the other three are bordered selects with left text: inconsistent. "Archived" is plain grey text with no switch or checkbox look. 390-12.
+- FAIL low: 120 px of empty space under the "Filters" title in the sheet.
+- FAIL low: the Leads button shows no count badge when leads are chosen on the phone (checked only through the sheet, see item 3); and sheet text "1 projects".
+- FAIL medium sticky: block is 112 px (board 106), but the tabs row + New project row (about 119 px) also stay pinned, so 231 px = 27 percent of an 844 px screen is fixed. 390-15-sticky.png. Fix as item 4.
+- FAIL medium: phone list rows are 84 px with the progress bar, "0 of 0", state badge and "No due date" stacked in two lines left-aligned at different x (bar at 32, due date at 32, state at 166). 390-11-top.png. Fix: one line "0 of 0 - On track - No due date" under the title.
+- FAIL low: "Showing 50 of 417 projects" wraps to two lines at 390 (the label is 24 px wide column). Fix: shorten to "50 of 417" on the phone.
+
+### Item 7 Rank menu Move to top - PASS (2 notes)
+Created 3 projects with the New project page (full page form, not a dialog): "UX test 2026-12-30 neo-h Migrate booking emails to the new sender", "... Review the cancellation policy wording", "... Train front desk on the new check-in flow" (ranks 418, 419, 420).
+- PASS: rank cell menu shows Move to top, Move up, Move down. 1440-16-rank-menu.png.
+- PASS: Move to top on the 3rd project gives rank 1 (row moved to the top, focus ring on the rank cell). 1440-17-moved-to-top.png.
+- PASS: on rank 1 the menu shows Move to top and Move up greyed (aria-disabled), Move down active. 1440-18-rank1-menu-disabled.png.
+- Archived all 3 (project page "..." menu, Archive, confirm dialog "Archiving hides the project... you can restore it", toast with Undo). 1440-19-archived-toast.png.
+- FAIL medium: Move to top took about 24 s to show on the Pi, with no pending state and no toast (no Undo for a rank change). Fix: move the row at once (optimistic), toast "Moved to top - Undo".
+- FAIL medium: the new rank-1 row is shown ABOVE rank 372 at the top of a list whose first page is ranks 371-420; ranks 2-370 are not on the page, so "rank 1, then 372" looks like a bug (same cause as item 6).
+- FAIL low: Archive does not leave the project page after archiving; user stays on a page of an archived project. Fix: go back to Projects.
+- Creating a project: 3 new rows were at the END of the list (ranks 418-420), which with the broken page order is the first page; real users never see them at the end in a normal rank-ascending list (they would need Show more 8 times).
+
+### Item 8 empty result - FAIL (medium)
+Lead Role Member One + objective "PW sim Ship release 1 on time" (URL query): count line "Showing 0 of 417 projects for Role Member One" and header "0 projects. 0 on track." but the empty state reads "No projects yet - A project holds the notes, tasks and dates of one piece of work. [New project]". Board wants "No projects match these filters" with "Clear filters". 1440-20-empty-result.png. Fix: when any filter is set show "No projects match these filters" and a Clear filters button (vi.ts already has 'Clear filters').
+
+### Item 9 Still working after 4 s - FAIL (high)
+Cold open of /projects: skeleton (6 grey rows) stayed 17 s (rows appeared at 12.3 s in one run, 16 s in another); I polled every 2 s and "Still working..." never appeared in the page text. SlowHint.tsx and its test are untracked (git status) and the served ProjectsPage-CtmIQDCQ.js has no "Still working" string: the hint is not in build 357b691. Fix: commit SlowHint.tsx and ProjectsPage.tsx, rebuild, deploy.
+- Also FAIL high: the cold list takes 12-17 s on a Pi with load 2.6. Fix: first page by rank ascending with an index, plus the cached count.
+
+### Item 10 URL keeps filters - PASS
+?lead=<id> and ?objective=<id> are written when choosing (2 leads: ?lead=a%2Cb). Loading the URL and reloading the page keep the lead pressed (aria-pressed true), "Objectives 1" badge, the chip and the count line "for Role Member One". 
+
+### Item 11 Insights count - FAIL (medium)
+/insights lists "0 of 50 projects serve an objective." 50 times (one improvement row per project, under "15 problems, 144 improvements"); M is 50, not 417 (all projects), and all 50 rows are the same sentence. 1440-21-insights.png. Fix: ONE row "N of 417 projects serve an objective" computed on the server over all projects, with a link to Projects filtered to "No objective".
+
+### Item 12 Vietnamese - PARTIAL
+Switched with Settings > Features > "English screen text" (workspace switch, off = Vietnamese), checked, switched back on (localStorage circleai.language is en again, switch shows true).
+- PASS Vietnamese: tabs, count line "Hiển thị 50 trên 417 dự án", "Hiện thêm", dropdowns (Tất cả dự án, Mục tiêu, Tất cả nhóm, Đã lưu trữ, Theo mục tiêu), search "Tìm mục tiêu", "Chọn tất cả", rank menu "Chuyển lên đầu / Chuyển lên / Chuyển xuống", avatar labels "Maya Okafor: 1 dự án, 27 mục tiêu", "Bỏ chọn người phụ trách", chips "Bỏ chọn mục tiêu", phone sheet "Bộ lọc", "Hiện 417 dự án", leads sheet "Bỏ chọn / Đã xong". 1440-22, 1440-23, 390-24.
+- FAIL low: due-date cells show English "No due date" in Vietnamese though vi.ts has 'No due date'. 1440-22-vietnamese-list.png.
+- FAIL low: two words for one thing: stack label "Người phụ trách" vs column "Trưởng nhóm" for Lead; count lines "Hiển thị 50 trên..." vs "Hiện 0 trên 417 dự án của Role Member One" (Hiện vs Hiển thị). Fix: one word each.
+- FAIL medium: column "Trưởng nhóm" is narrow and "Chưa có trưởng nhóm" wraps to 3 lines, rows grow from 40 to 60 px, header wraps to 2 lines; date "24 thg 3, 2027" wraps to 2 lines. Fix: widen the column or use a dash for none.
+- FAIL low: the sheet has an English accessible "Close" button in Vietnamese.
+- FAIL low: 'Loading {n} more...' (Show more feedback) is not in vi.ts so it shows English. "Still working..." has a Vietnamese string but the component is not in the build (item 9). Live check of the loading text in Vietnamese not done: the second page was cached and loaded in under 0.6 s this time.
+- Note: Show more took 16 s on the first (cold) click but under 0.6 s later in the same session: the slow part is a cold query on the Pi, not the client.
+
+### Standing rules summary (neo-h)
+- Widths walked: 1440, 1280, 1024, 768, 390. 1200: Neo clamps to 1280 (not tested). Sideways scroll: none at 390 (scrollWidth 390). Breaks: from 1024 down the sticky block is 164 px (filters wrap), Serves and Lead columns hide, column header collapses at 768; at 390 the phone sticky block is 112 px plus 119 px of pinned tabs.
+- Tap size at 390: Filters, Leads, List, Timeline, Show more, rank box all 44 px high: PASS. Rank cell 44 px wide.
+- Slow data: a cold Projects load is 12-17 s on the Pi (load 2.6), a filter change 5-8 s, Move to top 24 s. A person would leave. Pi load went back under 5 after each test.
+- Real data: created 3 projects with realistic names, moved one to rank 1, archived all 3 (toast with Undo) and confirmed the list went back to 417. No other data touched. Language switch restored.
+- Not tested (Neo overlay): hover tooltips, real mouse click on avatars (used script click), drag.

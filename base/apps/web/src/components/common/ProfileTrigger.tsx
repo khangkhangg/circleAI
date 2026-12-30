@@ -61,6 +61,7 @@ export function ProfileTrigger({ userId, name, kind = 'name', inText = false, ac
       'cursor-pointer',
       // `plain` is an element with its own look (a `Button`)
       kind === 'avatar' && 'touch:-m-2.5 touch:size-11',
+          kind === 'name' && 'touch:relative touch:after:absolute touch:after:-inset-y-3.5 touch:after:inset-x-0',
           kind !== 'plain' && 'rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 data-[profile-trigger=avatar]:rounded-full data-[profile-trigger=name]:hover-fine:hover:underline',
       render?.props.className,
       className,

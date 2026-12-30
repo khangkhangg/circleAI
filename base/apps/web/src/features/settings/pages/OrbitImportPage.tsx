@@ -38,7 +38,7 @@ import { t } from '@/features/circleai/i18n'
 
 const ROOT = '/settings/import/orbit'
 
-const linkClass = 'text-primary underline underline-offset-2'
+const linkClass = 'text-primary underline underline-offset-2 touch:inline-flex touch:min-h-11 touch:items-center'
 
 function RunningLink({ error, running }: { error: unknown; running: OrbitImport | undefined }) {
   if (!isOrbitImportInProgress(error) || !running) return null
@@ -296,7 +296,7 @@ function ChoiceGroup({ title, choices, selected, onChange }: { title: string; ch
         >
           <Checkbox aria-label={t('Select {n1}', { n1: choice.name })} checked={selected.has(choice.id)} onCheckedChange={(checked) => toggle([choice.id], checked)} />
           {/* Clicking the name toggles the row, like the checkbox (the checkbox is the keyboard control). */}
-          <button type="button" tabIndex={-1} className="min-w-0 flex-1 truncate text-left" onClick={() => toggle([choice.id], !selected.has(choice.id))}>
+          <button type="button" tabIndex={-1} className="min-w-0 flex-1 truncate text-left touch:min-h-11" onClick={() => toggle([choice.id], !selected.has(choice.id))}>
             {choice.label ?? choice.name}
           </button>
           <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{choice.count}</span>
@@ -359,7 +359,7 @@ function Chooser({ workspaceId, item, tree }: { workspaceId: string; item: Orbit
         {tree.private_page_count > 0 ? (
           <div className="flex h-8 items-center gap-2 rounded-md px-2 text-[0.8125rem] text-foreground transition-colors duration-150 ease-out hover:bg-sidebar-accent/50">
             <Checkbox aria-label={t('Import my private pages')} checked={privatePages} onCheckedChange={setPrivatePages} />
-            <button type="button" tabIndex={-1} className="min-w-0 flex-1 truncate text-left text-xs font-semibold" onClick={() => setPrivatePages(!privatePages)}>
+            <button type="button" tabIndex={-1} className="min-w-0 flex-1 truncate text-left text-xs font-semibold touch:min-h-11" onClick={() => setPrivatePages(!privatePages)}>
               {t('My private pages')}
             </button>
             <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{plural(tree.private_page_count, 'page', 'pages')}</span>
@@ -368,7 +368,7 @@ function Chooser({ workspaceId, item, tree }: { workspaceId: string; item: Orbit
         {full && tree.custom_page_count > 0 ? (
           <div className="flex h-8 items-center gap-2 rounded-md px-2 text-[0.8125rem] text-foreground transition-colors duration-150 ease-out hover:bg-sidebar-accent/50">
             <Checkbox aria-label={t('Import the custom pages')} checked={customPages} onCheckedChange={setCustomPages} />
-            <button type="button" tabIndex={-1} className="min-w-0 flex-1 truncate text-left text-xs font-semibold" onClick={() => setCustomPages(!customPages)}>
+            <button type="button" tabIndex={-1} className="min-w-0 flex-1 truncate text-left text-xs font-semibold touch:min-h-11" onClick={() => setCustomPages(!customPages)}>
               {t('Custom pages')}
             </button>
             <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{plural(tree.custom_page_count, 'page', 'pages')}</span>

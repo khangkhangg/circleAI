@@ -80,3 +80,7 @@ for (const [name, bad] of checks) {
     expect([...ok].filter((k) => !now.has(k))).toEqual([])
   })
 }
+
+test('vi: one wording for sub-tasks in the list and the panel', () => {
+  expect(vi['sub-tasks']).toBe(vi['Sub-tasks'])
+})

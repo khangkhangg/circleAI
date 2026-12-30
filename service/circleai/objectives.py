@@ -67,6 +67,7 @@ def paged(orbit, path):
         cursor = page.get("next_cursor") and "&cursor=" + quote(page["next_cursor"])
 
 
+CALL_SECONDS, PREFETCH_WORKERS = 20, 8  # one slow read waits 20 s; at most 8 projects read at once
 KEEP_SECONDS = 600  # statuses and milestones change rarely, so their copies live this long; other reads live 3 to 120 s
 LOADING_LOCK = threading.Lock()
 LOADING = {}
@@ -169,13 +170,24 @@ class Base:
     def fetch(self, project_id, found=None):
         """The base app's side of a project's work: its tasks, statuses and milestones. It touches no database, so it can run on a thread."""
         path = f"{self.base}/projects/{project_id}"
-        with ThreadPoolExecutor(2) as pool:
+        pool = ThreadPoolExecutor(2)
+        try:
             # statuses and milestones do not depend on the task pages
             statuses = pool.submit(self.statuses_of, project_id)
             milestones = pool.submit(self.read, f"{path}/milestones", True, KEEP_SECONDS) if self.milestones else None
-        if found is None:
-            found = self.read(f"{self.base}/tasks?project_id={project_id}")
-        return found, {s["id"]: s for s in statuses.result()}, milestones.result() if milestones else []
+            if found is None:
+                found = self.read(f"{self.base}/tasks?project_id={project_id}")
+            try:
+                late = milestones.result(timeout=CALL_SECONDS) if milestones else []
+            except (OSError, Refused):
+                # a slow or failed read keeps the last copy, however old; no copy means the error stands
+                old = FETCHED.get((self.reader.workspace_id, self.reader.user_id, f"{path}/milestones"))
+                if not old:
+                    raise
+                late = old[1]
+            return found, {s["id"]: s for s in statuses.result()}, late
+        finally:
+            pool.shutdown(wait=False)
 
     def statuses_of(self, project_id):
         """The workspace's statuses come in one cached read, not one read per project."""
@@ -224,7 +236,7 @@ class Base:
         wanted = [p for p in project_ids if p in self.projects and p not in self.cache and p not in self.raw]
         if len(wanted) > 1:
             batch = self.tasks_of(wanted)
-            with ThreadPoolExecutor(min(len(wanted), 4)) as pool:
+            with ThreadPoolExecutor(min(len(wanted), PREFETCH_WORKERS)) as pool:
                 self.raw.update(zip(wanted, pool.map(lambda p: self.fetch(p, batch.get(p)), wanted)))
 
     def person(self, user_id):

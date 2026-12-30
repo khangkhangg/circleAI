@@ -48,7 +48,7 @@ export function MilestoneList({ groups, workspaceId, projectId, canEdit, onAdd, 
               {milestone.target_at ? shortDate(milestone.target_at) : t('No date')}
             </Button>
           ) : <span className="text-muted-foreground tabular-nums">{milestone.target_at ? shortDate(milestone.target_at) : t('No date')}</span>}
-          <Link to={`/projects/${projectId}/work?milestone=${milestone.id}`} className="tabular-nums text-muted-foreground hover:underline">{t('{length} of {length2} done', { length: group.done, length2: group.total })}</Link>
+          <Link to={`/projects/${projectId}/work?milestone=${milestone.id}`} className="tabular-nums text-muted-foreground hover:underline touch:inline-flex touch:min-h-11 touch:items-center">{t('{length} of {length2} done', { length: group.done, length2: group.total })}</Link>
           <ItemMenu name={milestone.name} items={[
             { label: t('Open'), onSelect: () => openEditor(milestone.id) },
             ...(canEdit ? [{ label: t('Rename'), onSelect: () => openEditor(milestone.id) }] : []),

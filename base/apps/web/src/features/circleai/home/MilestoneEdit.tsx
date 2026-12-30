@@ -47,7 +47,7 @@ export function MilestoneName({ workspaceId, projectId, milestone, canEdit, onNe
   const [editing, setEditing] = useState(false)
   if (!editing || !canEdit) {
     return canEdit
-      ? <button type="button" className="text-left text-xl font-semibold hover:bg-hover" aria-label={t('Rename {name}', { name: milestone.name })} onClick={() => setEditing(true)}>{milestone.name}</button>
+      ? <button type="button" className="text-left text-xl font-semibold hover:bg-hover touch:min-h-11" aria-label={t('Rename {name}', { name: milestone.name })} onClick={() => setEditing(true)}>{milestone.name}</button>
       : <h2 className="text-xl font-semibold">{milestone.name}</h2>
   }
   const save = (name: string) => {
