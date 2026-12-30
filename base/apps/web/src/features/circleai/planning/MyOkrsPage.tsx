@@ -156,11 +156,11 @@ export function MyOkrsPage() {
     : due.length ? tn(due.length, '{count} check-in due this week.', '{count} check-ins due this week.') : t('No check-ins due this week.')
   const subtitle = readOnly ? periodName(period)
     : `${me?.display_name ? `${me.display_name}, ` : ''}${periodName(period)}. ${tn(mine.length, '{count} key result is yours', '{count} key results are yours')}.`
-  const loading = !found.data && !found.isError
+  const loading = (found.isPending || portfolio.isPending) && !found.isError
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <PlanningHeader page="my-okrs" title={title} subtitle={subtitle} period={{ value: period, onChange: setPeriod, options: periods(new Date()).map((p): [string, string] => [p, periodName(p)]) }} />
+      <PlanningHeader page="my-okrs" title={loading ? t('My OKRs') : title} subtitle={loading ? <span aria-hidden="true" className="inline-block h-4 w-56 animate-pulse rounded-full bg-sunken align-middle" /> : subtitle} period={{ value: period, onChange: setPeriod, options: periods(new Date()).map((p): [string, string] => [p, periodName(p)]) }} />
       <StickyBlock>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <span aria-live="polite" className="text-sm text-muted-foreground">

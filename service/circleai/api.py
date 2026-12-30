@@ -758,7 +758,7 @@ class Handler(BaseHTTPRequestHandler):
             case ("PUT", "voice"):
                 return voice.change(db, reader, body, user.get("root") is True)
             case ("POST", "voice/test"):
-                return voice.test(db, reader)
+                return voice.test(db, reader, body, user.get("root") is True)
             case ("POST", "voice/download"):
                 return voice.download(reader)
             case ("GET", "email"):

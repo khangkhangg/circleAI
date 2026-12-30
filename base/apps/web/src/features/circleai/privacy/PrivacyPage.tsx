@@ -106,7 +106,7 @@ export function PrivacyPage() {
 
   return (
     <div className="flex w-full max-w-240 flex-col gap-8">
-      <header className="flex flex-col gap-2"><h2 className="text-xl font-semibold">{t('Privacy and data')}</h2><PrivacyLine {...privacy} /></header>
+      <header className="flex flex-col gap-2"><h2 className="text-xl font-semibold">{t('Privacy and data')}</h2>{privacy.text ? <PrivacyLine {...privacy} /> : null}</header>
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">{t('Where your data goes')}</h2>
         <div className="@container"><table aria-label={t('Where your data goes')} className="w-full text-left">

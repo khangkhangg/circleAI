@@ -144,7 +144,7 @@ export function NotePage() {
           <h1 className={PAGE_TITLE}>{note.title}</h1>
         <p>{shortDay(note.created_at)}, {dayTime(note.created_at)}{note.seconds ? ` to ${dayTime(new Date(Date.parse(note.created_at) + note.seconds * 1000).toISOString())}` : ''}{labels.length ? t(' · {length} speakers', { length: labels.length }) : ''}</p>
         <p className="flex items-center gap-2"><VisibilityChip note={note} />{note.type === 'one_to_one' ? `Private to you and ${members.data?.find((member) => member.id !== me && (member.id === note.created_by || member.id === note.second_person))?.name ?? 'the other person'}` : null}</p>
-        <PrivacyLine className="px-0" {...privacy} />
+        {privacy.text ? <PrivacyLine className="px-0" {...privacy} /> : null}
           {note.can_name ? <Button variant="ghost" className="self-start text-destructive" onClick={() => setConfirmDelete(true)}>{t('Delete note')}</Button> : null}
           {drafts.length && !note.names_confirmed ? <p className="font-medium">{drafts.length} {drafts.length === 1 ? t('draft') : t('drafts')}, {labels.filter((label) => !note.voices[label]).length} {t('voices to name')}</p> : null}
       </header>
@@ -201,7 +201,7 @@ export function NotePage() {
           <p className="text-sm">{t('This deletes the audio and transcript. It cannot be undone.')}</p>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setConfirmDelete(false)}>{t('Cancel')}</Button>
-            <Button autoFocus disabled={remove.isPending} onClick={() => remove.mutate()}>{t('Delete note')}</Button>
+            <Button variant="destructive" autoFocus disabled={remove.isPending} onClick={() => remove.mutate()}>{t('Delete note')}</Button>
           </div>
           {remove.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(remove.error)}</p> : null}
         </DialogContent>

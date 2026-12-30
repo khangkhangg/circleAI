@@ -61,7 +61,7 @@ class Voice(unittest.TestCase):
             self.assertEqual(caught.exception.status, 400)
 
     def test_key_is_saved_for_the_speech_call_but_never_shown_and_never_moves_provider(self):
-        voice.change(self.db, MAYA, {"voice.provider": "groq", "voice.api_key": "test-key-not-real"})
+        voice.change(self.db, MAYA, {"voice.tier": "cloud", "voice.provider": "groq", "voice.api_key": "test-key-not-real"})
         shown = voice.view(self.db, MAYA)
         self.assertEqual(shown["values"]["voice.api_key"]["value"], "set")
         self.assertNotIn("test-key-not-real", json.dumps(shown))
@@ -71,7 +71,7 @@ class Voice(unittest.TestCase):
         self.assertEqual(settings.get(self.db, "w1")["speech"]["provider"], "groq")
 
     def test_gemini_free_tier_warning_and_old_openai_model_warning(self):
-        voice.change(self.db, MAYA, {"voice.provider": "gemini", "voice.api_key": "test-key-not-real"})
+        voice.change(self.db, MAYA, {"voice.tier": "cloud", "voice.provider": "gemini", "voice.api_key": "test-key-not-real"})
         self.assertEqual(voice.view(self.db, MAYA)["warnings"], [voice.GEMINI_FREE])
         voice.change(self.db, MAYA, {"voice.provider": "openai", "voice.api_key": "test-key-not-real",
                                      "voice.model": "gpt-4o-transcribe-diarize"})
@@ -94,6 +94,45 @@ class Voice(unittest.TestCase):
         self.assertFalse(voice.test(self.db, MAYA)["ok"])
         self.assertEqual(self.catch(voice.download, MAYA), 501)
 
+    def test_not_set_is_the_default_and_clears_the_speech_part_and_key_but_not_person_choices(self):
+        self.assertEqual(voice.view(self.db, MAYA)["values"]["voice.tier"], {"value": "none", "source": "default"})
+        voice.change(self.db, MAYA, {"voice.tier": "cloud", "voice.provider": "groq", "voice.api_key": "test-key-not-real"})
+        voice.change(self.db, DANIEL, {"voice.auto_tag": "off"})
+        for none in ("none", None):
+            voice.change(self.db, MAYA, {"voice.tier": "cloud", "voice.provider": "groq", "voice.api_key": "test-key-not-real"})
+            voice.change(self.db, MAYA, {"voice.tier": none})
+            self.assertIsNone(settings.get(self.db, "w1").get("speech"))
+            self.assertIsNone(voice.view(self.db, MAYA)["values"]["voice.api_key"]["value"])
+            self.assertEqual(voice.view(self.db, DANIEL)["values"]["voice.auto_tag"]["value"], "off")
+        self.assertEqual(providers.line(self.db, "w1")[0], "No speech model is set. Audio stays on this server")
+
+    def test_a_cloud_choice_without_a_key_changes_nothing(self):
+        self.device()
+        before = settings.get(self.db, "w1")["speech"]
+        with self.assertRaises(notes.Refused) as caught:
+            voice.change(self.db, MAYA, {"voice.tier": "cloud", "voice.provider": "groq"}, True)
+        self.assertEqual(caught.exception.status, 400)
+        self.assertEqual(settings.get(self.db, "w1")["speech"], before)
+        self.assertEqual(voice.view(self.db, MAYA)["values"]["voice.tier"]["value"], "device")
+
+    def test_a_draft_runs_the_sample_without_saving_and_a_draft_without_a_key_says_so(self):
+        result = voice.test(self.db, MAYA, {"voice.tier": "device", "voice.address": self.address}, True)
+        self.assertTrue(result["ok"])
+        self.assertIn("sample_seconds", result)
+        self.assertIsNone(settings.get(self.db, "w1").get("speech"))
+        self.assertEqual(voice.view(self.db, MAYA)["values"]["voice.tier"]["value"], "none")
+        self.assertEqual(self.catch(voice.test, MAYA, {"voice.tier": "cloud", "voice.provider": "groq"}), 400)
+        self.assertEqual(self.catch(voice.test, MAYA, {"voice.tier": "none"}), 400)
+
+    def catch(self, call, reader, *more):
+        try:
+            call(*((self.db,) if call is voice.test else ()), reader, *more)
+        except notes.Refused as error:
+            return error.status
+
+
+if __name__ == "__main__":
+    unittest.main()
     def catch(self, call, reader, *more):
         try:
             call(*((self.db,) if call is voice.test else ()), reader, *more)

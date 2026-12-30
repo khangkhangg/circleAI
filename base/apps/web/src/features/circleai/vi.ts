@@ -5383,4 +5383,11 @@ export const vi: Record<string, string> = {
   'You pay the provider, no server to run': 'Bạn trả cho nhà cung cấp, không cần chạy máy chủ',
   'Your choice': 'Lựa chọn của bạn',
   'Your own cloud account': 'Tài khoản đám mây của bạn',
+  'Not set yet': 'Chưa thiết lập',
+  'Recordings are kept but not turned into text.': 'Bản ghi được giữ nhưng không được chuyển thành chữ.',
+  'Unsaved changes': 'Có thay đổi chưa lưu',
+  'Type the API key': 'Nhập khóa API',
+  'The test took too long. Check the key or address and try again.': 'Phép thử quá lâu. Kiểm tra khóa hoặc địa chỉ rồi thử lại.',
+  // Objectives fixes: Builder batch FX1 (31 Dec)
+  'Last check-in {n1}': 'Cập nhật gần nhất {n1}',
 }

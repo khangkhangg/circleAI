@@ -310,8 +310,8 @@ export function ProjectsPage() {
             <h1 className="text-xl font-semibold">{projectLine(data)}</h1>
             <div className="flex items-center justify-between gap-4"><p className="text-sm text-muted-foreground">{periodName(period)}{data.starts_in ? '' : t(', {n1} left', { n1: count(data.days_left, 'day') })}.{data.results ? t(' {on_track} of {n2} on track.', { on_track: data.on_track, n2: count(data.results, 'key result') }) : ''}</p></div>
         </section>
-        <div ref={headRef} className={cn('sticky top-0 z-20 -mx-6 flex flex-col gap-1.5 bg-background px-6 py-1.5', stuck && 'stuck-shadow')}>
-          <div className="flex flex-nowrap items-center justify-between gap-4">
+        <div ref={headRef} className={cn('sticky top-0 z-20 -mx-6 flex flex-col gap-1 bg-background px-6 py-1', stuck && 'stuck-shadow')}>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <p className="flex min-w-0 items-center gap-2 whitespace-nowrap text-sm text-muted-foreground">
               {found.isPlaceholderData ? t('Updating…') : countLine}
               {next ? (

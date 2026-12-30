@@ -224,7 +224,10 @@ class GuestRoutes(unittest.TestCase):
     def test_a_method_nobody_serves_keeps_the_link_out_of_the_log(self):
         with mock.patch("sys.stderr", new_callable=io.StringIO) as log:
             for method in ("HEAD", "OPTIONS"):
-                self.status("/ai/guest/secretkey", method)
+                try:
+                    self.status("/ai/guest/secretkey", method)
+                except OSError:
+                    pass  # a dropped connection is fine: only the log matters here
         self.assertNotIn("secretkey", log.getvalue())
 
     def test_replies_are_the_1_write_and_keep_the_link_out_of_the_log(self):

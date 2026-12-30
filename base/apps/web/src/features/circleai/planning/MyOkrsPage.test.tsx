@@ -124,3 +124,21 @@ test('no key results shows the empty state, nothing due shows All check-ins are 
   renderWithWorkspace(<MyOkrsPage />, { path: '/my-okrs' })
   expect(await screen.findByText('All check-ins are done.')).not.toBeNull()
 })
+
+test('the header and counts wait for the leads too', async () => {
+  serve(three())
+  const answer = globalThis.fetch
+  let release = () => {}
+  const held = new Promise<void>((done) => { release = done })
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const path = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x').pathname
+    if (/\/portfolio$/.test(path)) await held
+    return answer(input, init)
+  }) as typeof fetch
+  renderWithWorkspace(<MyOkrsPage />, { path: '/my-okrs' })
+  await new Promise((done) => setTimeout(done, 80))
+  expect(screen.queryByText(/No check-ins due/)).toBeNull()
+  expect(screen.queryByText(/check-ins due this week/)).toBeNull()
+  release()
+  expect(await screen.findByRole('heading', { level: 1, name: '3 check-ins due this week.' })).not.toBeNull()
+})

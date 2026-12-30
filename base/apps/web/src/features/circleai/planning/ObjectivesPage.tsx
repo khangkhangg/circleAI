@@ -1,4 +1,4 @@
-import { CalendarIcon, MoreIcon, PlusIcon, TargetIcon, TrashIcon } from '../shell/icons'
+import { MoreIcon, PlusIcon, TargetIcon, TrashIcon } from '../shell/icons'
 import { useEffect, useRef, useState } from 'react'
 
 import { keyResultStatus, todayIso, uniqueResults } from './keyResultStatus'
@@ -54,13 +54,13 @@ const PRESETS: [string, string][] = lazy(() => ([['deliver', t('Deliver on time'
 const unsourced = (result: KeyResult) => (result.how === 'project' || result.how === 'milestone' || result.how === 'on_time' || result.how === 'bugs') && !result.project_id
 const setBy = (result: KeyResult) => {
   const last = result.last_check_in ?? result.history[0]?.at
-  return [result.source ?? (last ? t('Typed {n1}', { n1: day(last) }) : t('Typed')), result.admins_only ? t('Owners and admins') : null].filter(Boolean).join(' · ')
+  return [result.source ?? (last ? t('Last check-in {n1}', { n1: day(last) }) : t('No check-in yet')), result.admins_only ? t('Owners and admins') : null].filter(Boolean).join(' · ')
 }
 
-function More({ name, items }: { name: string; items: [string, () => void, boolean?, string?, boolean?][] }) {
+function More({ name, items, ready = true }: { name: string; ready?: boolean; items: [string, () => void, boolean?, string?, boolean?][] }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 aria-expanded:opacity-100 touch:opacity-100" aria-label={t('More for {name}', { name })} />}><MoreIcon /></DropdownMenuTrigger>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" disabled={!ready} className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 aria-expanded:opacity-100 touch:opacity-100" aria-label={t('More for {name}', { name })} />}><MoreIcon /></DropdownMenuTrigger>
       <DropdownMenuContent>{items.map(([label, run, danger, hint, off]) => <DropdownMenuItem key={label} variant={danger ? 'destructive' : undefined} onClick={run} disabled={off}>{danger ? <TrashIcon /> : null}{t(label)}{hint ? <kbd aria-hidden className="ml-auto pl-3 text-xs text-muted-foreground">{hint}</kbd> : null}</DropdownMenuItem>)}</DropdownMenuContent>
     </DropdownMenu>
   )
@@ -123,6 +123,12 @@ export function ObjectivesPage() {
   }
   const [typingTarget, setTypingTarget] = useState<string>()
   const [adding, setAdding] = useState(params.get('new') === '1')
+  // new rows live here until a list from the server holds them, so a slower, older list cannot wipe them
+  const [created, setCreated] = useState<Objective[]>([])
+  useEffect(() => {
+    const items = found.data?.objectives
+    if (items) setCreated((rows) => (rows.some((row) => items.some((item) => item.id === row.id)) ? rows.filter((row) => !items.some((item) => item.id === row.id)) : rows))
+  }, [found.data])
   const [startPreset, setStartPreset] = useState<string>()
   const [archiving, setArchiving] = useState<Objective>()
   const [closing, setClosing] = useState(false)
@@ -178,7 +184,7 @@ export function ObjectivesPage() {
   useCommand('objective.new', found.data?.can_edit && !picked.result ? () => setAdding(true) : null)
   // the data can hold the same key result twice: show it once
   const live = found.data
-    ? [...found.data.objectives.filter((objective) => !hidden.has(objective.id)), ...ghosts.values()].map((objective) => ({
+    ? [...[...found.data.objectives, ...created.filter((row) => !found.data?.objectives.some((item) => item.id === row.id))].filter((objective) => !hidden.has(objective.id)), ...ghosts.values()].map((objective) => ({
         ...objective,
         key_results: objective.key_results.filter((result) => !krDelete.hidden.has(result.id)),
       }))
@@ -225,7 +231,7 @@ export function ObjectivesPage() {
   const leads = leadsOf(live)
   const total = live.length
   const leadName = people.length === 1 ? leads.find((lead) => lead.id === people[0])?.name : undefined
-  const activeFilters = people.length + chosen.length + (team !== 'all' ? 1 : 0) + (view !== 'all' ? 1 : 0)
+  const activeFilters = people.length + chosen.length + (view !== 'all' ? 1 : 0)
   const clearFilters = () => setParams((old) => { for (const key of ['lead', 'objectives', 'team', 'filter']) old.delete(key); return old })
   const toggleLead = (id: string) => setParam('lead', (people.includes(id) ? people.filter((item) => item !== id) : [...people, id]).join(','))
   const presetList: [string, string][] = data.presets?.length ? data.presets.map((item) => [item.name, item.title]) : PRESETS
@@ -233,29 +239,35 @@ export function ObjectivesPage() {
     const pending = `pending-${Date.now()}`
     const rowFor = (id: string, members: Objectives['members']) => ({ id, name, visible: 'everyone', on_track: 0, project_ids, owner: { id: me ?? '', name: members.find((member) => member.id === me)?.name ?? '' }, key_results: [], level: 'company', team_id: null, parent_id: null, score: null, state: null, people: 1 }) as Objective
     // the row shows now, before the save answers, and takes its real id after
-    queryClient.setQueryData<Objectives>(planningKey, (old) => old && { ...old, objectives: [...old.objectives, rowFor(pending, old.members)] })
+    void queryClient.cancelQueries({ queryKey: planningKey })
+    setCreated((rows) => [...rows, rowFor(pending, found.data?.members ?? [])])
     setAdding(false)
     save.mutate(
-      { path: 'objectives', body: { period, name, ...(project_ids.length ? { project_ids } : {}) } },
+      { path: 'objectives', quiet: true, body: { period, name, ...(project_ids.length ? { project_ids } : {}) } },
       {
         onSuccess: (made) => {
-          queryClient.setQueryData<Objectives>(planningKey, (old) => old && { ...old, objectives: old.objectives.map((row) => (row.id === pending ? rowFor(String(made.id), old.members) : row)) })
+          setCreated((rows) => rows.map((row) => (row.id === pending ? rowFor(String(made.id), found.data?.members ?? []) : row)))
           setPicked({ objective: String(made.id) })
           reveal(String(made.id))
           if (preset) save.mutate({ path: `objectives/${made.id}/key-results`, body: { preset } }, { onSuccess: () => void found.refetch() })
         },
-        onError: () => queryClient.setQueryData<Objectives>(planningKey, (old) => old && { ...old, objectives: old.objectives.filter((row) => row.id !== pending) }),
+        onError: () => {
+          setCreated((rows) => rows.filter((row) => row.id !== pending))
+          toast.error(t('Not saved. Try again.'), { action: { label: t('Retry'), onClick: () => create({ name, project_ids, preset }) } })
+        },
       },
     )
   }
+  const leadStack = (
+    <LeadStack leads={leads} selected={people} viewerId={me ?? ''} onToggle={toggleLead} onClear={() => setParam('lead', '')} max={phone ? 3 : 5} hint={(lead) => count(lead.objectives, 'objective')} />
+  )
+  // no role yet, or a list kept from another request: a reduced menu would flash, so the trigger waits
+  const known = Boolean(workspace.role) && typeof data.can_edit === 'boolean' && !found.isPlaceholderData
   const controls = (
     <>
       <Choose label={t('View')} value={view} onChange={setView} options={[['all', t('All key results {length}', { length: everyResult.length })], ['risk', t('At risk {length}', { length: everyResult.filter((result) => result.state === 'at_risk').length })]]} />
       <ObjectivePick objectives={data.objectives} picked={chosen} onChange={(ids) => setParam('objectives', ids.join(','))} />
-      {ticked.length ? <span className="text-sm text-muted-foreground">{t('{n1} selected', { n1: ticked.length })}</span> : null}
-      <Choose icon={<CalendarIcon className="size-4" aria-hidden />} title={said.note || undefined} label={t('Period')} value={period} onChange={(next) => { setParams({ period: next }); setPicked({}) }} options={periods(new Date()).map((item) => [item, periodName(item)])} />
-      {data.teams?.length ? <Choose label={t('Teams')} value={team} onChange={(next) => setParam('team', next)} options={[['all', t('All teams')], ...data.teams.map((item): [string, string] => [item.id, item.name])]} /> : null}
-      <PeriodRing period={period} />
+      {ticked.length ? <span className="text-sm text-muted-foreground">{t('{n1} selected', { n1: ticked.length })}</span> : null}
     </>
   )
   const selected = results.find((result) => result.id === picked.result)
@@ -288,11 +300,11 @@ export function ObjectivesPage() {
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
-      <div className="@container flex min-h-0 min-w-0 flex-1 flex-col">
-        <PlanningHeader page="objectives" title={said.line} subtitle={said.risk.length ? (<p className="line-clamp-1 @3xl:line-clamp-2 min-w-0 text-sm text-muted-foreground" title={`${t('At risk:')} ${said.risk.map((result) => result.name).join(', ')}`}>
+      <div className="@container flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
+        <PlanningHeader page="objectives" title={said.line} period={{ value: period, title: said.note || undefined, options: periods(new Date()).map((item): [string, string] => [item, periodName(item)]), onChange: (next) => { setParams({ period: next }); setPicked({}) } }} extra={<>{data.teams?.length ? <Choose label={t('Teams')} value={team} onChange={(next) => setParam('team', next)} options={[['all', t('All teams')], ...data.teams.map((item): [string, string] => [item.id, item.name])]} /> : null}<PeriodRing period={period} /></>} subtitle={said.risk.length ? (<p className="line-clamp-1 @3xl:line-clamp-2 min-w-0 text-sm text-muted-foreground" title={`${t('At risk:')} ${said.risk.map((result) => result.name).join(', ')}`}>
               {t('At risk:')}{' '}
               {said.risk.slice(0, 1).map((result, index) => <span key={result.id}>{index ? ', ' : ''}<button type="button" className="inline text-left font-semibold text-foreground underline-offset-2 hover:underline touch:inline-flex touch:min-h-11 touch:items-center" onClick={() => setPicked({ result: result.id })}>{result.name}</button></span>)}
-              {said.risk.length > 1 ? <Popover>
+              {said.risk.length > 1 ? ' ' : null}{said.risk.length > 1 ? <Popover>
                     <PopoverTrigger render={<button type="button" className="text-muted-foreground underline-offset-2 hover:underline touch:inline-flex touch:min-h-11 touch:items-center" />}>{t('and {more} more', { more: said.risk.length - 1 })}</PopoverTrigger>
                     <PopoverContent align="start" className="w-72 p-1">
                       <ul>
@@ -310,14 +322,9 @@ export function ObjectivesPage() {
           ? data.ended ? data.close_preview === null ? null : <Button onClick={() => setClosing(true)}>{t('Close')} {period.includes('-Q') ? t('quarter') : t('year')}</Button> : <Button onClick={() => setAdding(true)}><PlusIcon />{t('New objective')}</Button>
           : data.can_reopen ? <Button variant="ghost" onClick={() => save.mutate({ path: `periods/${period}/reopen` })}>{t('Reopen')}</Button> : null} />
           <StickyBlock>
-            <div className="flex items-center justify-between gap-3">
-              <CountLine shown={objectives.length} total={total} lead={leadName} loading={false} />
-              <div className="shrink-0">
-                <LeadStack leads={leads} selected={people} viewerId={me ?? ''} onToggle={toggleLead} onClear={() => setParam('lead', '')} max={phone ? 3 : 5} hint={(lead) => count(lead.objectives, 'objective')} />
-              </div>
-            </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              <div data-filter-bar className="flex flex-wrap items-center gap-2">
+              <CountLine shown={objectives.length} total={total} lead={leadName} loading={false} />
+              <div data-filter-bar className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1">
                 {phone ? (
                   <>
                     <Button variant="outline" aria-haspopup="dialog" aria-expanded={filtersOpen} className="touch:min-h-11" onClick={() => setFiltersOpen(true)}>
@@ -329,7 +336,10 @@ export function ObjectivesPage() {
                         <DialogHeader>
                           <DialogTitle>{t('Filters')}</DialogTitle>
                         </DialogHeader>
-                        <div className="flex flex-col gap-3 [&_button]:min-h-11">{controls}</div>
+                        <div className="flex flex-col gap-3 [&_button]:min-h-11">
+                          {leadStack}
+                          {controls}
+                        </div>
                         <DialogFooter>
                           <Button className="w-full" onClick={() => setFiltersOpen(false)}>
                             {t('Show {n} objectives', { n: objectives.length })}
@@ -339,13 +349,16 @@ export function ObjectivesPage() {
                     </Dialog>
                   </>
                 ) : (
-                  controls
+                  <>
+                    {leadStack}
+                    {controls}
+                  </>
                 )}
               </div>
             </div>
+            <PickedChips objectives={data.objectives} picked={chosen} max={phone ? 1 : 2} onChange={(ids) => setParam('objectives', ids.join(','))} />
           </StickyBlock>
-          <div data-objectives-main className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden px-6 pb-3">
-            <PickedChips objectives={data.objectives} picked={chosen} onChange={(ids) => setParam('objectives', ids.join(','))} />
+          <div data-objectives-main className="flex min-w-0 flex-1 flex-col gap-2 px-6 pb-3">
             {adding ? <ObjectiveForm data={data} presets={presetList} start={startPreset} busy={save.isPending} onSubmit={create} onCancel={() => setAdding(false)} /> : null}
             {!data.objectives.length && !adding ? (
               <NoObjectives period={periodName(period)} canEdit={data.can_edit} presets={presetList} onNew={(preset) => { setStartPreset(preset); setAdding(true) }} />
@@ -381,7 +394,7 @@ export function ObjectivesPage() {
                     queryClient.setQueryData<Objectives>(planningKey, (old) => old && { ...old, objectives: old.objectives.map((row) => row.id === item.id ? { ...row, key_results: [...row.key_results, { id: String(made.id), name: 'New key result', unit: 'number', how: 'typed', start: 0, target: null, actual: null, percent: null, expected: null, due: null, direction: 'up', history: [], owner: row.owner, source: null, project_id: null, milestone_id: null, objective_id: row.id, state: 'no_value', reason: null, can_type: true } as unknown as KeyResult] } : row) })
                     setPicked({ result: String(made.id), fresh: true })
                   } })}><PlusIcon /></Button> : <span className="w-control" />}
-                  <More name={item.name} items={[['Details', () => setPicked({ objective: item.id })], ...(data.can_edit && !item.id.startsWith('pending-') ? [
+                  <More name={item.name} ready={known} items={[['Details', () => setPicked({ objective: item.id })], ...(data.can_edit && !item.id.startsWith('pending-') ? [
                     ['Move up', () => save.mutate({ path: `objectives/${item.id}/move`, body: { direction: 'up' } }), false, undefined, !shownRange(objectives.indexOf(item), objectives.length).up],
                       ['Move down', () => save.mutate({ path: `objectives/${item.id}/move`, body: { direction: 'down' } }), false, undefined, !shownRange(objectives.indexOf(item), objectives.length).down],
                       ['Move to top', () => save.mutate({ path: `objectives/${item.id}/move`, body: { direction: 'top' } }), false, undefined, !shownRange(objectives.indexOf(item), objectives.length).up],
@@ -407,7 +420,7 @@ export function ObjectivesPage() {
                       onSave={(value) => checkIn(result, value)} onCancel={() => setTyping(undefined)}
                       onOpen={() => setPicked({ result: result.id })} />
                       <span className="w-control shrink-0" />
-                      <More name={result.name} items={[
+                      <More name={result.name} ready={known} items={[
               [t('Open'), () => setPicked({ result: result.id }), false, 'Enter'],
               [t('Copy link'), () => void writeClipboard(`${window.location.origin}/objectives?period=${period}&result=${result.id}`).then(() => toast.success(t('Link copied')), () => toast.error(t('Could not copy to the clipboard.')))],
               ...(data.can_edit ? [[t('Set owner'), () => setPicked({ result: result.id })], ['Move up', () => save.mutate({ path: `key-results/${result.id}/move`, body: { direction: 'up' } })],

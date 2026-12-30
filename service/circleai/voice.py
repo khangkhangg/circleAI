@@ -33,7 +33,7 @@ def _word(value):
 
 # who: admin writes the workspace value, both = admin default and each person may override, person = only the person
 RULES = {
-    "tier": ("admin", _in("device", "cloud", "hosted"), "Choose this device or your own cloud account."),
+    "tier": ("admin", _in("none", "device", "cloud", "hosted"), "Choose Not set, this device or your own cloud account."),
     "provider": ("admin", _in("gemini", "groq", "openai", "compatible"), "Choose Gemini, Groq, OpenAI or an address."),
     "model": ("admin", _word, "Name the model."),
     "api_key": ("admin", lambda v: isinstance(v, str), "Type the API key."),
@@ -47,7 +47,7 @@ RULES = {
     "notify_hosted": ("person", lambda v: isinstance(v, bool), "Say yes or no."),
 }
 DEFAULTS = {
-    "tier": "cloud", "provider": "gemini", "model": MODELS["gemini"][0], "api_key": None, "address": "",
+    "tier": "none", "provider": "gemini", "model": MODELS["gemini"][0], "api_key": None, "address": "",
     "local_model": "small", "default_visibility": "me", "language": "auto",
     "auto_tag": "suggest", "suggest_project": "suggest", "keep_ask_audio": "delete", "notify_hosted": False,
 }
@@ -93,6 +93,8 @@ def view(db, reader):
 
 def _speech(values, key):
     """The speech part the notes pipeline reads, from the chosen tier."""
+    if values["tier"] == "none":
+        return {"provider": "none", "base_url": "", "model": "", "key": None}
     if values["tier"] == "device":
         address = values["address"].strip()
         return {"provider": "local" if address else "none", "base_url": address, "model": values["local_model"], "key": ""}
@@ -121,6 +123,8 @@ def change(db, reader, body, server_owner=False):
             workspace[key] = value
         else:
             person[key] = value
+    if "tier" in workspace and workspace["tier"] in (None, "none"):  # Not set: no provider, no key, person choices stay
+        workspace["tier"], workspace["api_key"] = "none", None
     if workspace.get("tier") == "hosted":
         raise notes.Refused(400, "Hosted by CircleAI is not open yet.")
     if "api_key" in workspace:
@@ -142,17 +146,44 @@ def change(db, reader, body, server_owner=False):
     return view(db, reader)
 
 
-def test(db, reader):
-    """Runs the bundled sample through the saved model. No user data is sent."""
+def _draft_speech(db, reader, body, server_owner):
+    """The speech part the form shows but has not saved yet. Nothing is stored."""
+    values, workspace, _ = _values(db, reader)
+    draft = {name.removeprefix("voice."): value for name, value in body.items() if name.startswith("voice.")}
+    merged = {key: draft.get(key, values[key]["value"]) for key in DEFAULTS}
+    if merged["tier"] not in ("device", "cloud"):
+        raise notes.Refused(400, "Choose where voice is turned into text first.")
+    typed = providers.secret(draft.get("api_key"))
+    key = typed or (workspace.get("api_key") if merged["provider"] == values["provider"]["value"] else None)
+    if merged["tier"] == "cloud" and merged["provider"] != "compatible" and not key:
+        raise notes.Refused(400, "Type the API key.")
+    speech = _speech(merged, key)
+    if speech["provider"] in providers.CLOUD:
+        speech["base_url"] = providers.CLOUD[speech["provider"]][1]
+    base = speech["base_url"]
+    if speech["provider"] == "none" or (speech["provider"] not in providers.CLOUD and not base.startswith(("http://", "https://"))):
+        raise notes.Refused(400, "Type an address such as http://127.0.0.1:11434/v1")
+    saved = (settings.get(db, reader.workspace_id).get("speech") or {}).get("base_url")
+    if speech["provider"] not in providers.CLOUD and base != saved and not server_owner and not providers.allowed_address(base):
+        raise notes.Refused(403, "Only the server owner can try a new address.")
+    return speech, None if merged["language"] == "auto" else merged["language"]
+
+
+def test(db, reader, body=None, server_owner=False):
+    """Runs the bundled sample through the draft values in the body, else the saved model. Saves nothing. No user data is sent."""
     settings.admin(reader)
-    speech = settings.get(db, reader.workspace_id).get("speech")
-    if not speech:
-        raise notes.Refused(400, "Choose where voice is turned into text and save it first.")
+    if body and any(name.startswith("voice.") for name in body):
+        speech, language = _draft_speech(db, reader, body, server_owner)
+    else:
+        speech = settings.get(db, reader.workspace_id).get("speech")
+        if not speech:
+            raise notes.Refused(400, "Choose where voice is turned into text and save it first.")
+        language = providers.spoken(db, reader.workspace_id, reader.user_id)
     with wave.open(str(SAMPLE)) as sound:
         length = sound.getnframes() / sound.getframerate()
     started = time.monotonic()
     try:
-        found = providers.Speech(speech, providers.spoken(db, reader.workspace_id, reader.user_id)).transcribe(SAMPLE)
+        found = providers.Speech(speech, language, timeout=15).transcribe(SAMPLE)
     except notes.Refused as error:
         return {"ok": False, "error": error.message}
     words = len(" ".join(part.text for part in found).split())

@@ -1,6 +1,7 @@
 import { cn } from '@/lib/utils'
 import { SearchPicker } from '@/components/common/SearchPicker'
 import { Button } from '@/components/ui/button'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { t } from '@/features/circleai/i18n'
 import { ChevronDownIcon, CloseIcon } from '../shell/icons'
 import type { Objective } from './api'
@@ -57,20 +58,28 @@ export function ObjectivePick({ objectives, picked, onChange }: { objectives: Ob
   )
 }
 
-/** One row of chips under the filters, one per chosen objective. Nothing chosen: no row and no gap. */
-export function PickedChips({ objectives, picked, onChange }: { objectives: Objective[]; picked: string[]; onChange: (ids: string[]) => void }) {
+/** One line of chips under the filters, one per chosen objective; the rest fold into +N more. Nothing chosen: no row and no gap. */
+export function PickedChips({ objectives, picked, onChange, max = 2 }: { objectives: Objective[]; picked: string[]; onChange: (ids: string[]) => void; max?: number }) {
   if (!picked.length) return null
+  const chip = (id: string) => {
+    const name = objectives.find((item) => item.id === id)?.name ?? id
+    return (
+      <Button key={id} variant="outline" aria-label={t('Remove {name}', { name })} className="h-7 max-w-40 shrink-0 touch:h-control sm:max-w-56" onClick={() => onChange(picked.filter((item) => item !== id))}>
+        <span className="truncate">{name}</span>
+        <CloseIcon className="size-3" />
+      </Button>
+    )
+  }
+  const rest = picked.slice(max)
   return (
-    <div role="group" aria-label={t('Objectives')} className="flex flex-nowrap items-center gap-2 overflow-x-auto pt-2">
-      {picked.map((id) => {
-        const name = objectives.find((item) => item.id === id)?.name ?? ''
-        return (
-          <Button key={id} variant="outline" aria-label={t('Remove {name}', { name })} className="h-7 max-w-56 shrink-0 touch:h-control" onClick={() => onChange(picked.filter((item) => item !== id))}>
-            <span className="truncate">{name}</span>
-            <CloseIcon className="size-3" />
-          </Button>
-        )
-      })}
+    <div role="group" aria-label={t('Objectives')} className="flex flex-nowrap items-center gap-2 overflow-hidden">
+      {picked.slice(0, max).map(chip)}
+      {rest.length ? (
+        <Popover>
+          <PopoverTrigger render={<button type="button" className="inline-flex h-7 shrink-0 items-center rounded-md px-2 text-sm text-muted-foreground hover:bg-hover touch:h-control" />}>{t('+{n} more', { n: rest.length })}</PopoverTrigger>
+          <PopoverContent align="start" className="flex w-64 flex-col gap-1 p-1">{rest.map(chip)}</PopoverContent>
+        </Popover>
+      ) : null}
       <Button variant="ghost" className="h-7 shrink-0 touch:h-control" onClick={() => onChange([])}>
         {t('Clear objectives')}
       </Button>

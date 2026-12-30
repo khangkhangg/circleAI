@@ -10116,3 +10116,110 @@ Pi build 29532dc, bundle index-DekFlM5O.js (matches the served HTML). Pi load av
 - dropdown-labels: GET /ai/workspaces/{id}/insights, portfolio, recordings, inbox, and GET /api/v1/auth/me
 
 Spec changes kept: picture folder renamed to `2026-12-31-pw-29532dc`, new case `work-board-add-form` added (opens the first column '+', measures input, Template and Add left edges against the first card, closes with Esc, creates nothing). No selector fixes were needed yet.
+
+## Neo verify a032a32 (31 Dec)
+
+Build read on /settings: CircleAI v0.6.0 a032a32. Tester neo-m, one Neo tab, account Maya Okafor (admin), Pi tunnel http://localhost:5275, 31 Dec 2026. Pictures: docs/build/shots-pi/2026-12-31-neo-a032a32/ (all made with Neo `page.screenshot` at 1440 or 390 wide, none with Playwright). Pi load stayed 6 to 9.6 all session (orbit 30 percent, mariadbd 18 percent), so heavy pages often answered 429 and I waited 45 to 100 s between them.
+
+Standing owner rules: responsive breaks 1440, 1280, 1200, 1024, 768, 390 (walked fully only on Objectives and the Alignment panel, other screens at 1440 and 390 only); layout and UI; UX sense; real data entry, edit and delete (my own `UX test 2026-12-31 neo-m ...` data only); realistic text; findings logged here; Walbox alignment (additions in DESIGN-SYSTEM.md). Hover, drag and touch were not tested (no Playwright run). Note 5e3e7b91 and note 5911977d were left alone, as the coordinator corrected. I uploaded `UX test 2026-12-31 neo-m voice` and deleted that one note only.
+
+I changed one real setting by mistake of design, not of intent: clicking the card "On this device" on /settings/voice saves at once. The card "Your own cloud account" then refuses to be chosen without a key ("Type the API key"), so I could not go back. The workspace voice setting is now "On this device" and needs the owner or a key to reset (finding 1).
+
+### Counts (rows I judged)
+
+| Part | Pass | Fail | Not tested |
+| --- | --- | --- | --- |
+| A Objectives v2 | 8 | 6 | 6 |
+| B My OKRs v2 | 3 | 2 | 8 |
+| C Alignment | 8 | 1 | 4 |
+| D Projects header | 1 | 2 | 4 |
+| E Work board | 5 | 1 | 1 |
+| F Voice pages | 19 | 6 | 4 |
+
+### The 12 most important failures, ranked
+
+| # | Part | Severity | Finding | Picture | Fix |
+| --- | --- | --- | --- | --- | --- |
+| 1 | F | high | A provider card saves the moment it is clicked, with no Save and no confirm. Cloud without a key is refused, so a workspace that never set a model can reach "On this device" and cannot return. Privacy then says "Speech model: None set" while the upload page says "Local models, no data leaves this server". | f-voice-local-card-no-key-error-1440.png | Keep the choice as a draft until Save, show the key error under the card, add a "Not set" state, and compute the privacy lines from one source. |
+| 2 | F | high | "Test with a sample" shows "Testing..." for 38 s, then "Choose where voice is turned into text and save it first", with a stale red "Type the API key" beside it. No text, time or place is shown. | f-voice-local-card-no-key-error-1440.png | Fail in 3 s with one message, clear old errors, show the result as text, seconds and where it ran. |
+| 3 | A | high | New objective: the row appeared (27 to 28) and 20 s later was gone (27) with no message while the Pi was at load 8.6. The second try, at lower load, persisted. | a-objectives-1440.png | Keep the row pending, and on a failed write restore the form with its text and a toast "Not saved. Try again". |
+| 4 | B | high | My OKRs reads "No check-ins due this week. 0 key results are yours. Owner of 0 objectives" for over 10 s, then "38 check-ins due, 74 key results". An empty state shows before the data. | b-my-okrs-loading-1440.png, b-my-okrs-1440.png | Skeleton until the request ends, no counts in the title before then. |
+| 5 | A | medium | Pinned block is too tall. Objectives: 196 px at 1280, 244 at 1100, 296 at 1024 and 768, 390 px (46 percent of the window) at 390 where the title is 2 lines, the switch is 2 rows, then count, Leads and Filters. Projects: 234 at 1440, 307 at 1024, 293 at 390. The board says under 120. | a-objectives-390.png, d-projects-390.png | Only the filter block sticks; title and switch scroll away; at 390 pin one 44 px row. |
+| 6 | F | medium | Upload page project picker lists 686 projects in one list with no search field (the owner asked for search above 12). | f-upload-1440.png | Add a search input to the picker. |
+| 7 | A | medium | Objectives lacks parts of the board: no List or Timeline toggle, no pace marker, no last check-in, no "Owners and admins" badge. The row menu showed only "Details" on first open, then 7 items (Move up, Move down, Move to top, Edit, Copy to Q1 2027, Archive) after a second. | a-objectives-panel-1440.png | Build the missing items; load permissions before showing the menu. |
+| 8 | all | medium | A 429 or "busy" answer replaces a loaded page with a full screen "CircleAI is unavailable ... Trying again" and a spinner that keeps turning (seen on Projects, Objectives, voice settings). Toasts for a busy write are fine ("The server is busy right now. Wait a moment and try again."). | f-upload-390.png | Keep the page, show a banner, retry once after Retry-After. |
+| 9 | F | medium | Notes list at 390: the title is cut to "UX te..." because the audience chip sits in the same cell. Two different notes read the same. | f-notes-list-390.png | Chip on its own line under the title at 390. |
+| 10 | F | medium | Ask page has the setting "Voice questions in Ask" but no microphone control, so the privacy choice has nothing to act on. | f-ask-1440.png | Build the mic button, or hide the setting until it exists. |
+| 11 | A | low | Header at-risk line reads "Tasks done in a milestoneand 34 more" (no space, and not a button). | a-objectives-1440.png | Add the space, make "and 34 more" a popover. |
+| 12 | F | low | Delete note confirm uses the blue primary button; the trigger is red. The dialog text is right ("This deletes the audio and transcript. It cannot be undone."). | f-delete-note-dialog-1440.png | Danger style on the confirm button. |
+
+### Part F, voice pages (build a032a32)
+
+| Check | Result | Measured value | Picture |
+| --- | --- | --- | --- |
+| /notes/upload header | PASS | header 56 px, h1 20 px, no sideways scroll | f-upload-1440.png |
+| Audience radio rows narrowest first, default | PASS | "Only me" first and checked, rows 65 px and 85 px high | f-upload-1440.png |
+| Project picker "No project (only you)" first | PASS | first option of 686 | f-upload-1440.png |
+| Project picker search | FAIL | no input in the list | f-upload-1440.png |
+| Consent reason line, disabled button reason | PASS | "We ask because a recording holds other people's voices", "Tick the box to upload" | f-upload-1440.png |
+| No invented transcript with no provider | PASS | "Not transcribed", "Set up a model", "Try again", no proposals | f-note-not-transcribed-1440.png |
+| Audience chip on note and list | PASS | "Only you" chip, list chips "Only you" and "Project members" | f-notes-list-1440.png |
+| Audio player | PASS | 32 px play button, label toggles Pause recording, 0:06 duration after play, range request answers 206 | f-note-not-transcribed-1440.png |
+| Player shows 0:00 / 0:00 before play | FAIL (low) | audio duration is null until play | f-note-390.png |
+| Speaker panel closed, labelled proposal cards at 390 | NOT TESTED | no transcript, so no panel or cards | none |
+| /recordings redirect | PASS | ends on /notes | f-notes-list-1440.png |
+| Ask page grey dot, 1000 hint | PASS | grey dot, textarea maxLength 1000, "Up to 1000 characters" | f-ask-1440.png |
+| Ask composer at 1440 | FAIL (low) | hint text wraps in 3 narrow columns ("In: PW sim Construction renovation") | f-ask-1440.png |
+| /settings/voice one question, 3 radio cards | PASS | cards 281 x 211 px, only the chosen card's fields shown | f-settings-voice-1440.png |
+| Hosted card disabled "Coming later" | PASS | radio unchecked, grey, notify switch only | f-settings-voice-1440.png |
+| Masked key field | PASS (field type password) | I typed no key | f-settings-voice-1440.png |
+| Gemini billing warning, Groq cheap note | PASS | amber line with "How to turn billing on" | f-settings-voice-1440.png |
+| Local models small, medium, PhoWhisper | PASS | Small 460 MB default, PhoWhisper 1.1 GB "Best for Vietnamese" | f-voice-local-card-no-key-error-1440.png |
+| Card switch needs no Save | FAIL | saves on click, see finding 1 | same |
+| Test with a sample | FAIL | see finding 2 | same |
+| Privacy and defaults rows tagged | PASS | "Workspace default (admins)" and "Your choice" on 6 rows | f-settings-voice-1440.png |
+| /settings/privacy | PARTLY | links to Voice to text, but has no tags and repeats its title as an h2 (20 px) under the 20 px h1; sections 16 px 600 | none |
+| /settings/ai | PASS | "Speech to text now has its own page: Voice to text." | none |
+| 390 layout | PASS | voice cards stack, no sideways scroll, targets 44 px or more except the 16 px radio dots inside tappable cards | f-settings-voice-390.png |
+| Delete note | PASS | dialog text as asked, list 84 to 83, back on /notes, no toast | f-delete-note-dialog-1440.png |
+
+Walbox rules these pages follow: 56 px header, 20 px title, one primary action, chips with icon and word, empty states with a next action. Rules they break: proposed 2 below (privacy page title twice), danger style on destructive confirm.
+
+### Part A, Objectives v2 (/objectives)
+
+| Check | Result | Measured | Picture |
+| --- | --- | --- | --- |
+| One three-way switch, each once, current aria-current | PASS | Objectives, Alignment, My OKRs; aria-current="page" on the open one | a-objectives-1440.png |
+| Period control | PASS (present) | "Q4 2026" button; not exercised | a-objectives-1440.png |
+| New objective button | PASS | opens inline form with presets (Deliver on time, Grow income, Hire, Ship a release, Keep clients) and "Serves a project" | a-objectives-1440.png |
+| Summary counts, at-risk line | FAIL | text glued, see finding 11; no popover | a-objectives-1440.png |
+| Row actions | FAIL first open, PASS second | see finding 7 | a-objectives-panel-1440.png |
+| Pace marker, last check-in, owner badge | FAIL | absent | a-objectives-1440.png |
+| Create objective | PASS (with finding 3) | 27 to 28 | a-objectives-1440.png |
+| Archive with confirm and Undo | PASS | dialog "You can undo this for 10 seconds", toast "Archived objective ..." with Undo (32 px button) | a-archive-undo-toast-1440.png |
+| Panel opens, Esc closes | PASS | panel 440 px at 1440, closed on Esc | a-objectives-panel-1440.png |
+| With the panel open the page header wraps to 3 rows | FAIL (low) | main 740 px, sticky block 236 px | a-objectives-panel-1440.png |
+| No sideways scroll | PASS | scrollWidth equals clientWidth at 1280, 1100, 1024, 768, 390 | a-objectives-390.png |
+| 390: title column | FAIL | an objective title column is about 100 px wide and breaks word by word | a-objectives-390.png |
+| 44 px targets at 390 | PASS | 0 controls under 44 px in view | a-objectives-390.png |
+| Inline check-in, key result form, edit, close quarter, 2027, empty and error states, member and guest | NOT TESTED | budget and Pi limit | none |
+
+### Part B, My OKRs v2 (/my-okrs)
+
+PASS: switch and header, no sideways scroll, check-in cells show "Check in" buttons. FAIL: finding 4; duplicate rows ("Core PMS done by week 10" twice, "OTA certification passed by week 24" twice) show the same subtitle so they cannot be told apart. NOT TESTED: sticky block, confidence chips, comment and bad number message, Escape, bottom sheet at 390, due and stale callouts, read-only banner on another lead, empty state next action.
+
+### Part C, Alignment (/alignment)
+
+PASS: "Not aligned" is true (13 of 417 serve an objective, card 404, header 404, "Show more" on the list); tree has role=tree with one tab stop, Down, Home and End move, Left goes to the parent, Enter opens the panel (440 px); panel is 440 px from 1200, 400 px from 1100 to 1199 and an overlay below 1100, and at 1024 the main column stays 764 px. FAIL (low): from 1100 to 1280 the tree shrinks to 382 to 522 px while the panel is beside it; "Showing 27 objectives and 416 projects" says 416 where the heading says 417; "Q4 2026, 0 days left" on the last day. NOT TESTED: the 17,000 px row case, phone compact view, 2x2 grid below 1280, "Link" scroll and flash, "Mine" toggle (not present, as the board said).
+
+### Part D, Projects header (/projects)
+
+Switch is one three-way group plus Insights, Decisions, Workload. Pinned height fails (finding 5); at 390 "Show more" collides with the Leads button (text cut "Show mo"). NOT TESTED: "name x4" menu, empty-objectives behind "Show empty objectives", "No objective" count, "+N more" chips, toggle label "Objective" below 1100.
+
+### Part E, Work board (/projects/01a2701f-.../work?view=board)
+
+PASS: "+" opens one row, input 227 px inside a form whose left edge (292) and width (244) equal the first card; Template and Add are on one line; Esc closes it and creates nothing; created `UX test 2026-12-31 neo-m task` (Backlog 4 to 5); "Move to trash" shows an Undo toast; the card stays about 3 s before it leaves (Backlog back to 4). Cards show date, "Overdue n days", sub-task count, AI mark and owner. FAIL (low): the loading skeleton is list rows, not board columns.
+
+### What I could not test
+
+Hover, drag, touch and 1200 / 1280 / 768 widths on most screens, check-in with Undo, key result add and edit, close-quarter dialog, member and guest roles, year 2027, empty and error states, Playwright specs (not run), real speech to text with a model (no key and no local model, so no transcript, no proposals, no speaker panel).

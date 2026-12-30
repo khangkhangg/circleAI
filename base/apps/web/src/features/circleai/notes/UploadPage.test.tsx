@@ -81,3 +81,11 @@ test('the consent row says why, and the disabled button says what is missing', a
   await userEvent.setup().upload(input, new File(['abc'], 'sync.m4a', { type: 'audio/mp4' }))
   expect(await screen.findByText(/We ask because a recording holds other people's voices/)).toBeTruthy()
 })
+
+test('with 20 more projects the picker still opens with its search field', async () => {
+  for (let n = 0; n < 20; n++) PROJECTS.push({ id: `x${n}`, name: `Project ${n}`, key: `PX${n}`, updated_at: '2026-11-01T00:00:00Z' })
+  mount()
+  await userEvent.setup().click(await screen.findByRole('button', { name: /No project \(only you\)/ }))
+  expect(screen.getByPlaceholderText('Search projects')).toBeTruthy()
+  PROJECTS.length = 2
+})

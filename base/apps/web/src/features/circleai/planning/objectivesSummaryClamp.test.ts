@@ -13,7 +13,7 @@ test('the At risk summary is clamped to 1 line in a narrow main column, 2 lines 
 })
 
 test('the date note is the quarter button title, not a line of its own', () => {
-  expect(source).toContain('title={said.note || undefined}')
+  expect(source).toContain('title: said.note || undefined')
   expect(source).not.toContain('{said.note ?')
 })
 

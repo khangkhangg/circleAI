@@ -105,7 +105,7 @@ export function NotesPage() {
         {[...all.filter((note) => type === 'all' || note.type === type).map((note) => ({ at: note.created_at, people: note.people, row: (
           <Link role="row" key={note.id} to={`/notes/${note.id}`} className={`grid min-h-row items-center border-b border-border ${GRID} ${rowState()}`}>
             <span role="cell" className="flex items-center gap-2">{note.type === 'voice_memo' ? <MicIcon /> : <UsersIcon />}{t(TYPE_LABEL[note.type])}</span>
-            <span role="cell" className="flex min-w-0 items-center gap-2"><span className="truncate font-medium" title={pageTitle(note)}>{pageTitle(note)}</span><VisibilityChip note={note} /></span>
+            <span role="cell" className="flex min-w-0 items-center gap-2 max-sm:flex-col max-sm:items-start max-sm:gap-0.5"><span className="truncate font-medium" title={pageTitle(note)}>{pageTitle(note)}</span><VisibilityChip note={note} /></span>
             <span role="cell" className="truncate whitespace-nowrap tabular-nums">{new Date(note.created_at).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })}, {new Date(note.created_at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}{note.seconds ? t(', {n1} min', { n1: Math.ceil(note.seconds / 60) }) : ''}</span>
             <span role="cell" className="truncate">{note.names?.length && note.names.length <= 2 ? note.names.join(' and ') : note.people ? t('{people} people', { people: note.people }) : ''}</span>
             <span role="cell"><Result note={note} /></span>

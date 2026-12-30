@@ -16,15 +16,17 @@ export interface PlanningHeaderProps {
   title: ReactNode
   subtitle?: ReactNode
   /** The period dropdown. Leave out on a page with no period. */
-  period?: { value: string; options: [string, string][]; onChange(next: string): void }
+  period?: { value: string; options: [string, string][]; onChange(next: string): void; title?: string }
   /** The one primary button. Alignment and My OKRs get New objective when this is left out. */
   action?: ReactNode
+  /** Rarely used filters beside the period, such as Teams. */
+  extra?: ReactNode
   /** Number of things waiting on Insights, shown as a count on its link. */
   insights?: number
 }
 
 /** The title row and the Objectives / Alignment / My OKRs switch shared by the three planning pages. The other planning pages are reached from the small links beside the switch. */
-export function PlanningHeader({ page, title, subtitle, period, action, insights }: PlanningHeaderProps) {
+export function PlanningHeader({ page, title, subtitle, period, extra, action, insights }: PlanningHeaderProps) {
   const workspace = useContext(WorkspaceContext)?.workspace
   const off = useOff(workspace?.id ?? '')
   const manager = workspace?.role === 'owner' || workspace?.role === 'admin'
@@ -77,7 +79,8 @@ export function PlanningHeader({ page, title, subtitle, period, action, insights
             </Link>
           ))}
         </nav>
-        {period ? <Choose icon={<CalendarIcon className="size-4" aria-hidden />} label={t('Period')} value={period.value} onChange={period.onChange} options={period.options} /> : null}
+        {period ? <Choose icon={<CalendarIcon className="size-4" aria-hidden />} label={t('Period')} value={period.value} title={period.title} onChange={period.onChange} options={period.options} /> : null}
+        {extra}
         {primary}
       </div>
     </div>
@@ -86,5 +89,5 @@ export function PlanningHeader({ page, title, subtitle, period, action, insights
 
 /** The block under the title that stays on screen while the rows scroll: count line, lead stack, filters. */
 export function StickyBlock({ children }: { children: ReactNode }) {
-  return <div className="sticky top-0 z-10 flex flex-col gap-2 border-b border-border bg-background px-6 py-2">{children}</div>
+  return <div className="sticky top-0 z-10 flex flex-col gap-1 border-b border-border bg-background px-6 py-1">{children}</div>
 }

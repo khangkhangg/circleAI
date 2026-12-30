@@ -45,7 +45,7 @@ test('the summary block is one line and the note is the quarter button title', a
   expect(page).toContain('<PlanningHeader page="objectives" title={said.line}')
   // the filters sit on the same row as the stats
   expect(page.indexOf('<div data-filter-bar')).toBeGreaterThan(page.indexOf('gap-x-4 gap-y-1'))
-  expect(page).toContain('title={said.note || undefined}')
+  expect(page).toContain('title: said.note || undefined')
 })
 
 // RC06: real keystrokes through the shortcut provider

@@ -241,7 +241,7 @@ export function RecordProvider({ children }: { children: ReactNode }) {
         <div role="dialog" aria-label={t('Record')} className="fixed top-14 bottom-2 left-60 z-40 flex w-90 flex-col gap-4 overflow-y-auto rounded-lg border border-border bg-surface p-4 shadow-float max-lg:left-14 max-md:inset-0 max-md:w-full max-md:rounded-none"
           onKeyDown={(event) => event.key === 'Escape' && setPanel(false)}>
           <div className="flex items-center justify-between"><h2 className="text-xl font-semibold">{t('Record')}</h2><Button variant="ghost" onClick={() => setPanel(false)}>{t('Close')}</Button></div>
-          <PrivacyLine {...privacy} />
+          {privacy.text ? <PrivacyLine {...privacy} /> : null}
           {other && !anyway ? (
             <>
               <p>{t('{by_name} is recording {title}', { by_name: other.by_name, title: other.title })}</p>

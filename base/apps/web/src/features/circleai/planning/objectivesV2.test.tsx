@@ -189,3 +189,42 @@ test('a year key result lists the quarter key results it adds up', async () => {
   expect(screen.getAllByText('$170,000').length).toBeGreaterThan(1)
   expect(screen.getByText('Expected by today $0. Pace today 0%.')).toBeTruthy()
 })
+
+test('the at-risk line puts a space before "and N more"', async () => {
+  const late = (id: string, name: string) => result(id, name, hana, { state: 'at_risk', reason: 'late' })
+  show('/objectives?period=2026-Q4', base([row('a', 'Grow', hana, [late('k1', 'Tasks done in a milestone'), late('k2', 'B'), late('k3', 'C')])]), 200)
+  const line = await screen.findByText((_, node) => node?.tagName === 'P' && /^At risk:/.test(node.textContent ?? ''))
+  expect(line.textContent).toMatch(/Tasks done in a milestone and 2 more$/)
+})
+
+test('chosen objectives sit in the pinned block, two chips and the rest behind +N more', async () => {
+  show('/objectives?period=2026-Q4&objectives=a,b,c', three())
+  const chips = await screen.findByRole('group', { name: 'Objectives' })
+  expect(chips.closest('.sticky')).not.toBeNull()
+  expect(within(chips).getAllByRole('button', { name: /^Remove / })).toHaveLength(2)
+  expect(within(chips).getByRole('button', { name: '+1 more' })).toBeTruthy()
+})
+
+test('a new objective stays when an older list answers after the create', async () => {
+  const calls = show('/objectives?period=2026-Q4', base([row('a', 'Grow', hana, [result('k1', 'First')])]))
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'New objective' }))
+  await user.type(screen.getByRole('textbox', { name: /Objective name/ }), 'Brand new')
+  await user.click(screen.getByRole('button', { name: 'Add' }))
+  const lists = () => calls.filter((call) => call === 'GET /ai/workspaces/workspace-1/objectives').length
+  await waitFor(() => expect(calls.some((call) => call.startsWith('POST /ai/workspaces/workspace-1/objectives'))).toBe(true))
+  await waitFor(() => expect(lists()).toBeGreaterThan(1)) // the refetch after the save has none of the new row
+  expect(screen.getAllByText('Brand new').length).toBeGreaterThan(0)
+})
+
+test('the row menu waits while the role is unknown', async () => {
+  show('/objectives?period=2026-Q4', base([row('a', 'Grow', hana, [result('k1', 'First')])], { can_edit: undefined }))
+  const menu = (await screen.findByRole('button', { name: 'More for Grow' })) as HTMLButtonElement
+  expect(menu.disabled).toBe(true)
+})
+
+test('the pace mark shows on a key result that has not started', async () => {
+  show('/objectives?period=2026-Q4', base([row('a', 'Grow', hana, [result('k1', 'First', hana, { percent: 0, actual: 0, pace: 40 })])]))
+  await screen.findByText('First')
+  expect(document.querySelector('[data-progress] [style*="left: 40%"]')).not.toBeNull()
+})

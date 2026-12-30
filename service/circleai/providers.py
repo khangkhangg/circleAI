@@ -208,14 +208,15 @@ def _transcription(config, suffix, audio, timeout, language=None):
 
 
 class Speech:
-    def __init__(self, config, language=None):
+    def __init__(self, config, language=None, timeout=1800):
+        self.timeout = timeout
         self.config, self.name, self.language = config, name_of(config), language
 
     def transcribe(self, audio):
         path = Path(audio)
         suffix = re.sub(r"[^a-z0-9]", "", path.suffix.lower()) or "wav"
         # shortcut: the whole file goes in 1 request, split it when a provider's size limit is hit
-        reply = _transcription(self.config, suffix, path.read_bytes(), 1800, self.language)
+        reply = _transcription(self.config, suffix, path.read_bytes(), self.timeout, self.language)
         try:
             found = reply.get("segments") or [{"start": 0, "end": 0, "text": reply.get("text")}]
             voices, lines = {}, []

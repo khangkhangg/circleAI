@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { plainFailure } from '@/features/circleai/components/failure'
 import { Banner } from '../components/states'
@@ -77,7 +77,22 @@ function Voice({ view }: { view: VoiceView }) {
   const days = useSave('workspace')
   const [replacing, setReplacing] = useState(false)
   const [key, setKey] = useState('')
-  const get = (name: string) => view.values[`voice.${name}`]?.value
+  // Choices of the provider card stay a draft until Save changes: nothing is stored by looking at a card.
+  const [draft, setDraft] = useState<Record<string, string>>({})
+  const [keyError, setKeyError] = useState('')
+  const [slow, setSlow] = useState(false)
+  const saved = (name: string) => view.values[`voice.${name}`]?.value
+  const get = (name: string) => (name in draft ? draft[name] : saved(name))
+  const choose = (patch: Record<string, string>) => {
+    setKeyError('')
+    setSlow(false)
+    test.reset()
+    setDraft((now) => {
+      const next = { ...now, ...patch }
+      for (const [name, value] of Object.entries(patch)) if (value === String(saved(name) ?? '')) delete next[name]
+      return next
+    })
+  }
   const text = (name: string) => String(get(name) ?? '')
   const put = (name: string, value: string | boolean | null, scope?: string) => save.mutate({ [`voice.${name}`]: value, ...(scope ? { scope } : {}) })
   const tier = text('tier')
@@ -89,15 +104,46 @@ function Voice({ view }: { view: VoiceView }) {
   const spoken = text('language') === 'auto' ? '' : text('language') === 'vi' ? t('Vietnamese') + ': ' : t('English') + ': '
   const model = text('model')
 
-  const saveKey = () => {
-    save.mutate({ 'voice.api_key': key }, { onSuccess: () => { setKey(''); setReplacing(false) } })
+  const dirty = Object.keys(draft).length > 0 || key !== ''
+  const needsKey = tier === 'cloud' && provider !== 'compatible' && !key && !(keySet && provider === saved('provider'))
+  const body = () => ({ ...Object.fromEntries(Object.entries(draft).map(([name, value]) => [`voice.${name}`, value])), ...(key ? { 'voice.api_key': key } : {}) })
+  const clear = () => {
+    setDraft({})
+    setKey('')
+    setReplacing(false)
+    setKeyError('')
+    setSlow(false)
+    test.reset()
   }
+  const discard = () => {
+    clear()
+    save.reset()
+  }
+  const submit = () => {
+    if (needsKey) return setKeyError(t('Type the API key'))
+    save.mutate(body(), { onSuccess: clear })
+  }
+  const runTest = () => {
+    if (needsKey) return setKeyError(t('Type the API key'))
+    setSlow(false)
+    test.mutate(body())
+  }
+  const { isPending: testing, reset: resetTest } = test
+  // The service gives up after 15 s; this is the page's own stop so "Testing..." never stays.
+  useEffect(() => {
+    if (!testing) return
+    const timer = setTimeout(() => {
+      resetTest()
+      setSlow(true)
+    }, 20_000)
+    return () => clearTimeout(timer)
+  }, [testing, resetTest])
 
   return (
     <div className="flex w-full max-w-225 flex-col gap-6 pb-4">
       <p className="text-sm text-muted-foreground">{t('Where recordings and spoken questions become text. This is the one place.')}</p>
       <h2 className="text-xl font-semibold">{t('Where should voice be turned into text?')}</h2>
-      <RadioGroup aria-label={t('Where should voice be turned into text?')} value={tier} onValueChange={(next) => put('tier', String(next))} className="grid gap-3 md:grid-cols-3">
+      <RadioGroup aria-label={t('Where should voice be turned into text?')} value={tier} onValueChange={(next) => choose({ tier: String(next) })} className="grid gap-3 md:grid-cols-3">
         <label className={`flex min-h-control flex-col gap-3 rounded-lg border p-4 ${tier === 'device' ? 'border-primary bg-selected' : 'border-input bg-card'}`}>
           <span className="flex items-center gap-2 text-base font-semibold"><RadioGroupItem value="device" disabled={locked} />{t('On this device')}</span>
           <span className="w-fit rounded-md border border-primary bg-selected px-1.5 text-xs font-semibold">{t('Recommended if offline')}</span>
@@ -117,13 +163,20 @@ function Voice({ view }: { view: VoiceView }) {
             {t('Tell me when Hosted by CircleAI is ready')}
           </label>
         </div>
-      </RadioGroup>
+      <label
+          className={`flex min-h-control items-center gap-3 rounded-lg border px-4 py-2 text-sm md:col-span-3 ${tier === 'none' ? 'border-primary bg-selected' : 'border-input bg-card'}`}
+        >
+          <RadioGroupItem value="none" disabled={locked} />
+          <span className="font-medium">{t('Not set yet')}</span>
+          <span className="text-muted-foreground">{t('Recordings are kept but not turned into text.')}</span>
+        </label>
+        </RadioGroup>
 
       {tier === 'cloud' ? (
         <Card title={t('Your own cloud account')}>
           <div className="grid gap-4 md:grid-cols-2">
             <label className="flex flex-col gap-1 text-sm font-medium">{t('Provider')}
-              <Select value={provider} onValueChange={(next) => put('provider', String(next))} items={PROVIDERS.map(([value, label]) => ({ value, label: t(label) }))} disabled={locked}>
+              <Select value={provider} onValueChange={(next) => choose({ provider: String(next), model: view.models[String(next)]?.[0] ?? '' })} items={PROVIDERS.map(([value, label]) => ({ value, label: t(label) }))} disabled={locked}>
                 <SelectTrigger aria-label={t('Provider')}><SelectValue /></SelectTrigger>
                 <SelectContent>{PROVIDERS.map(([value, label]) => <SelectItem key={value} value={value}>{t(label)}</SelectItem>)}</SelectContent>
               </Select>
@@ -131,18 +184,18 @@ function Voice({ view }: { view: VoiceView }) {
             </label>
             <label className="flex flex-col gap-1 text-sm font-medium">{t('Model')}
               {models.length > 0 ? (
-                <Select value={model} onValueChange={(next) => put('model', String(next))} items={models.map((value) => ({ value, label: value }))} disabled={locked}>
+                <Select value={model} onValueChange={(next) => choose({ model: String(next) })} items={models.map((value) => ({ value, label: value }))} disabled={locked}>
                   <SelectTrigger aria-label={t('Model')}><SelectValue /></SelectTrigger>
                   <SelectContent>{models.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent>
                 </Select>
               ) : (
-                <Input key={model} defaultValue={model} disabled={locked} onBlur={(event) => event.target.value !== model && put('model', event.target.value)} />
+                <Input value={model} disabled={locked} onChange={(event) => choose({ model: event.target.value })} />
               )}
             </label>
           </div>
           {provider === 'compatible' ? (
             <label className="flex flex-col gap-1 text-sm font-medium">{t('Address')}
-              <Input key={text('address')} defaultValue={text('address')} disabled={locked} placeholder="http://127.0.0.1:11434/v1" onBlur={(event) => event.target.value !== text('address') && put('address', event.target.value)} />
+              <Input value={text('address')} disabled={locked} placeholder="http://127.0.0.1:11434/v1" onChange={(event) => choose({ address: event.target.value })} />
             </label>
           ) : null}
           {view.warnings.map((line) => (
@@ -153,7 +206,6 @@ function Voice({ view }: { view: VoiceView }) {
               {replacing || !keySet ? (
                 <>
                   <PasswordInput aria-label={t('API key')} className="min-w-50 flex-1" autoComplete="new-password" value={key} disabled={locked} onChange={(event) => setKey(event.target.value)} />
-                  <Button variant="outline" disabled={!key || save.isPending} onClick={saveKey}>{t('Save key')}</Button>
                 </>
               ) : (
                 <>
@@ -161,9 +213,15 @@ function Voice({ view }: { view: VoiceView }) {
                   <Button variant="outline" disabled={locked} onClick={() => setReplacing(true)}>{t('Replace')}</Button>
                 </>
               )}
-              <Button variant="outline" disabled={!keySet || test.isPending} onClick={() => test.mutate({})}>{t('Test key')}</Button>
+              <Button variant="outline" disabled={(!keySet && !key) || testing} onClick={() => runTest()}>{t('Test key')}</Button>
             </div>
-            {result ? (result.ok
+            {keyError ? (
+        <span role="alert" className="flex items-center gap-2 text-sm text-destructive">
+          <WarnIcon className="size-3.5" />
+          {keyError}
+        </span>
+      ) : null}
+      {result ? (result.ok
               ? <span role="status" className="flex items-center gap-2 text-sm font-normal text-ok"><CheckIcon className="size-3.5" /><span className="text-foreground">{t('Key works. {where} answered in {seconds} s.', { where: result.where ?? '', seconds: result.seconds ?? 0 })}</span></span>
               : <span role="alert" className="flex items-center gap-2 text-sm font-normal text-destructive"><WarnIcon className="size-3.5" />{result.error}</span>) : null}
           </div>
@@ -172,7 +230,7 @@ function Voice({ view }: { view: VoiceView }) {
 
       {tier === 'device' ? (
         <Card title={t('On this device')}>
-          <RadioGroup aria-label={t('Model')} value={text('local_model')} onValueChange={(next) => put('local_model', String(next))} className="grid gap-2">
+          <RadioGroup aria-label={t('Model')} value={text('local_model')} onValueChange={(next) => choose({ local_model: String(next) })} className="grid gap-2">
             {view.local_models.map((item) => (
               <label key={item.id} className="flex min-h-control items-center gap-3 rounded-md border border-input px-3 py-2 text-sm">
                 <RadioGroupItem value={item.id} disabled={locked} />
@@ -182,7 +240,7 @@ function Voice({ view }: { view: VoiceView }) {
             ))}
           </RadioGroup>
           <label className="flex flex-col gap-1 text-sm font-medium">{t('Address of your speech server')}
-            <Input key={text('address')} defaultValue={text('address')} disabled={locked} placeholder="http://127.0.0.1:11434/v1" onBlur={(event) => event.target.value !== text('address') && put('address', event.target.value)} />
+            <Input value={text('address')} disabled={locked} placeholder="http://127.0.0.1:11434/v1" onChange={(event) => choose({ address: event.target.value })} />
           </label>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <Button variant="outline" disabled={locked || download.isPending} onClick={() => download.mutate({})}>{t('Download')}</Button>
@@ -208,10 +266,7 @@ function Voice({ view }: { view: VoiceView }) {
             <SegmentedControl label={t('AI project suggestion')} className="w-full" value={text('suggest_project')} onValueChange={(next) => put('suggest_project', next)}
               options={[{ value: 'off', label: t('Off') }, { value: 'suggest', label: t('Suggest only') }]} />
           </Row>
-          <Row title={t('Voice questions in Ask')} mine hint={t('Delete the audio once it is text, or keep it as a recording.')}>
-            <SegmentedControl label={t('Ask voice audio')} className="w-full" value={text('keep_ask_audio')} onValueChange={(next) => put('keep_ask_audio', next)}
-              options={[{ value: 'delete', label: t('Delete once text') }, { value: 'keep', label: t('Keep recording') }]} />
-          </Row>
+        {/* Voice questions in Ask: hidden until the Ask page has a microphone (GAPS 31 Dec) */}
           <Row title={t('Auto-tag rule')} mine hint={t('Tags are only suggested. Nothing is tagged on its own.')}>
             <SegmentedControl label={t('Auto-tag rule')} className="w-full" value={text('auto_tag')} onValueChange={(next) => put('auto_tag', next)}
               options={[{ value: 'suggest', label: t('Suggest only') }, { value: 'ask', label: t('Ask each time') }, { value: 'off', label: t('Off') }]} />
@@ -230,16 +285,62 @@ function Voice({ view }: { view: VoiceView }) {
       </Card>
 
       <div className="sticky bottom-0 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-background px-4 py-3 shadow-float">
-        <Button variant="outline" disabled={test.isPending} onClick={() => test.mutate({})}>{test.isPending ? t('Testing...') : t('Test with a sample')}</Button>
+        <Button variant="outline" disabled={testing || locked} onClick={runTest}>
+          {testing ? t('Testing...') : t('Test with a sample')}
+        </Button>
         {result?.ok ? (
-          <span role="status" className="flex items-center gap-2 text-sm"><CheckIcon className="size-3.5 text-ok" />
-            {t('Sample, {seconds} seconds, {spoken}{words} words, {rate} words a minute, took {took} s on {where}.', { seconds: result.sample_seconds ?? 0, spoken, words: result.words ?? 0, rate: result.words_per_minute ?? 0, took: result.seconds ?? 0, where: result.where ?? '' })}
+          <span role="status" className="flex items-center gap-2 text-sm">
+            <CheckIcon className="size-3.5 text-ok" />
+            {t('Sample, {seconds} seconds, {spoken}{words} words, {rate} words a minute, took {took} s on {where}.', {
+              seconds: result.sample_seconds ?? 0,
+              spoken,
+              words: result.words ?? 0,
+              rate: result.words_per_minute ?? 0,
+              took: result.seconds ?? 0,
+              where: result.where ?? '',
+            })}
           </span>
-        ) : result ? <span role="alert" className="flex items-center gap-2 text-sm text-destructive"><WarnIcon className="size-3.5" />{result.error}</span> : null}
-        {test.isError ? <span role="alert" className="text-sm text-destructive">{test.error.message}</span> : null}
-        <span role="status" className="ml-auto flex items-center gap-2 text-sm text-muted-foreground">
-          {save.isError ? <span className="text-destructive">{save.error.message}</span> : save.isPending ? t('Saving...') : save.isSuccess ? <><CheckIcon className="size-3.5 text-ok" />{t('Saved')}</> : null}
+        ) : result ? (
+          <span role="alert" className="flex items-center gap-2 text-sm text-destructive">
+            <WarnIcon className="size-3.5" />
+            {result.error}
+          </span>
+        ) : test.isError ? (
+          <span role="alert" className="text-sm text-destructive">
+            {test.error.message}
+          </span>
+        ) : slow ? (
+          <span role="alert" className="text-sm text-destructive">
+            {t('The test took too long. Check the key or address and try again.')}
+          </span>
+        ) : null}
+        <span role="status" className="ml-auto flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+          {save.isError ? (
+            <span className="text-destructive">{save.error.message}</span>
+          ) : save.isPending ? (
+            t('Saving...')
+          ) : dirty ? (
+            <span className="flex items-center gap-2 text-foreground">
+              <span aria-hidden="true" className="size-2 rounded-full bg-warn" />
+              {t('Unsaved changes')}
+            </span>
+          ) : save.isSuccess ? (
+            <>
+              <CheckIcon className="size-3.5 text-ok" />
+              {t('Saved')}
+            </>
+          ) : null}
         </span>
+        {locked ? null : (
+          <>
+            <Button variant="outline" disabled={!dirty || save.isPending} onClick={discard}>
+              {t('Discard')}
+            </Button>
+            <Button disabled={!dirty || save.isPending} onClick={submit}>
+              {t('Save changes')}
+            </Button>
+          </>
+        )}
       </div>
       <p className="text-sm text-muted-foreground">
         {t('The older speech form is still on')} <Link className="underline" to="/settings/ai">{t('AI models')}</Link>.

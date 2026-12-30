@@ -4,7 +4,8 @@ import { WifiOff } from 'reicon-react'
 import { queryKeys } from '@/api/queryKeys'
 import { useCurrentUser, useSetupStatus } from '@/features/auth/api'
 import { useWorkspaces } from '@/features/workspaces/api'
-import { onConnectionRetry, queryLostConnection, reportConnection, useConnection } from '@/lib/connection'
+import { onConnectionRetry,
+  retryConnection, queryLostConnection, reportConnection, useConnection } from '@/lib/connection'
 
 /** The queries the gates above the shell render from. */
 const CORE_QUERY_KEYS = [queryKeys.setup, queryKeys.currentUser, queryKeys.workspaces]
@@ -36,6 +37,7 @@ function useCoreQueryConnection(live: boolean) {
     if (live) refetchFailed()
     return onConnectionRetry(refetchFailed)
   }, [live, queryClient])
+  return Math.max(setup.failureCount, user.failureCount, workspaces.failureCount)
 }
 
 /**
@@ -43,17 +45,18 @@ function useCoreQueryConnection(live: boolean) {
  * not take layout space, so the page does not move. After that `ConnectionScreen` covers the app.
  */
 export function ConnectionBanner({ live }: { live: boolean }) {
-  useCoreQueryConnection(live)
+  const tries = useCoreQueryConnection(live)
   const { phase } = useConnection()
-  if (phase !== 'lost') return null
+  if (phase === 'connected') return null
   return (
     <div
       data-slot="connection-banner"
       role="status"
-      className="pointer-events-none absolute top-2 left-1/2 z-30 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-1.5 rounded-full border border-border bg-popover px-2.5 py-0.5 text-xs text-muted-foreground shadow-sm duration-(--dur-base) animate-in fade-in"
+      className="absolute top-2 left-1/2 z-30 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-1.5 rounded-full border border-border bg-popover px-2.5 py-0.5 text-xs text-muted-foreground shadow-sm duration-(--dur-base) animate-in fade-in"
     >
       <WifiOff className="size-3 shrink-0" />
-      <span className="min-w-0 truncate">Reconnecting…</span>
+      <span className="min-w-0 truncate">Busy, retrying…</span>
+      {tries >= 3 ? <button type="button" className="pointer-events-auto font-medium text-foreground underline" onClick={retryConnection}>Try again</button> : null}
     </div>
   )
 }

@@ -463,3 +463,18 @@ Proposed by the Neo voice audit. None of these change an existing rule. The owne
 8. A disclosure section that has no content is hidden, or shows its empty message. Test: no heading has a blank area under it ("What search covers").
 9. A checkbox or radio is 16 px to the eye with a label row of 44 px on touch and at 390 on a mouse. Test: at 390 the label row is at least 44 px tall.
 10. A default that keeps sensitive data longer ("Delete audio after: Never") needs a reason line, and the quiet default is a finite time (30 days). Test: the default of a retention setting is not "Never".
+
+## Proposed Walbox additions (31 Dec 2026, Neo a032a32)
+
+Proposed by neo-m. None of these change an existing rule. The owner approves them.
+
+1. A choice that changes workspace behaviour (a provider card, a retention radio) is a draft until a Save button or an explicit confirm, and the page can return to "Not set". Test: click a card, reload, the setting is unchanged.
+2. A test button ("Test with a sample") ends in 3 s with one message, clears older errors, and states the result, the seconds and where it ran. Test: click it with no key, one error shows, no "Testing..." after 3 s.
+3. A write that fails after the row was shown restores the form with its text and says "Not saved. Try again". Test: add an item while the server answers 429, the row is not silently removed.
+4. A page never shows a zero-count title or empty state while its request is loading ("No check-ins due", "0 key results are yours"). Test: reload My OKRs on a slow network, no count shows before the data.
+5. A sticky block is only the filter row. Title and view switch scroll away, and at 390 the pinned part is one 44 px row. Test: scroll Objectives at 390, pinned height under 120 px.
+6. A picker with more than 12 options has a search field (the upload project picker lists 686). Test: open it, type 3 letters, the list narrows.
+7. A busy or 429 answer keeps the loaded page and shows a banner. It never swaps the page for a full screen with a spinner that keeps turning. Test: block one call, the page stays.
+8. A destructive confirm button uses the danger style, the same colour as the control that opened it. Test: Delete note dialog, confirm is red.
+9. A text link that sits in a sentence ("and 34 more") keeps its space and opens a popover. Test: read the at-risk line, no words are glued.
+10. A setting for a feature (Voice questions in Ask) is shown only when the feature has its control on the screen (a microphone button). Test: open Ask, the mic exists if the setting does.

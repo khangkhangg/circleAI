@@ -110,7 +110,7 @@ export function UploadPage() {
       <div className="flex flex-1 flex-col items-center p-6">
       <div className="flex w-full max-w-lg flex-col gap-4">
         <PageTitle>{t('Upload a recording')}</PageTitle>
-        <PrivacyLine {...privacy} />
+        {privacy.text ? <PrivacyLine {...privacy} /> : null}
         {file ? (
           percent !== undefined ? <UploadArea file={file.name} percent={percent} error={error} onRetry={() => void send()} onCancel={() => navigate(-1)} /> : (
             <p className="flex items-center justify-between rounded-md border border-border p-3"><span>{file.name}</span><Button variant="ghost" onClick={() => setFile(undefined)}>{t('Change file')}</Button></p>

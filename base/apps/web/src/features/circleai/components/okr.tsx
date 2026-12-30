@@ -39,7 +39,7 @@ export function PaceBar({ percent, pace }: { percent: number; pace: number }) {
     <span className="inline-flex items-center gap-2">
       <span role="img" aria-label={t('{percent} percent, pace {pace} percent', { percent, pace })} data-progress className="relative block h-1.5 w-14 min-w-16 shrink-0 overflow-hidden rounded-full bg-hover @5xl:w-24">
         <span className={cn('block h-full rounded-full', percent >= 100 ? 'bg-ok' : 'bg-primary')} style={{ width: `${Math.min(percent, 100)}%` }} />
-        {percent > 0 && percent < pace ? <span className="absolute inset-y-0 w-0.5 bg-control-edge" style={{ left: `${pace}%` }} /> : null}
+        {pace > 0 && percent < pace ? <span className="absolute inset-y-0 w-0.5 bg-control-edge" style={{ left: `${pace}%` }} /> : null}
       </span>
       <span className="tabular-nums">{percent}%</span>
     </span>
