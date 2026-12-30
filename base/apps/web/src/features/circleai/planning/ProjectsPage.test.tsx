@@ -241,7 +241,7 @@ test('no objective chosen means no chip row, and the Objectives menu sits right 
   renderWithWorkspace(<ProjectsPage />, { path: '/projects' })
   const view = await screen.findByRole('combobox', { name: 'View' })
   expect(screen.queryByRole('button', { name: 'Clear objectives' })).toBeNull()
-  const picker = screen.getByRole('button', { name: 'Objectives' })
+  const picker = screen.getByRole('button', { name: 'All objectives' })
   expect(view.compareDocumentPosition(picker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 })
 
@@ -274,4 +274,24 @@ test('the rank menu can move a project to the top', async () => {
   await user.click(await screen.findByRole('button', { name: /Rank 1/ }))
   expect(screen.getByRole('menuitem', { name: 'Move to top' }).getAttribute('aria-disabled')).toBe('true')
   expect(urls.length).toBeGreaterThan(0)
+})
+
+test('a refused Move to top shows no success toast', async () => {
+  const done = spyOn(toast, 'success').mockImplementation((() => '') as typeof toast.success)
+  const fail = spyOn(toast, 'error').mockImplementation((() => '') as typeof toast.error)
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
+    if (init?.method && init.method !== 'GET') return Response.json({ error: 'no' }, { status: 403 })
+    if (/\/insights/.test(url.pathname)) return Response.json({ problems: [], improvements: [], due: [] })
+    if (/\/portfolio/.test(url.pathname)) return Response.json({ period: '2026-Q4', days_left: 10, starts_in: 0, can_rank: true, projects: [row, { ...row, id: 'p2', name: 'Beta site', rank: 2 }], counts: { total: 2, on_track: 2, at_risk: 0, done: 0 }, objectives: [], on_track: 2, results: 0, members: [], sum: { projects: 2, value: 0, cost: 0, roi: null } })
+    return Response.json({ items: [], next_cursor: null, comments: [] })
+  }) as unknown as typeof fetch
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects' })
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: /Rank 2/ }))
+  await user.click(screen.getByRole('menuitem', { name: 'Move to top' }))
+  await waitFor(() => expect(fail).toHaveBeenCalled())
+  expect(done).not.toHaveBeenCalled()
+  done.mockRestore()
+  fail.mockRestore()
 })

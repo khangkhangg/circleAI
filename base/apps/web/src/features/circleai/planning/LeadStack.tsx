@@ -5,6 +5,7 @@ import { SearchPicker, type SearchPickerOption } from '@/components/common/Searc
 import { Tip } from '@/components/common/Tip'
 import { Button } from '@/components/ui/button'
 import { t } from '@/features/circleai/i18n'
+import { count } from './words'
 import { focusRing } from '../shell/Sidebar'
 import { tileColor } from '../shell/Rail'
 import { CloseIcon, UsersIcon } from '../shell/icons'
@@ -37,7 +38,7 @@ export function LeadStack({ leads, selected, viewerId, onToggle, onClear, max }:
     const observer = new ResizeObserver(([entry]) => setWide((entry?.contentRect.width ?? 0) >= 1280))
     observer.observe(parent)
     return () => observer.disconnect()
-  }, [])
+  }, [phone, leads.length > 0])
   if (leads.length === 0) return null
 
   const ordered = [...leads.filter((lead) => lead.id === viewerId), ...leads.filter((lead) => lead.id !== viewerId)]
@@ -79,7 +80,7 @@ export function LeadStack({ leads, selected, viewerId, onToggle, onClear, max }:
           const on = selected.includes(lead.id)
           return (
             <Tip key={lead.id} label={<span className="grid"><span className="font-medium">{lead.name}</span><span>{counts(lead)}</span></span>}>
-              <button type="button" aria-pressed={on} aria-label={`${lead.name}: ${t('{n} projects', { n: lead.projects })}, ${t('{n} objectives', { n: lead.objectives })}`} onClick={() => onToggle(lead.id)}
+              <button type="button" aria-pressed={on} aria-label={`${lead.name}: ${count(lead.projects, 'project')}, ${count(lead.objectives, 'objective')}`} onClick={() => onToggle(lead.id)}
                 className={cn('relative rounded-full transition-transform after:absolute touch:after:-inset-2', focusRing, index > 0 && '-ml-1.5', on ? 'z-10 -translate-y-0.5 ring-2 ring-primary' : any && 'opacity-55')}>
                 <UserAvatar user={person(lead)} size={30} />
               </button>

@@ -554,7 +554,7 @@ export function WorkPage() {
         gone={objectives?.gone ?? 0}
         linkProject={chip('project', projectId, work.project?.name ?? '', t('Link project'))}
       />}
-      {missing ? null : <div className={cn('flex items-center gap-2 whitespace-nowrap py-2', 'flex-wrap')}>
+      {missing ? null : <div className={cn('flex items-center gap-2 whitespace-nowrap py-2', filtersOpen ? 'flex-wrap' : 'sm:flex-wrap')}>
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="outline">{t(VIEWS[preset])}<ChevronDownIcon /></Button>} />
             <DropdownMenuContent>
@@ -595,10 +595,10 @@ export function WorkPage() {
         </DropdownMenuContent>
         </DropdownMenu></span>
           {view !== 'timeline' ? <Button variant="outline" aria-pressed={mine} className={cn('max-lg:hidden', mine && 'border-foreground')} onClick={toggleMine}>{t('Mine')}<span aria-hidden className="rounded border border-border px-1 text-xs text-muted-foreground touch:hidden">M</span></Button> : null}
-          {view === 'board' && guest ? null : <GroupMenu value={groupId} options={groupOptions} onPick={setGroup} />}
+          {view === 'board' && guest ? null : <span className="flex max-sm:hidden"><GroupMenu value={groupId} options={groupOptions} onPick={setGroup} /></span>}
 <ViewSwitch views={[{ id: 'list', label: t('List') }, { id: 'board', label: t('Board') }, { id: 'timeline', label: t('Timeline') }]} value={view}
           onChange={(next) => setParams((old) => { if (next === 'list') old.delete('view'); else old.set('view', next); return old })} />
-          {guest ? null : <SearchPicker multiple label={t('Who')} placeholder={t('Search')} emptyText={t('No matches')} options={whoOptions} selected={[...who]} onSelect={toggleWho} trigger={<Button variant="outline">{t('Who')}{who.size ? <span className="tabular-nums text-muted-foreground">{who.size}</span> : null}<ChevronDownIcon /></Button>} />}
+          {guest ? null : <span className="flex max-sm:hidden"><SearchPicker multiple label={t('Who')} placeholder={t('Search')} emptyText={t('No matches')} options={whoOptions} selected={[...who]} onSelect={toggleWho} trigger={<Button variant="outline">{t('Who')}{who.size ? <span className="tabular-nums text-muted-foreground">{who.size}</span> : null}<ChevronDownIcon /></Button>} /></span>}
         {who.size && !mine && [...who].every((id) => whoName(id)) ? <ConditionChip field={t('Who')} value={whoChipText([...who].map(whoName))} onRemove={() => setWho([])} valueClass="max-w-32 truncate" /> : null}
         <Button variant="outline" className="ml-auto sm:hidden" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>{t('Filters')}</Button>
           <div className={cn('items-center gap-2 sm:ml-auto sm:flex', filtersOpen ? 'ml-auto flex flex-wrap' : 'hidden')}><DropdownMenu>

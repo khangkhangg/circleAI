@@ -23,7 +23,7 @@ const row = {
   milestones: [], flags: [], people: [], link_blocked: 0, archived: false,
 }
 const objectives = ['Grow', 'Income', 'Retention'].map((name, i) => ({
-  id: `o${i + 1}`, name, project_ids: ['p1'], on_track: 1, results: 1, key_results: [],
+  id: `o${i + 1}`, name, project_ids: ['p1'], projects: 10 + i, on_track: 1, results: 1, key_results: [],
 }))
 const leads = [
   { id: 'u1', name: 'Hana', projects: 3, objectives: 1 },
@@ -36,7 +36,10 @@ const me = {
 }
 
 /** Stubs the service. `calls` is every request as "METHOD path body", `urls` is each list request's query. */
-function serve({ rankFails = false } = {}) {
+function serve({ rankFails = false, empty = '', holdLead = false, holdMove = false, pages = false } = {}) {
+  let release = () => {}
+  const gate = new Promise<void>((resolve) => { release = resolve })
+  let moved = false
   const calls: string[] = []
   const urls: string[] = []
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -45,22 +48,32 @@ function serve({ rankFails = false } = {}) {
     if (url.pathname.endsWith('/auth/me')) return Response.json(me)
     if (/\/insights/.test(url.pathname)) return Response.json({ problems: [], improvements: [], due: [] })
     if (/rank-move/.test(url.pathname)) {
+      if (holdMove) await gate
+      moved = true
       return rankFails ? new Response(JSON.stringify({ error: 'down' }), { status: 500, headers: { 'content-type': 'application/json' } }) : Response.json({ ok: true })
     }
     if (/\/portfolio/.test(url.pathname)) {
       urls.push(url.search)
       const led = url.searchParams.get('lead')
-      const projects = led ? [row] : [row, { ...row, id: 'p2', name: 'Beta app', rank: 2 }]
+      if (holdLead && led) await gate
+      const cursor = url.searchParams.get('cursor')
+      const beta = { ...row, id: 'p2', name: 'Beta app', rank: 2 }
+      const gamma = { ...row, id: 'p3', name: 'Gamma app', rank: 3 }
+      const delta = { ...row, id: 'p4', name: 'Delta app', rank: 4 }
+      let projects = led ? [row] : [row, beta]
+      if (pages) projects = cursor ? [gamma, delta] : moved ? [{ ...delta, rank: 1 }, { ...row, rank: 2 }] : [row, beta]
+      else if (moved) projects = [{ ...beta, rank: 1 }, { ...row, rank: 2 }]
+      if (empty === 'all' || (empty && (led || url.searchParams.get('objective')))) projects = []
       return Response.json({
         period: '2026-Q4', days_left: 10, starts_in: 0, can_rank: true, projects,
         counts: { total: projects.length, on_track: projects.length, at_risk: 0, done: 0 },
         objectives, on_track: 1, results: 0, members: [], sum: { projects: 1, value: 0, cost: 0, roi: null },
-        leads, total_projects: 40, truncated: false, next_cursor: null,
+        leads, total_projects: 40, truncated: false, next_cursor: pages && !cursor ? 'c2' : null,
       })
     }
     return Response.json({ items: [], next_cursor: null, comments: [] })
   }) as typeof fetch
-  return { calls, urls }
+  return { calls, urls, release }
 }
 
 const rankButton = async (rank: number) => screen.findByRole('button', { name: new RegExp(`^Rank ${rank}`) })
@@ -100,7 +113,7 @@ test('the Objectives picker takes several, counts them, filters by search and cl
   serve()
   renderWithWorkspace(<ProjectsPage />, { path: '/projects' })
   const user = userEvent.setup()
-  await user.click(await screen.findByRole('button', { name: 'Objectives' }))
+  await user.click(await screen.findByRole('button', { name: 'All objectives' }))
   expect(screen.getAllByRole('option')).toHaveLength(4)
   await user.click(screen.getByRole('option', { name: /Grow/ }))
   await user.click(screen.getByRole('option', { name: /Income/ }))
@@ -195,5 +208,87 @@ test('on a phone the filters sit behind a Filters button with a count and a shee
   const sheet = await screen.findByRole('dialog')
   expect(within(sheet).getByRole('combobox', { name: 'View' })).toBeTruthy()
   expect(within(sheet).getByRole('button', { name: /^Objectives/ })).toBeTruthy()
-  expect(within(sheet).getByRole('button', { name: 'Show 40 projects' })).toBeTruthy()
+  expect(within(sheet).getByRole('button', { name: 'Show 2 projects' })).toBeTruthy()
+})
+
+test('an empty filtered list says no projects match and Clear filters resets lead and objective', async () => {
+  const { urls } = serve({ empty: 'filtered' })
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects?lead=u1&objective=o1' })
+  expect(await screen.findByText('No projects match these filters')).toBeTruthy()
+  expect(screen.queryByText('No projects yet')).toBeNull()
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Clear filters' }))
+  expect(await screen.findByText('Meridian')).toBeTruthy()
+  expect(urls.at(-1)).not.toContain('lead=')
+  expect(urls.at(-1)).not.toContain('objective=')
+})
+
+test('a workspace with no projects keeps No projects yet', async () => {
+  serve({ empty: 'all' })
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects' })
+  expect(await screen.findByText('No projects yet')).toBeTruthy()
+})
+
+test('the objective menu counts come from the server, not from the loaded rows', async () => {
+  serve()
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects' })
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'All objectives' }))
+  expect(screen.getByRole('option', { name: /Grow/ }).textContent).toContain('10')
+  expect(screen.getByRole('option', { name: /Income/ }).textContent).toContain('11')
+})
+
+test('the count line says Updating while a new filter loads, then shows the new numbers', async () => {
+  const { release } = serve({ holdLead: true })
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects' })
+  await userEvent.setup().click(await screen.findByRole('button', { name: /^Hana:/ }))
+  expect(await screen.findByText('Updating…')).toBeTruthy()
+  expect(screen.queryByText(/Showing/)).toBeNull()
+  release()
+  expect(await screen.findByText('Showing 1 of 40 projects for Hana')).toBeTruthy()
+  expect(screen.queryByText('Updating…')).toBeNull()
+})
+
+test('choosing No objective asks the server for objective=none', async () => {
+  const { urls } = serve()
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects' })
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'All objectives' }))
+  await user.click(screen.getByRole('option', { name: /No objective/ }))
+  await waitFor(() => expect(urls.at(-1)).toContain('objective=none'))
+})
+
+test('lead and objective values are URL encoded in the request', async () => {
+  const { urls } = serve()
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects?lead=a%26b' })
+  await screen.findByText('Meridian')
+  expect(urls.some((search) => search.includes('lead=a%26b'))).toBe(true)
+})
+
+test('Move to top moves the row and at once and toasts only after the server answers', async () => {
+  const success = spyOn(toast, 'success').mockImplementation((() => '') as typeof toast.success)
+  const { release } = serve({ holdMove: true })
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects' })
+  const user = userEvent.setup()
+  await user.click(await rankButton(2))
+  await user.click(screen.getByRole('menuitem', { name: 'Move to top' }))
+  const names = () => [...document.querySelectorAll('[data-project-row]')].map((el) => el.textContent ?? '')
+  await waitFor(() => expect(names()[0]).toContain('Beta app'))
+  const toasted = () => success.mock.calls.some((call) => call[0] === 'Moved to top')
+  expect(toasted()).toBe(false)
+  release()
+  await waitFor(() => expect(toasted()).toBe(true))
+  success.mockRestore()
+})
+
+test('a project moved to the top from page 2 shows once after Show more was used', async () => {
+  const { release } = serve({ pages: true, holdMove: true })
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects' })
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'Show more' }))
+  await screen.findByText('Delta app')
+  await user.click(await rankButton(4))
+  await user.click(screen.getByRole('menuitem', { name: 'Move to top' }))
+  release()
+  await waitFor(() => expect(screen.getAllByText('Delta app')).toHaveLength(1))
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  expect(screen.getAllByText('Delta app')).toHaveLength(1)
 })

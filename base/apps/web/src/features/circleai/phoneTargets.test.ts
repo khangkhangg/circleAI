@@ -57,3 +57,17 @@ test('PS-04 to PS-07 and UM14: Home, Roadmap, Objectives and Settings links and 
   expect(orbit).toContain(`underline-offset-2 touch:inline-flex ${T}`)
   expect(orbit.match(new RegExp(`text-left (text-xs font-semibold )?${T}`, 'g'))).toHaveLength(3)
 })
+
+test('RJ17: a phone sheet shows a handle bar that a desktop dialog hides', () => {
+  expect(src('components/ui/dialog.tsx')).toContain('data-slot="sheet-handle"')
+})
+
+test('RJ18: release scope is a full-height phone sheet with a full-width Save', () => {
+  const scope = src('features/circleai/release/ReleaseScope.tsx')
+  expect(scope).toContain('className="phone-sheet"')
+  expect(scope).toContain('max-sm:w-full')
+})
+
+test('PD13: the phone panel header shows Back then the crumb or label', () => {
+  expect(src('features/circleai/components/overlays.tsx')).toContain('crumb ?? <span')
+})

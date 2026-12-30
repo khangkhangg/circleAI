@@ -216,6 +216,12 @@ describe('page rows in the @ picker', () => {
     expect(pageLinkItems(pages, 'notes', () => {}).map((item) => [item.title, item.subtext])).toEqual([['Launch notes', 'Launch plan']])
   })
 
+  test('pages with the same title get distinct row titles', () => {
+    const same = [page('a', 'Notes', null), page('b', 'Notes', null)]
+    const [x, y] = pageLinkItems(same, 'notes', () => {})
+    expect(x.title).not.toBe(y.title)
+  })
+
   test('an empty query offers no pages', () => {
     expect(pageLinkItems(pages, ' ', () => {})).toEqual([])
   })

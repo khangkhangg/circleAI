@@ -71,6 +71,7 @@ CALL_SECONDS, PREFETCH_WORKERS = 20, 8  # one slow read waits 20 s; at most 8 pr
 KEEP_SECONDS = 600  # statuses and milestones change rarely, so their copies live this long; other reads live 3 to 120 s
 LOADING_LOCK = threading.Lock()
 LOADING = {}
+NO_BATCH_UNTIL = 0  # time.monotonic() before which the batch route is not tried
 FETCHED = {}  # what the base app said, by workspace, person and path, for a few seconds
 
 
@@ -231,11 +232,44 @@ class Base:
                 FETCHED.update({key(p): (now, found) for p, found in by.items() if p in project_ids})
         return by
 
+    def milestones_of(self, project_ids):
+        """The milestones of many projects in one call, kept as each project's own copy.
+        Nothing happens when the base app has no such route: each project then reads its own."""
+        global NO_BATCH_UNTIL
+        key = lambda p: (self.reader.workspace_id, self.reader.user_id, f"{self.base}/projects/{p}/milestones")
+        now = time.monotonic()
+        mine = threading.Event()
+        with LOADING_LOCK:
+            project_ids = [p for p in project_ids if (FETCHED.get(key(p)) or (-KEEP_SECONDS, 0))[0] + KEEP_SECONDS <= now]
+            if not project_ids or now < NO_BATCH_UNTIL:
+                return
+            for p in project_ids:
+                LOADING[key(p)] = mine
+        by = {}
+        try:
+            items = self.orbit(f"{self.base}/milestones/query", "POST", {"project_ids": list(project_ids)})["items"]
+            by = {p: [] for p in project_ids}
+            for m in items:
+                by[m["project_id"]].append(m)
+        except (OSError, Refused, KeyError, TypeError):
+            # shortcut: any failure turns the batch off for 5 minutes, replace with a 404 only check when Refused carries it
+            NO_BATCH_UNTIL = now + 300
+        finally:
+            with LOADING_LOCK:
+                # a write (forget) during the call took our key, so a stale answer is not kept
+                FETCHED.update({key(p): (now, found) for p, found in by.items() if LOADING.get(key(p)) is mine})
+                for p in project_ids:
+                    if LOADING.get(key(p)) is mine:
+                        LOADING.pop(key(p))
+            mine.set()
+
     def prefetch(self, project_ids):
         """Reads the projects' work from the base app side by side, so the page waits for the slowest one and not for all of them."""
         wanted = [p for p in project_ids if p in self.projects and p not in self.cache and p not in self.raw]
         if len(wanted) > 1:
             batch = self.tasks_of(wanted)
+            if self.milestones and self.ttl:
+                self.milestones_of(wanted)
             with ThreadPoolExecutor(min(len(wanted), PREFETCH_WORKERS)) as pool:
                 self.raw.update(zip(wanted, pool.map(lambda p: self.fetch(p, batch.get(p)), wanted)))
 
@@ -484,7 +518,10 @@ def key_result(base, objective, kr, today, closed, history=None):
     if history is None:
         history = rows(base.db, "SELECT id, value, note, by_name, at, by_id, confidence FROM check_ins WHERE key_result_id = ? ORDER BY id DESC", kr["id"])
     mine = kr["owner_id"] == base.reader.user_id
-    return {**{k: kr[k] for k in ("id", "name", "unit", "how", "project_id", "milestone_id", "start", "due", "tag")}, "direction": "down" if target is not None and kr["start"] > target else "up", "target": target,
+    # a private project's ids stay with the people who can open it
+    hidden = kr["project_id"] and kr["project_id"] not in base.projects
+    return {**{k: None if hidden and k in ("project_id", "milestone_id") else kr[k]
+               for k in ("id", "name", "unit", "how", "project_id", "milestone_id", "start", "due", "tag")}, "direction": "down" if target is not None and kr["start"] > target else "up", "target": target,
             "actual": actual, "percent": percent, "expected": expected, "state": state, "reason": why, "source": source,
             "owner": base.person(kr["owner_id"]), "can_type": (mine or is_admin(base.reader)) and kr["how"] == "typed" and not closed, "history": history[:2], "history_count": len(history), **follow_up(objective, kr, history, state, closed, today)}
 

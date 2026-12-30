@@ -84,3 +84,11 @@ for (const [name, bad] of checks) {
 test('vi: one wording for sub-tasks in the list and the panel', () => {
   expect(vi['sub-tasks']).toBe(vi['Sub-tasks'])
 })
+
+test('vi: every value keeps the exact {placeholders} of its key', () => {
+  expect(entries.filter(([k, v]) => ph(k) !== ph(v)).map(([k]) => k)).toEqual([])
+})
+
+test('vi: a lead is always a person in charge, never a team head', () => {
+  expect(entries.filter(([, v]) => /trưởng nhóm/i.test(v)).map(([k]) => k)).toEqual([])
+})

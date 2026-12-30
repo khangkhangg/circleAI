@@ -150,5 +150,5 @@ function Engine({ store, bindings, onPending }: { store: CommandStore; bindings:
 }
 
 function isEditable(target: EventTarget | null) {
-  return target instanceof HTMLElement && (target.matches('input, textarea, select') || target.isContentEditable)
+  return target instanceof HTMLElement && (target.matches('input, textarea, select') || target.isContentEditable || !!target.closest('[role="dialog"]'))
 }

@@ -81,6 +81,13 @@ class HeaderRank(unittest.TestCase):
     def test_an_unknown_objective_id_gives_an_empty_list(self):
         self.assertEqual(self.rows(objective="nope,nada"), [])
 
+    def test_no_objective_filter_keeps_projects_that_serve_none(self):
+        made = objectives.add(self.db, KIM, {"period": Q4, "name": "Grow"})["id"]
+        portfolio.set_serves(self.base(), "p2", {"period": Q4, "objective_ids": [made]})
+        ids = lambda **f: {r["id"] for r in self.rows(**f)}
+        self.assertEqual(ids(objective="none"), {"p1", "p3", "p4"})
+        self.assertEqual(ids(objective=f"none,{made}"), {"p1", "p2", "p3", "p4"})
+
     def test_leads_do_not_count_projects_the_viewer_cannot_see(self):
         portfolio.set_value(self.base(), "p4", {"lead_id": "kim"}, "Kim")
         portfolio.set_value(self.base(), "p1", {"lead_id": "kim"}, "Kim")

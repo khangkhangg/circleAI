@@ -6,6 +6,7 @@ import { t } from '@/features/circleai/i18n'
 import type { PageSummary } from '@orbit/api/generated/types.gen'
 import { Emoji } from '@/components/common/Emoji'
 import { ancestorsOf, pageTitle } from '../pageTree'
+import { relativeEditTime } from '../lastEdited'
 import { UserAvatar } from '@/components/common/UserAvatar'
 import { filterPageMentionCandidates, PRIVATE_PAGE_HINT, type PageMentionMember, type PageMentionOptions } from './pageMentions'
 import type { PageEditorInstance } from '@orbit/editor/schema'
@@ -36,9 +37,10 @@ export function pageLinkItems(
   return pages
     .filter((page) => pageTitle(page).toLowerCase().includes(needle))
     .slice(0, 6)
-    .map((page) => ({
-      title: pageTitle(page),
-      subtext: ancestorsOf(pages, page.id).map(pageTitle).join(' / ') || undefined,
+    .map((page, i) => ({
+      // BlockNote keys rows by title, so pad with zero-width spaces to keep same-title pages distinct
+      title: pageTitle(page) + '\u200b'.repeat(i),
+      subtext: ancestorsOf(pages, page.id).map(pageTitle).join(' / ') || t('Edited {when}', { when: relativeEditTime(Date.parse(page.updated_at), Date.now()) }),
       icon: page.icon ? <Emoji value={page.icon} /> : <FileText className="size-4" />,
       group: t('Pages'),
       onItemClick: () => insert(page),

@@ -99,7 +99,8 @@ def ids_of(text):
 def matches(row, owner, lead, objective):
     """A project matches a lead when they lead it or own an objective it serves."""
     served = {o["id"] for o in row["serves"]}
-    if objective and not served & objective:
+    # "none" is the web's No objective choice: a row that serves no visible objective
+    if objective and not served & objective and not ("none" in objective and not served):
         return False
     return not lead or (row["lead"] or {}).get("id") in lead or any(owner.get(i) in lead for i in served)
 
@@ -124,7 +125,7 @@ def project_rows(base, period, today, only=None, archived=False, meta=None, curs
         info = {}
         found, objectives = _project_rows(base, period, today, None, archived, info, 0, team, True)
         if len(_ROWS) >= 64:
-            _ROWS.pop(next(iter(_ROWS)))
+            _ROWS.pop(next(iter(_ROWS), None), None)
         hit = _ROWS[key] = (time.monotonic(), found, objectives, info)
     _, found, objectives, info = hit
     newest = info["newest"]
@@ -226,9 +227,9 @@ def _project_rows(base, period, today, only=None, archived=False, meta=None, cur
         asked = next(iter(rows(db, "SELECT p.id, p.title, p.due, p.was, n.title AS meeting, n.created_at AS at, (SELECT quote FROM proofs WHERE proposal_id = p.id ORDER BY seq LIMIT 1) AS quote, (SELECT v.name FROM proofs f JOIN transcript_lines l ON l.note_id = p.note_id AND l.seq = f.seq JOIN voices v ON v.note_id = l.note_id AND v.label = l.speaker WHERE f.proposal_id = p.id ORDER BY f.seq LIMIT 1) AS speaker FROM proposals p JOIN notes n ON n.id = p.note_id WHERE n.workspace_id = ? AND n.project_id = ? AND n.type = 'meeting' AND p.kind = 'date_change' AND p.state = 'proposed' ORDER BY p.created_at DESC LIMIT 1", ws, project["id"])), None)
         proposal = {"id": asked["id"], "quote": asked["quote"], "milestone": asked["title"], "was": (asked["was"] or "")[:10] or None, "due": (asked["due"] or "")[:10] or None, "speaker": asked["speaker"], "meeting": asked["meeting"], "at": asked["at"][:10]} if asked else None
         all_flags = base.flags(project["id"], today)
-        moves = db.execute("SELECT COUNT(*) FROM proposals p JOIN notes n ON n.id = p.note_id WHERE n.workspace_id = ? AND n.project_id = ? AND p.kind = 'date_change' AND p.state IN ('applied', 'accepted')", (base.reader.workspace_id, project["id"])).fetchone()[0]
+        moves = db.execute("SELECT COUNT(*) FROM proposals p JOIN notes n ON n.id = p.note_id WHERE n.workspace_id = ? AND n.project_id = ? AND p.kind = 'date_change' AND p.state IN ('applied', 'accepted') AND (n.type NOT IN ('one_to_one', 'voice_memo') OR ? IN (n.created_by, n.second_person))", (base.reader.workspace_id, project["id"], base.reader.user_id)).fetchone()[0]
         link_blocked, late_links = base.links(project["id"], today)
-        other_waiting = db.execute("SELECT COUNT(*) FROM proposals p JOIN notes n ON n.id = p.note_id WHERE n.workspace_id = ? AND n.project_id = ? AND p.kind != 'date_change' AND p.state = 'proposed'", (base.reader.workspace_id, project["id"])).fetchone()[0]
+        other_waiting = db.execute("SELECT COUNT(*) FROM proposals p JOIN notes n ON n.id = p.note_id WHERE n.workspace_id = ? AND n.project_id = ? AND p.kind != 'date_change' AND p.state = 'proposed' AND (n.type NOT IN ('one_to_one', 'voice_memo') OR ? IN (n.created_by, n.second_person))", (base.reader.workspace_id, project["id"], base.reader.user_id)).fetchone()[0]
         row = {"id": project["id"], "name": project["name"], "archived": bool(kept.get(project["id"], {}).get("archived_at")), "completed": completed, "team_id": kept.get(project["id"], {}).get("team_id"), "rank": places.get(project["id"], 1), "done": done, "total": len(tasks),
                "finished": finished, "state": "done" if finished else "at_risk" if reason else "on_track", "reason": reason,
                "due": due, "days": days, "lead": base.person(lead_id) if lead_id else None,
@@ -265,7 +266,7 @@ def portfolio(base, period, today=None, only=None, archived=False, cursor=None, 
     results = [k for o in objectives for k in o["key_results"]]
     return {"period": period, "days_left": total - passed, "starts_in": max((start - today).days, 0),
             "can_rank": is_admin(base.reader), **more, "total": more["counts"]["total"], "projects": found,
-            "objectives": [{"id": o["id"], "name": o["name"], "project_ids": o["project_ids"],
+            "objectives": [{"id": o["id"], "name": o["name"], "project_ids": (ids := [i for i in o["project_ids"] if i in base.projects]), "projects": len(ids),
                             "on_track": sum(k["state"] in ("on_track", "done") for k in o["key_results"]),
                             "results": len(o["key_results"])} for o in objectives],
             "on_track": sum(k["state"] in ("on_track", "done") for k in results), "results": len(results),
@@ -369,8 +370,10 @@ def set_team(base, project_id, body):
     audit(base.db, base.reader.workspace_id, base.reader.user_id, "project.team", project_id)
 
 
-def channel_projects(db, reader):
-    return {r[0]: r[1] for r in db.execute("SELECT channel_id, project_id FROM channel_projects WHERE workspace_id = ?", (reader.workspace_id,))}
+def channel_projects(base):
+    # only projects this reader can open, like every other list here
+    rows = base.db.execute("SELECT channel_id, project_id FROM channel_projects WHERE workspace_id = ?", (base.reader.workspace_id,))
+    return {r[0]: r[1] for r in rows if r[1] in base.projects}
 
 
 def set_channel_project(base, channel_id, body):
@@ -461,10 +464,9 @@ def insights(base, period, today=None):
     owner_of_workspace = reader.user_id if is_admin(reader) else None
     for p in projects:  # 4: serves no objective
         if objectives and not p["serves"] and not p["hidden_objective"] and not p["finished"]:
-            serving = sum(1 for other in projects if other["serves"])
             lead = p["lead"] and p["lead"]["id"]
             row(improvements, f"serves:{p['id']}", f"{p['name']} serves no objective",
-                f"{serving} of {plural(len(projects), 'project')} serve an objective.", lead or owner_of_workspace,
+                "Link it to an objective.", lead or owner_of_workspace,
                 "link", p["can_value"], project_id=p["id"], can_hide=is_admin(reader))
     for o in objectives:  # 5: an objective with no project
         if not o["project_ids"]:
@@ -523,7 +525,7 @@ def insights(base, period, today=None):
         if late:
             row(improvements, f"quality:blocked:{p['id']}", f"{p['name']} has {plural(len(late), 'test')} blocked over {quality.BLOCKED_DAYS} days",
                 f"{late[0]['title']}, blocked {plural(late[0]['days'], 'day')}.", lead, "project", project_id=p["id"], can_hide=is_admin(reader))
-    return {"period": period, "problems": problems, "improvements": improvements, "due": due}
+    return {"period": period, "problems": problems, "improvements": improvements, "summary": f"{sum(1 for p in projects if p['serves'])} of {plural(len(projects), 'project')} serve an objective.", "due": due}
 
 
 def hide(db, reader, body):

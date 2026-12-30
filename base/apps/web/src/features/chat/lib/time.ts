@@ -31,6 +31,11 @@ export function fullTimestamp(ms: number): string {
   return `${fullDate(iso(ms))}, ${timeOfDay(iso(ms))}`
 }
 
+/** A byline: "just now" only under a minute, then the message's own clock time today, else its age. */
+export function bylineTime(ms: number): string {
+  return Date.now() - ms < 60_000 || !isSameDay(ms, Date.now()) ? relativeAgo(ms) : messageTime(ms)
+}
+
 /** Two times fall on the same local calendar day. */
 export function isSameDay(a: number, b: number): boolean {
   return new Date(a).toDateString() === new Date(b).toDateString()

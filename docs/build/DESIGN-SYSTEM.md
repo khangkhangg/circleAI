@@ -406,3 +406,14 @@ Added by neo-y after the ad7ee7b re-check (30 Dec, build ad7ee7b and ea6e142). S
 49. Pages of a ranked list are slices from rank 1 upward, and Show more adds rows below. Test: the first row of a ranked list is rank 1 and the row after the last loaded one is the next rank.
 50. An empty result with a filter on says "No ... match these filters" and has a Clear filters button; the "No ... yet" first-run text is only for a list with no filters. Test: set two filters that cannot match, read the empty state.
 51. A move command (Move to top, Move up, Move down) shows the result at once and a toast with Undo; the item the command cannot apply to is greyed (Move to top on rank 1). Test: Move to top, press Undo, the rank is back.
+
+52. A trashed or deleted item sends the person to the list, never to a neighbouring real item. Test: Move to trash on the open page, check the URL is the index and that no editor is focused. (Seen on Docs: the next page opens.)
+53. A sticky bar gives its scroll area `scroll-margin-top` equal to its height, so a control scrolled into view (Show more, a focused row) is never under the bar. Test: scroll Show more into view and click it.
+54. A row that is empty ("No tasks yet") keeps the row height of its siblings: the text is one line (`nowrap`) in a column wide enough, or it is an icon. Test: row heights equal at 1024 and 768.
+55. Group and menu labels inside third-party editors (slash menu groups, block menu, aria-labels) go through the same locale dictionary as the rows. Test: in Vietnamese, no label in the menu is English, including the screen reader names.
+56. A relative time label uses the item's own time. "just now" is only for under 1 minute. Test: a message sent 5 minutes ago shows its time in search.
+57. A popup list has a maximum width (480 px) and truncates the long title with an ellipsis; it opens beside the caret and stays inside the viewport. Test: pick from a list with a 100 character title.
+58. Clicking blank space under the last block of a document puts the caret in the last block, adding an empty paragraph when the last block is a table or divider. Test: click under a table, type, the text appears. A letter typed with no focus target never triggers a global shortcut.
+59. Links between pages are stored as relative paths and open in the same tab; only outside links open a new tab. Test: inspect `href` of an inserted page link.
+60. On a phone width a row menu ("...") has a 44 px target and never covers text: it sits at the row end in its own column. Test: chat message at 390, bounding boxes of the menu and the text do not intersect.
+61. A list that can reach hundreds of cards (Insights problems) shows 20 first with a count and "Show all", and states the repeated summary sentence once. Test: count of the same sentence on the page is 1.

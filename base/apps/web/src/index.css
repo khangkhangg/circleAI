@@ -1122,6 +1122,17 @@ html[lang='vi'] .rank-col { width: 3.5rem; }
 /* The doc title is 28px, and 24px under 900px wide whatever the root font size is.
    !important because the Textarea's `touch:text-lg` (16px) is a later utility and won on phones. */
 /* BlockNote menus: wide enough for a row's shortcut hint (its popup defaults to 128px) */
+/* The @ page picker: rows stay one line, long titles are cut */
+.bn-suggestion-menu {
+  max-width: 28rem;
+}
+[class*='suggestion-menu-item-title'],
+[class*='suggestion-menu-item-subtitle'] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 @utility menu-wide {
   min-width: 14rem !important;
 }
@@ -1142,6 +1153,11 @@ html[lang='vi'] .rank-col { width: 3.5rem; }
 }
 
 /* Projects page: the table header sticks under the sticky filter header, whose height the page measures. */
+/* shadow under the sticky header block while rows scroll beneath it */
+@utility stuck-shadow {
+  box-shadow: var(--shadow-md);
+}
+
 @utility proj-sticky {
   position: sticky;
   top: var(--proj-head-h, 0px);

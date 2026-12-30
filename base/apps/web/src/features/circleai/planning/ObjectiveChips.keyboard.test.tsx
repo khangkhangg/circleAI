@@ -10,7 +10,7 @@ const objectives = Array.from({ length: 30 }, (_, n) => ({ id: `o${n}`, name: `O
 test('the Objectives picker opens with Enter, Escape closes it and focus returns', async () => {
   const user = userEvent.setup()
   render(<ObjectivePicker objectives={objectives} rows={[]} picked={[]} onChange={() => {}} />)
-  const trigger = screen.getByRole('button', { name: 'Objectives' })
+  const trigger = screen.getByRole('button', { name: 'All objectives' })
   await user.tab()
   expect(document.activeElement).toBe(trigger)
   expect(trigger.getAttribute('aria-expanded')).toBe('false')

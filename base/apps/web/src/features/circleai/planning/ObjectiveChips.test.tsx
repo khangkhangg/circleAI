@@ -9,7 +9,7 @@ const objectives = [{ id: 'a', name: 'Grow' }, { id: 'b', name: 'Retain' }]
 
 test('with nothing chosen the picker has no count and there is no chip row', () => {
   const box = render(<><ObjectivePicker objectives={objectives} rows={[]} picked={[]} onChange={() => {}} /><ObjectiveChips objectives={objectives} picked={[]} onChange={() => {}} /></>).container
-  expect(screen.getByRole('button', { name: 'Objectives' }).textContent).toBe('Objectives')
+  expect(screen.getByRole('button', { name: 'All objectives' }).textContent).toBe('All objectives')
   expect(box.querySelector('[role="group"]')).toBeNull()
 })
 

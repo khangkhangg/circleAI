@@ -68,6 +68,7 @@ function DialogContent({
         )}
         {...props}
       >
+        {mobileSheet && <span data-slot="sheet-handle" aria-hidden className="mx-auto -mt-2 h-1 w-9 rounded-full bg-input sm:hidden" />}
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close

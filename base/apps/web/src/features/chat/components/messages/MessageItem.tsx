@@ -121,7 +121,7 @@ export function MessageItem({ message, groupStart, editing, active, tone, menuOp
       data-tone={tone}
       data-state={message.sendState}
       data-menu-open={menuOpen ? '' : undefined}
-      className="group/message relative px-4 py-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset data-group-start:mt-2 data-group-start:pt-1 data-mentioned:not-data-[tone=highlight]:bg-primary/8 data-[tone=fading]:transition-[background-color] data-[tone=fading]:duration-[1500ms] data-[tone=fading]:ease-out data-[tone=highlight]:bg-primary/15 hover-fine:not-data-mentioned:not-data-tone:hover:bg-muted/40 max-[899px]:px-3 max-[899px]:select-none max-[899px]:[-webkit-touch-callout:none]"
+      className="group/message relative px-4 py-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset data-group-start:mt-2 data-group-start:pt-1 data-mentioned:not-data-[tone=highlight]:bg-primary/8 data-[tone=fading]:transition-[background-color] data-[tone=fading]:duration-[1500ms] data-[tone=fading]:ease-out data-[tone=highlight]:bg-primary/15 hover-fine:not-data-mentioned:not-data-tone:hover:bg-muted/40 max-[899px]:px-3 max-[899px]:pr-9 max-[899px]:select-none max-[899px]:[-webkit-touch-callout:none]"
       onContextMenu={onContextMenu}
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}

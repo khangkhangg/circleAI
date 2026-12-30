@@ -61,7 +61,10 @@ def summary(db, reader):
     line, remote = providers.line(db, reader.workspace_id)
     if reader.role == "guest":
         return {"line": line, "remote": remote}
-    count = db.execute("SELECT COUNT(*) FROM notes WHERE workspace_id = ? AND type = 'one_to_one'", (reader.workspace_id,)).fetchone()[0]
+    # a member counts the 1:1s they are in, a bigger number would show others exist
+    count = db.execute("SELECT COUNT(*) FROM notes WHERE workspace_id = ? AND type = 'one_to_one' "
+                       "AND ? IN (created_by, second_person)",
+                       (reader.workspace_id, reader.user_id)).fetchone()[0]
     chosen = settings.get(db, reader.workspace_id)
     counts = {}
     if reader.role in ("owner", "admin"):  # D171: counts by kind for each month, never the words

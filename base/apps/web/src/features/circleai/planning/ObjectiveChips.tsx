@@ -7,7 +7,7 @@ import { t } from '@/features/circleai/i18n'
 import { ChevronDownIcon, CloseIcon } from '../shell/icons'
 import { NO_OBJECTIVE, objectiveCounts } from './filters'
 
-type Objective = { id: string; name: string }
+type Objective = { id: string; name: string; projects?: number }
 
 const withNone = (objectives: Objective[]) => [...objectives, { id: NO_OBJECTIVE, name: t('No objective') }]
 
@@ -26,7 +26,7 @@ export function ObjectivePicker({ objectives, rows, picked, onChange }: {
       placeholder={t('Find an objective')}
       emptyText={t('No objective matches.')}
       multiple
-      options={items.map((item) => ({ value: item.id, label: item.name, hint: count(counts[item.id], 'project') }))}
+      options={items.map((item) => ({ value: item.id, label: item.name, hint: count(item.projects ?? counts[item.id], 'project') }))}
       selected={picked}
       onSelect={toggle}
       matchText={(shown, total) => t('{n1} of {n2} match', { n1: shown, n2: total })}
@@ -41,7 +41,7 @@ export function ObjectivePicker({ objectives, rows, picked, onChange }: {
   )
   return picker(
     <Button variant="outline" className={picked.length ? 'border-primary bg-selected text-primary' : undefined}>
-      {t('Objectives')}
+      {picked.length ? t('Objectives') : t('All objectives')}
       {picked.length ? <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{picked.length}</span> : null}
       <ChevronDownIcon className="size-4" />
     </Button>,

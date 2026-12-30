@@ -653,7 +653,7 @@ class Handler(BaseHTTPRequestHandler):
             case ("PATCH", ["projects", found, "team"]):
                 return portfolio.set_team(base(), found, body)
             case ("GET", ["channel-projects"]):
-                return {"channels": portfolio.channel_projects(db, reader)}
+                return {"channels": portfolio.channel_projects(base())}
             case ("PATCH", ["channel-projects", channel_id]):
                 return portfolio.set_channel_project(base(), channel_id, body)
             case ("PATCH", ["projects", found, "archive"]):

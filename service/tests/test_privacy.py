@@ -61,7 +61,7 @@ class Privacy(unittest.TestCase):
                 call()
 
     def test_export_leaves_out_private_1_1_notes_and_says_how_many(self):
-        self.assertEqual(privacy.summary(self.db, MAYA)["private_notes"], 1)
+        self.assertEqual(privacy.summary(self.db, MAYA)["private_notes"], 0)  # the owner is in neither 1:1
         data = zipfile.ZipFile(io.BytesIO(privacy.export(self.db, self.files, MAYA, lambda _: True)))
         self.assertIn("Weekly sync", data.read("notes.json").decode())
         self.assertNotIn("Daniel and Priya", b"".join(data.read(name) for name in data.namelist()).decode(errors="ignore"))

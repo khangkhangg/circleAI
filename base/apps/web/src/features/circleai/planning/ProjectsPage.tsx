@@ -1,6 +1,7 @@
 import { projectFlags } from './projectFlags'
 import { cn } from '@/lib/utils'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -30,7 +31,8 @@ import { fitZoom, periodStart, type Zoom } from './timeline'
 import { ViewSwitch } from '../components/labels'
 import { amount, count, currentPeriod, periodName, periods } from './words'
 import { byObjective, projectLine, sortProjects, type SortKey } from './rows'
-import { locale, t, tn } from '@/features/circleai/i18n'
+import { locale, t, tn } from '@/features/circleai/i18n'
+
 import { SlowHint } from './SlowHint'
 
 const HIDE = 'circleai.hide-amounts'
@@ -74,8 +76,9 @@ export function ProjectsPage() {
   }, { replace })
   const setIds = (key: string, ids: string[]) => setParam(key, ids.join(','))
   const toggleLead = (id: string) => setIds('lead', people.includes(id) ? people.filter((item) => item !== id) : [...people, id])
-  const extraQuery = `${team === 'all' ? '' : `&team=${team}`}${people.length ? `&lead=${people.join(',')}` : ''}${objectives.length ? `&objective=${objectives.join(',')}` : ''}`
-  const found = usePlanning<Portfolio>(workspace.id, `portfolio?period=${period}${archived ? '&archived=1' : ''}${extraQuery}`, true, true)
+  const extraQuery = `${team === 'all' ? '' : `&team=${encodeURIComponent(team)}`}${people.length ? `&lead=${encodeURIComponent(people.join(','))}` : ''}${objectives.length ? `&objective=${encodeURIComponent(objectives.join(','))}` : ''}`
+  const portfolioPath = `portfolio?period=${period}${archived ? '&archived=1' : ''}${extraQuery}`
+  const found = usePlanning<Portfolio>(workspace.id, portfolioPath, true, true)
   const listKey = `${period}${archived ? '&archived=1' : ''}${extraQuery}`
   const phone = useMedia('(max-width: 639px)')
   const narrow = useMedia('(max-width: 1023px)')
@@ -99,7 +102,8 @@ export function ProjectsPage() {
   }
   // rows past the first 50, read page by page and dropped when the period or the archive switch changes
   const [more, setMore] = useState<{ key: string; rows: ProjectFacts[]; next: string | null }>({ key: '', rows: [], next: null })
-  const extra = more.key === listKey ? more.rows : []
+  const shownIds = new Set(found.data?.projects.map((item) => item.id))
+  const extra = more.key === listKey ? more.rows.filter((item) => !shownIds.has(item.id)) : []
   const next = extra.length ? more.next : found.data?.next_cursor
   const [loadingMore, setLoadingMore] = useState(false)
   const loadingRef = useRef(false)
@@ -218,10 +222,29 @@ export function ProjectsPage() {
   const selected = single.data?.projects.find((row) => row.id === picked) ?? data.projects.find((row) => row.id === picked)
   const compact = Boolean(selected) && !overlay
   const zoom = zoomed ?? fitZoom(rows.flatMap((row) => (row.due ? [row.due] : [])), periodStart(data.period))
-  const move = (row: ProjectFacts, direction: 'up' | 'down' | 'top') => save.mutate({ path: `projects/${row.id}/rank-move`, body: { direction } }, {
-    onSuccess: () => toast(`${row.name} is now ${direction === 'top' ? 1 : row.rank + (direction === 'up' ? -1 : 1)} of ${data.projects.length}.`, { action: direction === 'top' ? undefined : { label: t('Undo'), onClick: () => save.mutate({ path: `projects/${row.id}/rank-move`, body: { direction: direction === 'up' ? 'down' : 'up' } }) } }),
-  })
-
+  const queryClient = useQueryClient()
+  // the rows between the old and the new rank shift by one; page 2 rows keep their global ranks
+  const reRank = (rows: ProjectFacts[], id: string, from: number, to: number) =>
+    rows
+      .map((item) =>
+        item.id === id ? { ...item, rank: to } : item.rank >= Math.min(from, to) && item.rank <= Math.max(from, to) ? { ...item, rank: item.rank + (to < from ? 1 : -1) } : item,
+      )
+      .sort((a, b) => a.rank - b.rank)
+  // the page shows the new order and the toast at once; the server list catches up in the background
+  const move = (row: ProjectFacts, direction: 'up' | 'down' | 'top') => {
+    const to = direction === 'top' ? 1 : Math.max(1, row.rank + (direction === 'up' ? -1 : 1))
+    const fromMore = extra.find((item) => item.id === row.id)
+    queryClient.setQueryData<Portfolio>(['circleai', 'planning', workspace.id, portfolioPath], (old) => old && { ...old, projects: reRank(fromMore ? [...old.projects, fromMore] : old.projects, row.id, row.rank, to) })
+    setMore((old) => ({ ...old, rows: reRank(old.rows, row.id, row.rank, to).filter((item) => item.id !== row.id) }))
+    save.mutate({ path: `projects/${row.id}/rank-move`, body: { direction } }, {
+      onSuccess: () => {
+        setMore({ key: '', rows: [], next: null })
+        toast.success(t(direction === 'top' ? 'Moved to top' : direction === 'up' ? 'Moved up' : 'Moved down'), {
+          action: direction === 'top' ? undefined : { label: t('Undo'), onClick: () => save.mutate({ path: `projects/${row.id}/rank-move`, body: { direction: direction === 'up' ? 'down' : 'up' } }) },
+        })
+      },
+    })
+  }
   const line = (row: ProjectFacts) => (
     <ProjectRow key={row.id} flags={projectFlags(row, ['late', 'links', 'feeds', 'proposals'])} selected={picked === row.id} onOpen={() => setPicked(row.id)} compact={compact} money={money}
       rankMenu={data.can_rank && sort === 'rank' && !grouped && view === 'all' && !objectives.length && !people.length ? (
@@ -235,7 +258,7 @@ export function ProjectsPage() {
         </DropdownMenu>
       ) : undefined}
       project={{ id: row.id, rank: row.rank, name: row.name, serves: row.serves[0]?.name ?? (row.hidden_objective ? 'Not shown to you' : t('No objective')), more: Math.max(row.serves.length - 1, 0), done: row.done, total: row.total,
-        badge: row.completed ? 'completed' : BADGE[row.state], due: row.due ? due(row.due) : 'No due date', lead: row.lead?.name ?? '',
+        badge: row.completed ? 'completed' : BADGE[row.state], due: row.due ? due(row.due) : t('No due date'), lead: row.lead?.name ?? '',
         value: money ? (row.value === null ? t('Not set') : amount(row.value, 'money')) : '', roi: money && row.roi !== null ? `${row.roi}%` : '', reason: row.reason ?? undefined }} />
   )
   const header = (key: SortKey, label: string, width: string) => <button type="button" className={`text-left touch:min-h-11 ${width}`} onClick={() => setSort(sort === key ? 'rank' : key)}>{t(label)}{sort === key && key !== 'rank' ? <ChevronDownIcon className="inline size-3" /> : null}</button>
@@ -250,6 +273,15 @@ export function ProjectsPage() {
             {data.objectives.length ? <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={grouped} onCheckedChange={setGrouped} />{t('By objective')}</label> : null}
     </>
   )
+  const filtered = people.length > 0 || objectives.length > 0 || team !== 'all' || period !== currentPeriod(new Date())
+  const clearFilters = () => {
+    setTeam('all')
+    setParams((old) => {
+      const next = new URLSearchParams(old)
+      for (const key of ['lead', 'objective', 'period']) next.delete(key)
+      return next
+    }, { replace: true })
+  }
   const counts = { n1: data.projects.length, n2: data.total_projects ?? data.projects.length }
   const lead = (leads: { id: string; name: string }[]) => leads.find((item) => item.id === people[0])?.name ?? ''
   const countLine = !people.length ? t('Showing {n1} of {n2} projects', counts)
@@ -259,16 +291,16 @@ export function ProjectsPage() {
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <PageHeader page="projects" insights={insights?.problems.length} action={<Button render={<Link to="/projects/new" />} nativeButton={false}><PlusIcon />{t('New project')}</Button>} />
-        <div ref={scrollerRef} onScroll={onScroll} className="flex min-h-0 flex-1 flex-col gap-4 max-sm:gap-1 overflow-y-auto px-6 py-4 max-sm:py-1">
-          <section aria-label={t('Where the workspace stands')}>
+        <div ref={scrollerRef} onScroll={onScroll} className="flex min-h-0 flex-1 flex-col gap-4 max-sm:gap-1 overflow-y-auto px-6 pb-4 max-sm:pb-1">
+<div className="-mx-6"><PageHeader page="projects" insights={insights?.problems.length} action={<Button render={<Link to="/projects/new" />} nativeButton={false}><PlusIcon />{t('New project')}</Button>} /></div>
+          <section aria-label={t('Where the workspace stands')} className="pt-4">
             <h1 className="text-xl font-semibold">{projectLine(data)}</h1>
             <div className="flex items-center justify-between gap-4"><p className="text-sm text-muted-foreground">{periodName(period)}{data.starts_in ? '' : t(', {n1} left', { n1: count(data.days_left, 'day') })}.{data.results ? t(' {on_track} of {n2} on track.', { on_track: data.on_track, n2: count(data.results, 'key result') }) : ''}</p></div>
         </section>
-        <div ref={headRef} className={cn('sticky top-0 z-20 -mx-6 flex flex-col gap-2 bg-background px-6 py-2', stuck && 'shadow-md')}>
+        <div ref={headRef} className={cn('sticky top-0 z-20 -mx-6 flex flex-col gap-2 bg-background px-6 py-2', stuck && 'stuck-shadow')}>
           <div className="flex items-center justify-between gap-4">
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              {countLine}
+              {found.isPlaceholderData ? t('Updating…') : countLine}
               {next ? (
                 <Button variant="ghost" disabled={loadingMore} aria-busy={loadingMore} onClick={showMore}>
                   {loadingMore ? <SpinnerIcon className="size-4 animate-spin" /> : null}
@@ -289,9 +321,9 @@ export function ProjectsPage() {
               </div>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-nowrap items-center gap-2 overflow-x-auto">
               {controls}
-              <div className="ml-auto flex flex-wrap items-center gap-2">
+              <div className="ml-auto flex shrink-0 items-center gap-2">
               {layout === 'timeline' ? (
                 <>
                   <ViewSwitch label="Zoom" views={[{ id: 'month', label: t('Month') }, { id: 'quarter', label: t('Quarter') }, { id: 'year', label: t('Year') }]} value={zoom} onChange={(next) => setZoom(next as Zoom)} />
@@ -310,18 +342,24 @@ export function ProjectsPage() {
               <DialogHeader><DialogTitle>{t('Filters')}</DialogTitle></DialogHeader>
               <div className="flex flex-col gap-3 [&_button]:min-h-11">{controls}</div>
               <DialogFooter>
-                <Button className="w-full" onClick={() => setFiltersOpen(false)}>{t('Show {n} projects', { n: data.total_projects ?? data.projects.length })}</Button>
+                <Button className="w-full" onClick={() => setFiltersOpen(false)}>{t('Show {n} projects', { n: data.counts?.total ?? data.total_projects ?? data.projects.length })}</Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
         ) : null}
 
             {!data.projects.length ? (
-            archived ? <EmptyState title={t('No archived projects')} sentence={t('A project you archive waits here until you restore it.')} /> : <EmptyState title={t('No projects yet')} sentence={t('A project holds the notes, tasks and dates of one piece of work.')} action={<Button render={<Link to="/projects/new" />} nativeButton={false}>{t('New project')}</Button>} />
+            archived ? <EmptyState title={t('No archived projects')} sentence={t('A project you archive waits here until you restore it.')} /> : filtered ? (
+            <EmptyState
+              title={t('No projects match these filters')}
+              sentence={t('Clear a filter to see more projects.')}
+              action={<Button variant="outline" onClick={clearFilters}>{t('Clear filters')}</Button>}
+            />
+          ) : <EmptyState title={t('No projects yet')} sentence={t('A project holds the notes, tasks and dates of one piece of work.')} action={<Button render={<Link to="/projects/new" />} nativeButton={false}>{t('New project')}</Button>} />
           ) : layout === 'timeline' ? <Timeline data={data} rows={rows} compact={Boolean(selected) && !overlay && layout !== 'timeline'} sections={grouped ? byObjective(data, rows) : undefined} zoom={zoom} onOpen={setPicked} /> : (
-            <div className="@container flex flex-col">
+            <div className={cn('@container flex flex-col', found.isPlaceholderData && 'opacity-60')} aria-busy={found.isPlaceholderData}>
               <div className={cn('proj-sticky proj-cols @max-2xl:hidden! bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground', money && !compact && 'proj-cols-money', compact && 'proj-cols-compact')}>
-                {header('rank', 'Rank', 'w-8 touch:w-11 [html[lang=vi]_&]:w-16')}<span className="w-44 @max-5xl:flex-1">{t('Project')}</span><span className="min-w-0 flex-1 @max-5xl:hidden">{compact ? null : t('Serves')}</span>{header('progress', t('Progress'), 'w-24')}{header('state', 'State', 'w-24')}{header('due', t('Due'), 'w-24')}{compact ? null : <span className="w-16 @max-5xl:hidden">{t('Lead')}</span>}
+                {header('rank', 'Rank', 'w-8 touch:w-11 [html[lang=vi]_&]:w-16')}<span className="w-44 @max-5xl:flex-1">{t('Project')}</span><span className="min-w-0 flex-1 @max-5xl:hidden">{compact ? null : t('Serves')}</span>{header('progress', t('Progress'), 'w-24')}{header('state', 'State', 'w-24')}{header('due', t('Due'), 'w-24')}{compact ? null : <span className="w-16 truncate whitespace-nowrap @max-5xl:hidden">{t('Lead')}</span>}
                 {money && !compact ? <><span className="w-20 text-right @max-5xl:hidden">{t('Value')}</span>{header('roi', 'ROI', 'w-10 @max-5xl:hidden')}</> : null}
               </div>
               {grouped ? (

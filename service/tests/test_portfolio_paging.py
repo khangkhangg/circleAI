@@ -40,6 +40,7 @@ class Paging(unittest.TestCase):
         portfolio._ROWS.clear()
         self.db = connect(":memory:")
         objectives.FETCHED.clear()
+        objectives.NO_BATCH_UNTIL = 0
         portfolio._WORK.clear()
         self.addCleanup(portfolio._WORK.clear)
 
@@ -137,6 +138,8 @@ class Paging(unittest.TestCase):
         inner = make_orbit(Counter())
 
         def orbit(path, method="GET", body=None):
+            if path.endswith("/milestones/query"):
+                raise OSError("no route")  # a base app without the many-projects route
             if not path.split("?")[0].endswith("/milestones"):
                 return inner(path, method, body)
             with lock:
@@ -155,6 +158,70 @@ class Paging(unittest.TestCase):
         self.assertLessEqual(flight["max"], 8)
         self.assertEqual(flight["reads"], n)  # shortcut: the header counts need every project's milestones
         self.assertLess(time.monotonic() - started, 4)
+
+    def test_one_call_brings_the_milestones_of_every_project(self):
+        calls = Counter()
+        inner = make_orbit(calls)
+
+        def orbit(path, method="GET", body=None):
+            if path.endswith("/milestones/query"):
+                calls["query"] += 1
+                return {"items": [{"id": "m1", "project_id": "p2"}], "next_cursor": None}
+            return inner(path, method, body)
+
+        base = objectives.Base(self.db, HANA, orbit, "/b", ttl=60)
+        base.prefetch(["p1", "p2", "p3"])
+        self.assertEqual(calls["query"], 1)
+        self.assertEqual(base.fetch("p2", [])[2], [{"id": "m1", "project_id": "p2"}])
+        self.assertEqual(base.fetch("p1", [])[2], [])
+        self.assertEqual(sum(n for p, n in calls.items() if p.endswith("/milestones")), 0)
+        base.prefetch(["p1", "p2", "p3"])
+        self.assertEqual(calls["query"], 1, "a fresh copy is not asked for again")
+
+    def test_a_base_app_without_the_milestones_route_reads_each_project(self):
+        def orbit(path, method="GET", body=None):
+            if path.endswith("/milestones/query"):
+                raise OSError("no route")
+            return make_orbit(Counter())(path, method, body)
+
+        base = objectives.Base(self.db, HANA, orbit, "/b", ttl=60)
+        base.milestones_of(["p1", "p2"])
+        self.assertFalse([k for k in objectives.FETCHED if k[2].endswith("/milestones")])
+
+    def test_a_write_during_the_batch_call_means_the_old_list_is_not_kept(self):
+        inner = make_orbit(Counter())
+
+        def orbit(path, method="GET", body=None):
+            if path.endswith("/milestones/query"):
+                objectives.forget(HANA)
+                return {"items": [], "next_cursor": None}
+            return inner(path, method, body)
+        objectives.Base(self.db, HANA, orbit, "/b", ttl=60).milestones_of(["p1", "p2"])
+        self.assertFalse([k for k in objectives.FETCHED if k[2].endswith("/milestones")])
+
+    def test_a_forget_between_two_reads_of_the_cache_does_not_crash(self):
+        class Forgets(dict):
+            def get(self, k, d=None):
+                return self.pop(k, d)
+        seen = Forgets({(HANA.workspace_id, HANA.user_id, "/b/projects/p1/milestones"): (time.monotonic(), [])})
+        with mock.patch.object(objectives, "FETCHED", seen):
+            objectives.Base(self.db, HANA, make_orbit(Counter()), "/b", ttl=60).milestones_of(["p1", "p2"])
+
+    def test_a_base_app_without_the_batch_route_is_asked_once_in_5_minutes(self):
+        asked = []
+
+        def orbit(path, method="GET", body=None):
+            if path.endswith("/milestones/query"):
+                asked.append(1)
+                raise OSError("no route")
+            return make_orbit(Counter())(path, method, body)
+        base = objectives.Base(self.db, HANA, orbit, "/b", ttl=60)
+        base.milestones_of(["p1", "p2"])
+        base.milestones_of(["p3", "p4"])
+        self.assertEqual(len(asked), 1)
+        with mock.patch.object(time, "monotonic", return_value=time.monotonic() + 301):
+            base.milestones_of(["p3", "p4"])
+        self.assertEqual(len(asked), 2)
 
     def test_a_slow_milestone_read_falls_back_to_the_last_copy(self):
         key = (HANA.workspace_id, HANA.user_id, "/b/projects/p1/milestones")

@@ -20,6 +20,8 @@ def orbit_for(n, calls):
 
     def orbit(path, method="GET", body=None):
         route = path.split("?")[0]
+        if route.endswith("/milestones/query"):
+            raise OSError("no such route")  # the base app has no all-milestones route
         calls[route if "/projects/" not in route else "/projects/{id}" + route[route.rfind("/"):]] += 1
         if route.endswith("/b/statuses"):
             return {"items": statuses, "next_cursor": None}
@@ -76,8 +78,10 @@ class Order(unittest.TestCase):
             portfolio.set_serves(base, f"p{i}", {"objective_ids": [made], "period": "2026-Q4"})
         text = str(portfolio.insights(base, "2026-Q4", TODAY))
         self.assertIn("90 of 120 projects serve an objective", text)
+        self.assertEqual(text.count("serve an objective"), 1)  # a page summary, not one copy per card
 
     def test_a_cold_build_of_417_projects_stays_in_few_base_calls(self):
+        objectives.FETCHED.clear()
         calls = Counter()
         portfolio.portfolio(self.base(417, calls), "2026-Q4", TODAY)
         # shortcut: the base app has no route for all milestones, so one read per project stays (cached 600 s)

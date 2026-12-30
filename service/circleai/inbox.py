@@ -10,7 +10,8 @@ from datetime import date, datetime, timedelta, timezone
 
 from . import extract, quotes
 from .transcript import Segment
-from .notes import orbit_list, Refused, may_name, may_read, rows
+from .notes import item as note_item, orbit_list, Refused, may_name, may_read, rows
+from .readers import Reader, can_read
 from .work import audit
 
 RESTORE_DAYS = 30
@@ -392,13 +393,19 @@ def with_deciders(db, reader, note_id, orbit, landed):
     total = landed.pop(None, 0)
     if not total:
         return landed
-    deciders = {db.execute("SELECT created_by FROM notes WHERE id = ?", (note_id,)).fetchone()[0]} - {None}
+    note = rows(db, "SELECT * FROM notes WHERE id = ?", note_id)[0]
+    deciders = {note["created_by"]} - {None}
+    roles = {}
     try:
         found = orbit(f"/api/v1/workspaces/{reader.workspace_id}/members?limit=100")
-        deciders |= {m["user_id"] for m in found.get("items", []) if str(m.get("role")).lower() in ("owner", "admin")}
+        roles = {m["user_id"]: str(m.get("role")).lower() for m in found.get("items", [])}
+        deciders |= {u for u, role in roles.items() if role in ("owner", "admin")}
     except (Refused, OSError):
         pass  # shortcut: the recorder alone is told when members cannot be read, replace with a stored role list
-    return Counter({**landed, **{person: total for person in deciders}})
+    told = Counter({**landed, **{person: total for person in deciders}})
+    # a private 1:1 or memo is not told to people who cannot read it, its title would leave with the notice (D233)
+    return Counter({p: n for p, n in told.items()
+                    if can_read(Reader(p, reader.workspace_id, roles.get(p, "member")), note_item(note))})
 
 
 def notify(db, reader, note_id, landed):

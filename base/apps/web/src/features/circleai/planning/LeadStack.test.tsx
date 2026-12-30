@@ -24,7 +24,7 @@ test('renders nothing without leads', () => {
 test('the viewer is first and 3 avatars show by default, the rest sit behind +N', () => {
   setup()
   expect(pressed().map((button) => button.getAttribute('aria-label'))).toEqual([
-    'Person 3: 4 projects, 3 objectives', 'Person 0: 1 projects, 0 objectives', 'Person 1: 2 projects, 1 objectives',
+    'Person 3: 4 projects, 3 objectives', 'Person 0: 1 project, 0 objectives', 'Person 1: 2 projects, 1 objective',
   ])
   expect(screen.getByRole('button', { name: '3 more leads' }).textContent).toBe('+3')
 })
@@ -102,4 +102,20 @@ test('each avatar keeps a 44 px touch area and a focus ring', () => {
   const code = readFileSync(new URL('./LeadStack.tsx', import.meta.url), 'utf8')
   expect(code).toContain('touch:after:-inset-2')
   expect(code).toContain('focusRing')
+})
+
+test('watches the width of its row when the leads arrive after the first render', () => {
+  const observed: Element[] = []
+  const original = globalThis.ResizeObserver
+  globalThis.ResizeObserver = class {
+    observe(el: Element) { observed.push(el) }
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver
+  const props = { selected: [], viewerId: 'p3', onToggle: () => {}, onClear: () => {} }
+  const { rerender } = render(<LeadStack leads={[]} {...props} />)
+  expect(observed).toHaveLength(0)
+  rerender(<LeadStack leads={leads} {...props} />)
+  globalThis.ResizeObserver = original
+  expect(observed).toHaveLength(1)
 })

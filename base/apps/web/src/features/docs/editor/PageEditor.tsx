@@ -558,7 +558,7 @@ function PageEditorInner({
         event.preventDefault()
         event.stopPropagation()
         // not addRowOrColumn: it throws unless the mouse hovered a table handle
-          editor.updateBlock(block, { content: { ...block.content, rows: [...block.content.rows, { cells: block.content.rows[0].cells.map(() => []) }] } })
+          editor.updateBlock(block, { content: { ...block.content, rows: [...block.content.rows, { cells: Array.from({ length: Math.max(...Array.from(cell?.closest('table')?.rows ?? [], (r) => Array.from(r.cells).reduce((n, c) => n + c.colSpan, 0))) }, () => []) }] } })
         // shortcut: caret placed through the DOM, replace if ProseMirror drops it
         requestAnimationFrame(() => {
           const row = (cell?.closest('table')?.querySelector('tr:last-child td,tr:last-child th') ?? null) as HTMLElement | null
@@ -727,6 +727,10 @@ function PageEditorInner({
             </MentionNamesContext>
           ) : null}
         </ThemedBlockNoteView>
+        {mountEditable && !placeholder ? (
+          // The blank space below the last block puts the caret in a last paragraph, as Notion does
+          <div aria-hidden className="h-24 cursor-text" onClick={() => { keepTrailingParagraph(editor); editor.setTextCursorPosition(editor.document[editor.document.length - 1], 'end'); editor.focus() }} />
+        ) : null}
         {zoomImage ? <ImageViewer attachment={zoomImage} onClose={() => setZoomImage(null)} /> : null}
       </div>
       </PageMentionNamesContext>

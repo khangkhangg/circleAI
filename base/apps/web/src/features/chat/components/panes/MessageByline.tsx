@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { UserAvatar } from '@/components/common/UserAvatar'
 import type { Message } from '@/features/chat/api/types'
 import { BotAvatar, BotBadge } from '@/features/chat/components/messages/BotAvatar'
-import { fullTimestamp, relativeAgo } from '@/features/chat/lib/time'
+import { bylineTime, fullTimestamp } from '@/features/chat/lib/time'
 import type { User } from '@/features/workspaces/models'
 import { ProfileTrigger } from '@/components/common/ProfileTrigger'
 import { GuestBadge } from '@/components/common/GuestBadge'
@@ -46,7 +46,7 @@ export function MessageByline({ message, members, children, profile = false }: M
         </>
       )}
       <time dateTime={new Date(message.createdAt).toISOString()} title={fullTimestamp(message.createdAt)} className="shrink-0 text-xs font-normal text-muted-foreground">
-        {relativeAgo(message.createdAt)}
+        {bylineTime(message.createdAt)}
       </time>
       {children}
     </span>

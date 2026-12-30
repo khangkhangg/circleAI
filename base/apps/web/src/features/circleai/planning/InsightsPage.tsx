@@ -138,6 +138,7 @@ export function InsightsPage() {
           <Choose className="ml-auto" label={t('Period')} value={period} onChange={(next) => setParams({ period: next })} options={periods(new Date()).map((item) => [item, periodName(item)])} />
         </div>
         {total ? null : <EmptyState title={t('Nothing needs you today')} sentence={t('No project is at risk and no key result is behind.')} />}
+        {data.summary ? <p className="text-sm text-muted-foreground">{data.summary}</p> : null}
         {section('Problems', data.problems)}
         {section('Improvements', data.improvements)}
         {section('Due soon', data.due)}

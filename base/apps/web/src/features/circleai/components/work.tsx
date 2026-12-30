@@ -26,7 +26,7 @@ export interface FeatureData { name: string; owner?: string; done: number; total
 /** C46: a tree row with a chevron, the reason when at risk, and a progress bar. The due cell stays empty. */
 export function FeatureRow({ feature, open, onToggle, onOpen, onAdd, selected, className, grid = 'grid-cols-(--task-columns)', dueCell, moves }: { moves?: ReactNode; feature: FeatureData; open: boolean; onToggle?: () => void; onOpen?: () => void; onAdd?: () => void; selected?: boolean; className?: string; grid?: string; dueCell?: boolean }) {
   return (
-    <div role="row" tabIndex={-1} onClick={onOpen} className={cn('group', rowState(selected), grid, onOpen && 'cursor-pointer', className)}>
+    <div role="row" tabIndex={-1} onClick={onOpen} className={cn('group h-row', rowState(selected), grid, onOpen && 'cursor-pointer', className)}>
       <span className="flex justify-center">
         <button type="button" data-fold aria-expanded={open} aria-label={`${open ? t('Collapse') : t('Expand')} ${feature.name}`} onClick={(event) => { event.stopPropagation(); onToggle?.() }} className={cn('inline-flex size-control items-center justify-center rounded-md', focusRing)}>{open ? <ChevronDownIcon /> : <ChevronRightIcon />}</button>
       </span>
@@ -39,7 +39,7 @@ export function FeatureRow({ feature, open, onToggle, onOpen, onAdd, selected, c
       <span className="min-w-0 max-md:hidden narrow-list:hidden">{owner(feature.owner)}</span>
       {dueCell ? <span className="max-md:hidden" /> : null}
       <span className="flex min-w-0 items-center justify-between gap-2 narrow-list:hidden">
-        {feature.total ? <><ProgressBar done={feature.done} total={feature.total} count={false} className="w-12 shrink-0 narrow-list:hidden" /><span className="truncate tabular-nums text-muted-foreground">{t('{done} of {total} sub-tasks', { done: feature.done, total: feature.total })}</span></> : <span className="text-muted-foreground">{t('No tasks yet')}</span>}
+        {feature.total ? <><ProgressBar done={feature.done} total={feature.total} count={false} className="w-12 shrink-0 narrow-list:hidden" /><span className="truncate tabular-nums text-muted-foreground">{t('{done} of {total} sub-tasks', { done: feature.done, total: feature.total })}</span></> : <span className="whitespace-nowrap text-muted-foreground">{t('No tasks yet')}</span>}
         {onAdd ? <Button variant="ghost" size="icon" aria-label={t('Add task to {name}', { name: feature.name })} onClick={(event) => { event.stopPropagation(); onAdd() }}><PlusIcon /></Button> : null}
       </span>
     </div>

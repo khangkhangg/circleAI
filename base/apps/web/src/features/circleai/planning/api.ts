@@ -42,14 +42,14 @@ export interface Lead { id: string; name: string; avatar_url?: string | null; pr
 export interface Portfolio {
   leads?: Lead[]
   period: string; days_left: number; starts_in: number; can_rank: boolean; projects: ProjectFacts[]; truncated?: boolean; next_cursor?: string | null; total_projects?: number; counts: { total: number; on_track: number; at_risk: number; done: number }
-  objectives: { id: string; name: string; project_ids: string[]; on_track: number; results: number }[]
+  objectives: { id: string; name: string; project_ids: string[]; projects?: number; on_track: number; results: number }[]
   on_track: number; results: number; members: Named[]; sum: { projects: number; value: number; cost: number; roi: number | null } | null
 }
 export interface Insight {
   key: string; title: string; detail: string; owner: Named | null; action: 'project' | 'value' | 'link' | 'link_project' | 'target' | null; waiting_for: string | null
   project_id?: string; result_id?: string; objective_id?: string; can_hide?: boolean
 }
-export interface InsightList { problems: Insight[]; improvements: Insight[]; due: Insight[] }
+export interface InsightList { problems: Insight[]; improvements: Insight[]; due: Insight[]; summary?: string }
 
 export function usePlanning<T>(workspaceId: string, path: string, enabled = true, keep = false) {
   return useQuery({ queryKey: ['circleai', 'planning', workspaceId, path], queryFn: () => ai<T>(`${workspaceId}/${path}`), enabled, retry: false, staleTime: 5_000, placeholderData: keep ? keepPreviousData : undefined })

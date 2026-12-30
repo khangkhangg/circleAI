@@ -349,3 +349,14 @@ test('Tab in the last table cell adds a row, without hovering a table handle', a
   const table = (ref.current!.getContent() as { content: { rows: unknown[] } }[])[0]
   expect(table.content.rows).toHaveLength(3)
 })
+
+test('Tab in the last table cell adds a full-width row when row 0 has merged cells', async () => {
+  const { view, ref } = await renderEditor({
+    initialContent: [{ id: 't', type: 'table', content: { type: 'tableContent', rows: [{ cells: [{ type: 'tableCell', props: { colspan: 2 }, content: 'a' }] }, { cells: ['b', 'c', 'd'] }] } }],
+  })
+  const last = view.container.querySelector('tr:last-child td:last-child p')!
+  await act(async () => { window.getSelection()!.collapse(last, 0); document.dispatchEvent(new Event('selectionchange')) })
+  await act(async () => { fireEvent.keyDown(view.container.querySelector('.bn-editor')!, { key: 'Tab' }) })
+  const table = (ref.current!.getContent() as { content: { rows: { cells: unknown[] }[] } }[])[0]
+  expect(table.content.rows[2].cells).toHaveLength(3)
+})

@@ -300,11 +300,11 @@ class Portfolio(unittest.TestCase):
         with self.assertRaises(Refused):
             portfolio.set_team(self.base(), "p1", {"team_id": "nope"})
         portfolio.set_channel_project(self.base(), "c1", {"project_id": "p2"})
-        self.assertEqual(portfolio.channel_projects(self.db, HANA), {"c1": "p2"})
+        self.assertEqual(portfolio.channel_projects(self.base()), {"c1": "p2"})
         with self.assertRaises(Refused):
             portfolio.set_channel_project(self.base(), "c1", {"project_id": "zz"})
         portfolio.set_channel_project(self.base(), "c1", {})
-        self.assertEqual(portfolio.channel_projects(self.db, HANA), {})
+        self.assertEqual(portfolio.channel_projects(self.base()), {})
         teams.remove(self.db, HANA, made)
         self.assertEqual({r["team_id"] for r in self.rows()}, {None})
 
