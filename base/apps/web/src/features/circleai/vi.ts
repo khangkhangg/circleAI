@@ -5309,4 +5309,13 @@ export const vi: Record<string, string> = {
   'None set. Audio is kept and not turned into text.': 'Chưa thiết lập. Âm thanh được giữ lại và không chuyển thành văn bản.',
   'None set. No proposals are made.': 'Chưa thiết lập. Không có đề xuất nào được tạo.',
   'No speech model is set. Audio stays on this server': 'Chưa thiết lập mô hình giọng nói. Âm thanh ở lại máy chủ này',
+  // Voice builder VW (31 Dec)
+  'Choose a file to upload': 'Chọn tệp để tải lên',
+  'Add a title': 'Thêm tiêu đề',
+  'We ask because a recording holds other people\'s voices.': 'Chúng tôi hỏi vì bản ghi âm có giọng nói của người khác.',
+  'Play recording': 'Phát bản ghi âm',
+  'Pause recording': 'Tạm dừng bản ghi âm',
+  'Position in the recording': 'Vị trí trong bản ghi âm',
+  'Sample': 'Mẫu',
+  'Up to 1000 characters': 'Tối đa 1000 ký tự',
 }

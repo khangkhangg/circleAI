@@ -21,7 +21,7 @@ import { rowState, TableHeader } from '../components/lists'
 import { EmptyState, ListSkeleton, LoadFailure, PageLoading } from '../components/states'
 import { TYPE_LABEL, useNotes, type NoteSummary, type NoteType } from './api'
 import { VisibilityChip } from './VisibilityChip'
-import { locale, t } from '@/features/circleai/i18n'
+import { locale, t, tn } from '@/features/circleai/i18n'
 
 const CHIPS: { id: NoteType | 'all'; label: string }[] = [{ id: 'all', label: 'All' }, { id: 'meeting', label: 'Meetings' }, { id: 'one_to_one', label: '1:1s' }, { id: 'voice_memo', label: 'Voice memos' }]
 const GRID = 'grid-cols-(--note-columns) gap-3 px-3'
@@ -30,8 +30,8 @@ function Result({ note }: { note: NoteSummary }) {
   if (note.state === 'failed') return <span className="text-destructive">{t('Transcript failed')}</span>
   if (note.state === 'not_transcribed') return <span className="text-muted-foreground">{t('Not transcribed')}</span>
   if (note.state === 'done') {
-    const counts = [note.tasks ? `${note.tasks} ${note.tasks === 1 ? 'task' : 'tasks'}` : '', note.to_decide ? t('{to_decide} to decide', { to_decide: note.to_decide }) : ''].filter(Boolean)
-    return <span>{counts.join(', ') || t('No tasks')}</span>
+    const counts = [note.tasks ? `${note.tasks} ${note.tasks === 1 ? 'task' : 'tasks'}` : '', note.drafts ? tn(note.drafts, '{count} draft', '{count} drafts') : '', note.to_decide ? t('{to_decide} to decide', { to_decide: note.to_decide }) : ''].filter(Boolean)
+    return <span>{counts.join(', ')}</span>
   }
   return <span><StatusBadge kind="processing" /></span>
 }

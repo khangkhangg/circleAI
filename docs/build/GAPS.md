@@ -10093,3 +10093,26 @@ Counts: pass 1, fail 2, not tested 0, n/a 0.
 10. No model Test button on AI models (PV-7), and no voice control on the Ask page (board gap).
 
 Cleanup: nothing to delete, no data was made. The three spec files stay in `e2e/playwright/`. Not committed.
+
+## Playwright verify 29532dc (31 Dec)
+
+Pi build 29532dc, bundle index-DekFlM5O.js (matches the served HTML). Pi load average stayed at 5.8 to 7.3 for 15 minutes (MariaDB and orbit, no other browser agent), so the runs started at about 5.8. Stopped after two cases in a row failed with 429, as the brief says. 6 cases not run.
+
+| Case | Result | Measured | Expected | Picture | Note |
+| --- | --- | --- | --- | --- | --- |
+| sticky-height | NOT TESTED | no heights, page closed on keyboard.press | 120 px or less | `%TEMP%\circleai-pw\results\zz-verify-3ee03b0-3ee-sticky-height\test-failed-1.png` | 429 on 5 calls, see list |
+| dropdown-labels | FAIL (429, not an app result) | no select triggers found at 1024 and 768 (`r: []`) | 6 or more visible characters | `%TEMP%\circleai-pw\results\zz-verify-3ee03b0-3ee-dropdown-labels\test-failed-1.png` | the page did not render because of 429 |
+| no-objective-counts | NOT TESTED | | | | stopped after 2 x 429 |
+| docs-click-below | NOT TESTED | | | | stopped |
+| work-toolbar-390 | NOT TESTED | | | | stopped |
+| chat-menu-390 | NOT TESTED | | | | stopped |
+| home-empty-while-loading | NOT TESTED | | | | stopped |
+| insights-load | NOT TESTED | | | | stopped |
+| work-board-add-form (new) | NOT TESTED | | | | case written in the spec, not run |
+
+429 list (all on /projects, 60 s or more after the previous run):
+
+- sticky-height: GET /ai/workspaces/{id}/portfolio, insights, inbox, recordings, and GET /api/v1/auth/me
+- dropdown-labels: GET /ai/workspaces/{id}/insights, portfolio, recordings, inbox, and GET /api/v1/auth/me
+
+Spec changes kept: picture folder renamed to `2026-12-31-pw-29532dc`, new case `work-board-add-form` added (opens the first column '+', measures input, Template and Add left edges against the first card, closes with Esc, creates nothing). No selector fixes were needed yet.

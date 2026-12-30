@@ -79,3 +79,34 @@ test('a person who cannot name voices is not offered Delete', async () => {
   await screen.findByText('Weekly sync')
   expect(screen.queryByRole('button', { name: 'Delete note' })).toBeNull()
 })
+
+const DRAFT = { id: 'd1', kind: 'task', state: 'draft', title: 'Move M3', due: '2027-01-01', words: 'by Friday', owner: { name: 'Speaker 1', person_id: null }, quote: { text: 'by Friday', speaker: 'A', at: 1 }, can_decide: false }
+
+test('the speaker panel stays closed until asked, so the task table has the full width', async () => {
+  open({ can_name: true, names_confirmed: false, held: true, voices: {}, items: [DRAFT], lines: [{ seq: 1, speaker: 'A', start: 0, end: 4, text: 'Hello' }] })
+  await screen.findByText('Move M3')
+  expect(screen.queryByRole('button', { name: 'Confirm names' })).toBeNull()
+})
+
+test('the owner is plain text, the due date shows once, and cells carry labels for the phone', async () => {
+  open({ can_name: true, items: [DRAFT] })
+  const owner = await screen.findByRole('button', { name: 'Speaker 1' })
+  expect(owner.className).not.toContain('underline')
+  expect(screen.queryByText(/by Friday:/)).toBeNull()
+  expect(screen.getAllByText('Due').length).toBe(2)
+  expect(screen.getAllByText('Due').at(-1)?.className).toContain('sm:hidden')
+})
+
+test('sample text is marked on each row, not by one banner only', async () => {
+  open({ heard_by: null, items: [DRAFT], lines: [{ seq: 1, speaker: 'A', start: 0, end: 4, text: 'Hello' }] })
+  await screen.findByText('Move M3')
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Open transcript' }))
+  expect(screen.getAllByText('Sample').length).toBeGreaterThanOrEqual(2)
+})
+
+test('the recording is played from a Walbox button, not the system bar', async () => {
+  open({ lines: [] })
+  await screen.findByText('Weekly sync')
+  expect(screen.getByRole('button', { name: 'Play recording' })).toBeTruthy()
+  expect(document.querySelector('audio')?.hasAttribute('controls')).toBe(false)
+})

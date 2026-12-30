@@ -21,7 +21,7 @@ afterAll(() => {
   Object.assign(globalThis, { fetch: original.fetch, XMLHttpRequest: original.xhr })
 })
 
-test.skipIf(!python)('a recording uploaded at 06:47 on 14 Dec shows "tomorrow: Tue 15 Dec"', async () => {
+test.skipIf(!python)('a recording uploaded at 06:47 on 14 Dec shows "Tue 15 Dec"', async () => {
   const running = Bun.spawn([python!, '-m', 'tests.serve_for_web'], { cwd: join(import.meta.dir, '../../../../../../service'), stdout: 'pipe' })
   service = running
   const port = new TextDecoder().decode((await running.stdout.getReader().read()).value).trim()
@@ -64,6 +64,6 @@ test.skipIf(!python)('a recording uploaded at 06:47 on 14 Dec shows "tomorrow: T
   fireEvent.change(document.querySelector('input[type=file]')!, { target: { files: [new File(['abc'], 'sync.wav', { type: 'audio/wav' })] } })
   await userEvent.click(screen.getByRole('checkbox'))
   fireEvent.click(screen.getByRole('button', { name: 'Upload and process' }))
-  expect(await screen.findByText('tomorrow: Tue 15 Dec', undefined, { timeout: 25_000 })).toBeTruthy()
-  expect(screen.getByText('in two days: Wed 16 Dec')).toBeTruthy()
+  expect(await screen.findByText('Tue 15 Dec', undefined, { timeout: 25_000 })).toBeTruthy()
+  expect(screen.getByText('Wed 16 Dec')).toBeTruthy()
 }, 40_000)

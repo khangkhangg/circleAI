@@ -49,6 +49,7 @@ class Activity(unittest.TestCase):
         self.name(self.upload())
         [note] = self.call("GET", "/notes")[1]["notes"]
         self.assertEqual((note["tasks"], note["to_decide"]), (2, 2))
+        self.assertEqual(note["drafts"], 0)
 
     def test_tasks_from_a_private_1_to_1_are_marked_for_outsiders_only(self):
         self.name(self.upload(type="one_to_one", second_person="daniel"))

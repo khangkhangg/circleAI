@@ -70,6 +70,7 @@ export function AskPage() {
             <SuggestedQuestions onAsk={setTyped} words={(kinds.data?.rows ?? []).filter((row) => row.count > 0).map((row) => row.kind).slice(0, 3)} />
             <SearchHits query={typed} hits={hits.data?.hits} loading={hits.isFetching} error={hits.error} onRetry={() => void hits.refetch()} />
           </div>
+          {(kinds.data?.rows ?? []).some((row) => row.count > 0) ? (
           <details className="group shrink-0 border-t border-border px-6" open={Boolean(typed) && !hits.isFetching && hits.data?.hits.length === 0}>
             <summary className="flex min-h-control cursor-pointer list-none items-center gap-2 text-sm font-medium text-muted-foreground">
               <ChevronRightIcon className="group-open:rotate-90" />
@@ -77,6 +78,7 @@ export function AskPage() {
             </summary>
             <MemoryPage bare saved={found.data.questions} />
           </details>
+        ) : null}
         </div>
         <div className="shrink-0 border-t border-border bg-background px-6 py-3">
           <AskInput placeholder={t('Search what the team recorded')} scope={project} initial={typed} onType={keep} onAsk={(question) => { if (question.trim()) { setTyped(question.trim()); keep(question, 0) } }} />

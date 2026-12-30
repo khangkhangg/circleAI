@@ -57,7 +57,8 @@ test('Ask without a model keeps its title and box, says so, and searches what th
 test('Ask without a model offers no chips when the project has nothing recorded', async () => {
   answer([[/\/asks$/, { ai: 'off', questions: [] }], [/\/memory$/, { ai: 'off', state: 'off', waiting: [], unreadable: [], newest: null, recordings: '', rows: [{ kind: 'Tasks', detail: '', count: 0 }] }]])
   show('/projects/p1/ask', <AskPage />, '/projects/:projectId/ask')
-  expect(await screen.findByText('What search covers')).toBeTruthy()
+  expect(await screen.findByText(/No AI model set up/)).toBeTruthy()
+  expect(screen.queryByText('What search covers')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Tasks' })).toBeNull()
   expect(screen.queryByRole('group', { name: 'Suggested questions' })).toBeNull()
 })

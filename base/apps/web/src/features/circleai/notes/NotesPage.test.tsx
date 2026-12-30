@@ -65,3 +65,10 @@ test('the Docs filter has no empty People and Result columns, and note rows stay
   expect(await screen.findByText('Weekly sync')).toBeTruthy()
   expect(screen.getByText('Weekly sync').className).not.toContain('line-clamp-2')
 })
+
+test('the Result column counts waiting drafts, and says nothing when there is nothing', async () => {
+  serve([{ ...note('n1', 'Weekly sync', 'meeting'), drafts: 4 }, note('n2', 'Quick thought', 'voice_memo')], [])
+  mountAt('')
+  expect(await screen.findByText('4 drafts')).toBeTruthy()
+  expect(screen.queryByText('No tasks')).toBeNull()
+})

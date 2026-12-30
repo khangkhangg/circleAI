@@ -2,6 +2,8 @@ import { usePrivacy } from '../settings/api'
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
+import { Breadcrumb } from '../components/labels'
+import { PageTitle } from '../components/PageTitle'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
@@ -96,11 +98,18 @@ export function UploadPage() {
       group: index < 5 ? t('Recent') : t('All projects'),
     })),
   ]
+  const missing = !file ? t('Choose a file to upload') : !title.trim() ? t('Add a title') : askConsent && !consent ? t('Tick the box to upload') : t('Pick a person')
   const ready = file && title.trim() && (consent || !askConsent) && (type !== 'one_to_one' || second)
   return (
-    <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto p-6">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      {params.get('project') ? null : (
+        <header className="flex h-header shrink-0 items-center border-b border-border px-6">
+          <Breadcrumb items={[{ label: t('Notes'), to: '/notes' }, { label: t('Upload a recording') }]} />
+        </header>
+      )}
+      <div className="flex flex-1 flex-col items-center p-6">
       <div className="flex w-full max-w-lg flex-col gap-4">
-        <h1 className="text-2xl font-semibold">{t('Upload a recording')}</h1>
+        <PageTitle>{t('Upload a recording')}</PageTitle>
         <PrivacyLine {...privacy} />
         {file ? (
           percent !== undefined ? <UploadArea file={file.name} percent={percent} error={error} onRetry={() => void send()} onCancel={() => navigate(-1)} /> : (
@@ -133,14 +142,14 @@ export function UploadPage() {
         {type === 'one_to_one' ? <Pick label={t('Second person')} value={second} items={[{ value: '', label: t('Pick a person') }, ...(members.data ?? []).map((member) => ({ value: member.id, label: member.name }))]} onPick={setSecond} /> : null}
         {type === 'meeting' ? (
           <RadioGroup aria-label={t('Who can see this')} value={share} onValueChange={(next) => setShare(next === 'project' ? 'project' : 'me')} className="flex flex-col gap-2">
-            <label className="flex min-h-control items-start gap-2 rounded-md border border-control-edge p-3">
+            <label className="flex min-h-control items-start gap-2 rounded-md border border-control-edge p-3 max-sm:min-h-11">
               <RadioGroupItem value="me" />
               <span className="flex flex-col">
                 <span className="font-medium">{t('Only me')}</span>
                 <span className="text-muted-foreground">{t('Only you can see this note, its transcript and its audio.')}</span>
               </span>
             </label>
-            <label className="flex min-h-control items-start gap-2 rounded-md border border-control-edge p-3">
+            <label className="flex min-h-control items-start gap-2 rounded-md border border-control-edge p-3 max-sm:min-h-11">
               <RadioGroupItem value="project" disabled={!project} />
               <span className="flex flex-col">
                 <span className="font-medium">{t("This project's members")}</span>
@@ -154,7 +163,13 @@ export function UploadPage() {
           <p className="text-muted-foreground">{t(WHO[type])}</p>
         )}
         {askConsent ? (
-          <label className="flex min-h-control items-center gap-2"><Checkbox checked={consent} onCheckedChange={(on) => setConsent(on === true)} />{t('Everyone in this meeting agreed to be recorded')}</label>
+          <label className="flex min-h-control items-start gap-2 max-sm:min-h-11 max-sm:items-center">
+              <Checkbox checked={consent} onCheckedChange={(on) => setConsent(on === true)} />
+              <span className="flex flex-col">
+                <span>{t('Everyone in this meeting agreed to be recorded')}</span>
+                <span className="text-sm text-muted-foreground">{t("We ask because a recording holds other people's voices.")}</span>
+              </span>
+            </label>
         ) : null}
         <Button
           className={error && percent !== undefined ? 'invisible' : undefined}
@@ -163,10 +178,9 @@ export function UploadPage() {
         >
           {t('Upload and process')}
         </Button>
-        {file && title.trim() && askConsent && !consent && percent === undefined ? (
-          <p className="text-sm text-muted-foreground">{t('Tick the box to upload')}</p>
-        ) : null}
+        {!ready && percent === undefined ? <p className="text-sm text-muted-foreground">{missing}</p> : null}
         {error && percent === undefined ? <p role="alert" className="text-destructive">{error}</p> : null}
+      </div>
       </div>
     </div>
   )

@@ -224,6 +224,7 @@ export default function App() {
                 <Route path="notes" element={<NotesPage />} />
                 <Route path="notes/upload" element={<UploadPage />} />
                 <Route path="notes/:noteId" element={<NotePage />} />
+                <Route path="recordings" element={<Navigate to="/notes" replace />} />
                 <Route path="projects/:projectId/notes" element={<NotesPage />} />
                 <Route path="projects/:projectId/activity" element={<ActivityPage />} />
                 <Route path="projects/:projectId/home" element={<HomePage />} />

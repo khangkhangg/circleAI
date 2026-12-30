@@ -43,7 +43,7 @@ export function Skeleton({ rows = 6, onRetry, after = 10_000 }: { rows?: number;
 export function Banner({ tone, children, action }: { tone: 'error' | 'warning' | 'note'; children: ReactNode; action?: ReactNode }) {
   return (
     <div role={tone === 'error' ? 'alert' : 'status'} className={cn('flex min-h-9 w-full shrink-0 items-center gap-2 border-b border-border px-6 py-1', tone === 'error' ? 'bg-danger-tint' : tone === 'warning' ? 'bg-warn-tint' : 'bg-sunken')}>
-      {tone === 'note' ? <span className="size-2.5 rounded-full bg-destructive" /> : <WarnIcon className={tone === 'error' ? 'text-destructive' : 'text-warn'} />}
+      {tone === 'note' ? <span className="size-2.5 rounded-full bg-muted-foreground" /> : <WarnIcon className={tone === 'error' ? 'text-destructive' : 'text-warn'} />}
       <span className="min-w-0 flex-1">{children}</span>
       {action}
     </div>

@@ -27,6 +27,7 @@ import { DueCell } from './DueCell'
 import { Breadcrumb, StatusBadge, AiBadge, Avatar } from '../components/labels'
 import { useWidthBelow } from '../shell/ShellFrame'
 import { useProjects } from '@/features/tasks/api/projects'
+import { AudioPlayer } from './AudioPlayer'
 import { SpeakerPanel } from './SpeakerPanel'
 import { PAGE_TITLE } from '../components/PageTitle'
 import { SECTION_TITLE } from '../components/SectionTitle'
@@ -37,12 +38,16 @@ import { t, tn } from '@/features/circleai/i18n'
 
 const ITEM_GRID = 'grid gap-2 border-b border-border py-3 sm:grid-cols-(--item-columns)'
 
+const Label = ({ children }: { children: string }) => <span className="text-xs font-medium text-muted-foreground sm:hidden">{children}</span>
+
+const SampleChip = () => <span className="rounded-sm border border-border-strong px-1 text-xs font-medium text-muted-foreground">{t('Sample')}</span>
+
 /** Note-default and Note-drafts: the tasks and date changes that came out of this meeting. */
-function Items({ title, items, noteId, clip, onOwner }: { title: string; items: Item[]; noteId: string; clip: ReturnType<typeof useClip>; onOwner?: () => void }) {
+function Items({ title, items, noteId, clip, onOwner, sample }: { title: string; items: Item[]; noteId: string; clip: ReturnType<typeof useClip>; onOwner?: () => void; sample?: boolean }) {
   return (
     <section className="flex flex-col">
       <h2 className={SECTION_TITLE}>{title}</h2>
-      <div className={`${ITEM_GRID} bg-sunken px-2 text-xs font-medium text-muted-foreground`}><span>{t('Task or change')}</span><span>{t('Owner')}</span><span>{t('Due')}</span></div>
+      <div className={`${ITEM_GRID} bg-sunken px-2 text-xs font-medium text-muted-foreground max-sm:hidden`}><span>{t('Task or change')}</span><span>{t('Owner')}</span><span>{t('Due')}</span></div>
       {items.map((item) => {
         const name = item.kind === 'task' ? item.title : sentence(item)
         return (
@@ -50,13 +55,12 @@ function Items({ title, items, noteId, clip, onOwner }: { title: string; items: 
             <span className="flex min-w-0 flex-col items-start gap-1">
               <span className="flex flex-wrap items-center gap-2 font-medium">
                 {item.state === 'proposed' ? <Link to={`/inbox/${item.id}`} className="touch:inline-flex touch:min-h-control touch:items-center">{name}</Link> : name}
-                {item.state === 'applied' ? <AiBadge /> : <StatusBadge kind={item.state} />}
+                {item.state === 'applied' ? <AiBadge /> : <StatusBadge kind={item.state} />}{sample ? <SampleChip /> : null}
               </span>
               {item.quote ? <QuoteChip who={firstName(item.quote.speaker)} at={clock(item.quote.at)} text={item.quote.text} playing={clip.second(noteId, item.quote.at) !== undefined} onClick={() => { if (item.quote) clip.toggle(noteId, item.quote.at, 10) }} /> : null}
-              {item.words && item.due ? <span className="text-sm text-muted-foreground">{item.words}: {shortDay(item.due)}</span> : null}
             </span>
-            <span className="flex items-center gap-2">{item.owner.name ? <Avatar name={item.owner.name} /> : null}{item.owner.name && onOwner ? <Button variant="link" className="h-auto px-0 touch:min-h-control" onClick={onOwner}>{item.owner.name}</Button> : item.owner.name ?? t('No owner')}</span>
-            <DueCell item={item} />
+            <span className="flex items-center gap-2"><Label>{t('Owner')}</Label>{item.owner.name ? <Avatar name={item.owner.name} /> : null}{item.owner.name && onOwner ? <Button variant="ghost" className="h-auto px-0 font-normal text-foreground hover:bg-transparent touch:min-h-control" onClick={onOwner}>{item.owner.name}</Button> : item.owner.name ?? t('No owner')}</span>
+            <span className="flex items-center gap-2"><Label>{t('Due')}</Label><DueCell item={item} /></span>
           </div>
         )
       })}
@@ -86,7 +90,6 @@ export function NotePage() {
     },
   })
   const [shown, setShown] = useState<boolean>()
-  const sheet = useWidthBelow(1100)
   const phone = useWidthBelow(768)
   const touch = useCoarsePointer()
   const [focus, setFocus] = useState<number | null>(null)
@@ -113,6 +116,7 @@ export function NotePage() {
   if (query.isError) return <EmptyState locked title={workspace.role === 'guest' ? t('This meeting is internal to {name}.', { name: workspace.name }) : t('You cannot see this note.')} />
   const note = query.data
   if (!note) return <Skeleton />
+  const sample = note.state === 'done' && !note.heard_by
   const labels = [...new Set(note.lines.map((line) => line.speaker))].sort()
   const nameOf = (label: string) => note.voices[label]?.name ?? label
   const last = note.lines.at(-1)
@@ -126,7 +130,7 @@ export function NotePage() {
   const canName = note.can_name && note.lines.length > 0 && !note.held
   // the panel opens by itself beside a wide note that still needs names; a sheet waits for a tap
   const onOwner = canName ? () => setShown(true) : undefined
-  const panelOpen = canName && (shown ?? (!note.names_confirmed && !sheet))
+  const panelOpen = canName && (shown ?? false)
   const inProject = projects?.find((item) => item.id === note.project_id)
   return (
     <div className="flex min-h-0 flex-1">
@@ -161,19 +165,20 @@ export function NotePage() {
         </section>
       ) : null}
       {canName && !note.names_confirmed && !panelOpen && unmatched ? <Button variant="outline" className="self-start text-warn" onClick={() => setShown(true)}>{tn(unmatched, '{count} speaker not matched', '{count} speakers not matched')}</Button> : null}
-        {drafts.length ? <Items title={t('Tasks and changes, {length}', { length: tn(drafts.length, '{count} draft', '{count} drafts') })} items={drafts} noteId={note.id} clip={clip} onOwner={onOwner} /> : null}
+        {drafts.length ? <Items sample={sample} title={t('Tasks and changes, {length}', { length: tn(drafts.length, '{count} draft', '{count} drafts') })} items={drafts} noteId={note.id} clip={clip} onOwner={onOwner} /> : null}
         {waiting.length + applied.length ? <p className="font-medium">{waiting.length + applied.length} {waiting.length + applied.length === 1 ? t('task or change') : t('tasks and changes')}: {applied.length} {t('applied,')} {waiting.length} {waiting.length === 1 ? t('waits') : t('wait')} {t('for a decision')}</p> : null}
-        {waiting.length ? <Items title={t('Waits for a decision')} items={waiting} noteId={note.id} clip={clip} onOwner={onOwner} /> : null}
-        {applied.length ? <details className="group max-w-3xl"><summary className="flex min-h-row cursor-pointer list-none items-center gap-2 py-2"><ChevronRightIcon className="group-open:rotate-90" />{t('{length} applied', { length: applied.length })}</summary><Items title={t('Applied')} items={applied} noteId={note.id} clip={clip} onOwner={onOwner} /></details> : null}
+        {waiting.length ? <Items sample={sample} title={t('Waits for a decision')} items={waiting} noteId={note.id} clip={clip} onOwner={onOwner} /> : null}
+        {applied.length ? <details className="group max-w-3xl"><summary className="flex min-h-row cursor-pointer list-none items-center gap-2 py-2"><ChevronRightIcon className="group-open:rotate-90" />{t('{length} applied', { length: applied.length })}</summary><Items sample={sample} title={t('Applied')} items={applied} noteId={note.id} clip={clip} onOwner={onOwner} /></details> : null}
         {note.summary ? <section className="flex max-w-3xl flex-col gap-1"><h2 className={SECTION_TITLE}>{t('Summary')}</h2><RichField framed={false} id={`note-summary-${note.id}`} value={note.summary} label={t('Summary')} readOnly /></section> : null}
-      {!note.lines.length && note.state !== 'uploading' ? <audio controls preload="metadata" aria-label={t('Recording')} src={`/ai/workspaces/${workspace.id}/notes/${note.id}/audio`} className="w-full max-w-3xl" /> : null}
+      {!note.lines.length && note.state !== 'uploading' ? <AudioPlayer src={`/ai/workspaces/${workspace.id}/notes/${note.id}/audio`} /> : null}
       {note.lines.length ? (
         <section className="flex max-w-3xl flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2"><h2 className={SECTION_TITLE}>{t('Transcript')} <span className="text-sm font-normal text-muted-foreground">{last ? t('{n1} long', { n1: clock(last.end) }) : ''}</span></h2><Button variant="link" className="ml-auto" aria-expanded={open} onClick={() => setTranscript(!open)}>{open ? t('Close transcript') : t('Open transcript')}</Button>{touch ? null : <span data-key-hint className="text-sm font-normal text-muted-foreground"><Kbd>J</Kbd> <Kbd>K</Kbd> {t('to move,')} <Kbd>Enter</Kbd> {t('to play')}</span>}</div>
-          <audio controls preload="metadata" aria-label={t('Recording')} src={`/ai/workspaces/${workspace.id}/notes/${note.id}/audio`} className="w-full max-w-3xl" />
+          <div className="flex flex-wrap items-center gap-2"><h2 className={SECTION_TITLE}>{t('Transcript')} <span className="text-sm font-normal text-muted-foreground">{last ? t('{n1} long', { n1: clock(last.end) }) : ''}</span></h2><Button variant="ghost" className="ml-auto" aria-expanded={open} onClick={() => setTranscript(!open)}>{open ? t('Close transcript') : t('Open transcript')}</Button>{touch ? null : <span data-key-hint className="text-sm font-normal text-muted-foreground"><Kbd>J</Kbd> <Kbd>K</Kbd> {t('to move,')} <Kbd>Enter</Kbd> {t('to play')}</span>}</div>
+          <AudioPlayer src={`/ai/workspaces/${workspace.id}/notes/${note.id}/audio`} />
           {(open ? note.lines : []).map((line, index) => (
             <div key={line.seq} data-line={index}><TranscriptLine backs={focus === index} at={clock(line.start)} text={line.text} onPlay={() => clip.toggle(note.id, line.start)} playing={clip.second(note.id, line.start) !== undefined} speaker={note.lines[index - 1]?.speaker === line.speaker ? undefined : canName ? <Button variant="ghost" className="h-auto justify-start px-0 text-muted-foreground hover:bg-transparent hover:underline focus-visible:underline touch:min-h-control" onClick={() => setShown(true)}>{nameOf(line.speaker)}</Button> : nameOf(line.speaker)}>
-            {note.can_name ? (
+            {sample ? <SampleChip /> : null}
+              {note.can_name ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={t('Change the speaker of the line at {n1}', { n1: clock(line.start) })}><MoreIcon /></Button>} />
                   <DropdownMenuContent align="end">{labels.filter((label) => label !== line.speaker).map((label) => <DropdownMenuItem key={label} onClick={() => run.mutate({ path: `lines/${line.seq}`, method: 'PUT', body: { speaker: label } })}>{t('Said by')} {nameOf(label)}</DropdownMenuItem>)}</DropdownMenuContent>

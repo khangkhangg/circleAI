@@ -52,7 +52,14 @@ const open = () => renderWithWorkspace(<ShortcutProvider><Routes><Route path="/n
 // a wide window: no width query matches
 const wide = () => { window.matchMedia = ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia }
 
+// the panel opens on request, so the first step opens it
+async function openPanel() {
+  const button = await screen.findByRole('button', { name: /not matched|Confirm names|Change names/ })
+  if (/not matched|Change names/.test(button.textContent ?? '')) fireEvent.click(button)
+}
+
 async function choose(card: string, option: string) {
+  await openPanel()
   const section = await screen.findByRole('region', { name: card })
   fireEvent.click(section.querySelector('button[role="combobox"]') as HTMLElement)
   fireEvent.click(await screen.findByRole('option', { name: new RegExp(option) }))
@@ -63,6 +70,7 @@ test('the picker lists people with their role in grey, and a pick names every li
   wide()
   const posts = serve(note())
   open()
+  await openPanel()
   const section = await screen.findByRole('region', { name: 'Speaker 1' })
   expect(section.textContent).toContain('Not matched')
   fireEvent.click(section.querySelector('button[role="combobox"]') as HTMLElement)

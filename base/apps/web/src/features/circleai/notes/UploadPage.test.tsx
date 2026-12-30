@@ -63,3 +63,21 @@ test('the visibility choice names who sees the note, and project members wait fo
   expect(screen.getByText('Pick a project first.')).toBeTruthy()
   expect(await screen.findByText('Audio is sent to Gemini')).toBeTruthy()
 })
+
+test('the page has a 56 px header with the crumb and one 20 px title, and the consent row is 44 px on a phone', async () => {
+  mount()
+  const title = await screen.findByRole('heading', { name: 'Upload a recording' })
+  expect(title.className).toContain('text-xl')
+  const crumb = screen.getByRole('link', { name: 'Notes' })
+  expect(crumb.closest('header')?.className).toContain('h-header')
+  expect(crumb.getAttribute('href')).toBe('/notes')
+  expect(screen.getByRole('checkbox').closest('label')?.className).toContain('max-sm:min-h-11')
+})
+
+test('the consent row says why, and the disabled button says what is missing', async () => {
+  mount()
+  expect(await screen.findByText('Choose a file to upload')).toBeTruthy()
+  const input = document.querySelector('input[type=file]') as HTMLInputElement
+  await userEvent.setup().upload(input, new File(['abc'], 'sync.m4a', { type: 'audio/mp4' }))
+  expect(await screen.findByText(/We ask because a recording holds other people's voices/)).toBeTruthy()
+})
