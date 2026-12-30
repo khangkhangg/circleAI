@@ -32,6 +32,7 @@ export function PageLinkDialog({
   onClose: () => void
 }) {
   const [query, setQuery] = useState('')
+  const [now] = useState(() => Date.now()) // read once so the 'Edited' text holds still while the dialog is open
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -62,7 +63,7 @@ export function PageLinkDialog({
                     {path ? t('in {path}', { path }) : null}
                   </span>
                   <span className="hidden shrink-0 whitespace-nowrap text-xs text-muted-foreground/50 sm:inline">
-                    {t('Edited {when}', { when: relativeEditTime(Date.parse(page.updated_at), Date.now()) })}
+                    {t('Edited {when}', { when: relativeEditTime(Date.parse(page.updated_at), now) })}
                   </span>
                 </span>
               </CommandItem>

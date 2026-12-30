@@ -1,5 +1,6 @@
 import { afterEach, expect, spyOn, test } from 'bun:test'
 import { act, cleanup } from '@testing-library/react'
+import { useEffect } from 'react'
 import { toast } from 'sonner'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { useUndoRemove } from './removeUndo'
@@ -10,7 +11,8 @@ test('every delete gets its own Undo toast, with the title for one task and a co
   const custom = spyOn(toast, 'custom').mockReturnValue('id')
   let remove: ReturnType<typeof useUndoRemove> = () => {}
   function Probe() {
-    remove = useUndoRemove('w1')
+    const hook = useUndoRemove('w1')
+    useEffect(() => { remove = hook }, [hook])
     return null
   }
   renderWithWorkspace(<Probe />, { role: 'owner', path: '/' })

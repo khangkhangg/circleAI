@@ -13,6 +13,7 @@ from .objectives import QUIET_DAYS, amount, gone, is_admin, key_result, now, num
 from .work import audit
 
 DUE_SOON_DAYS = 14
+INSIGHTS_MILESTONE_READS = 120  # cold milestone reads one Insights call may make: about 5 s on the Pi at 8 at once, 300 ms each (estimate)
 MAX_PROJECTS = 50  # D181: Projects and Insights read the 50 most recently active
 WORK_SECONDS = 10
 HEADER_SECONDS = 60  # a project past the 50 rows only feeds the header counts
@@ -115,8 +116,10 @@ def leads_of(base, kept, live, objectives):
     return sorted(people, key=lambda x: (-x["projects"], x["name"] or ""))
 
 
-def project_rows(base, period, today, only=None, archived=False, meta=None, cursor=0, team=None, lead=None, objective=None, whole=False):
+def project_rows(base, period, today, only=None, archived=False, meta=None, cursor=0, team=None, lead=None, objective=None, whole=False, milestone_cap=None):
     """The rows are built once per reader and filters, then each cursor page is a slice of them."""
+    if milestone_cap is not None:  # a partial read must not enter the row cache
+        return _project_rows(base, period, today, only, archived, meta, cursor, team, whole, milestone_cap)
     if only or meta is None:
         return _project_rows(base, period, today, only, archived, meta, cursor, team, whole)
     r = base.reader
@@ -146,7 +149,7 @@ def project_rows(base, period, today, only=None, archived=False, meta=None, curs
     return found, objectives
 
 
-def _project_rows(base, period, today, only=None, archived=False, meta=None, cursor=0, team=None, whole=False):
+def _project_rows(base, period, today, only=None, archived=False, meta=None, cursor=0, team=None, whole=False, cap=None):
     db, reader = base.db, base.reader
     start, end = period_range(period)
     kept, objectives = stored(base), goals(base, period, today, only)
@@ -181,12 +184,14 @@ def _project_rows(base, period, today, only=None, archived=False, meta=None, cur
             used.add(i)
             if age >= HEADER_SECONDS:
                 old.append(i)
-    base.prefetch(ids)
+    base.prefetch(ids, cap)
+    if meta is not None and cap is not None:
+        meta["unread"] = base.unread
     if old:
         renew(base, old, head)
     def look(project):
         tasks, milestones = base.work(project["id"])
-        if project["id"] not in used:  # a copy that was used keeps its own age
+        if project["id"] not in used and project["id"] not in base.unread:  # a copy that was used keeps its own age
             _WORK[key(project["id"])] = (now, (tasks, milestones))
         own = kept.get(project["id"], {})
         due = max((m["target_at"][:10] for m in milestones if m.get("target_at")), default=None)
@@ -417,7 +422,9 @@ def insights(base, period, today=None):
     today, reader, db = today or local_today(), base.reader, base.db
     if reader.role == "guest":
         raise Refused(403, "You cannot see this page.")
-    projects, objectives = project_rows(base, period, today, meta={}, whole=True)
+    meta = {}
+    projects, objectives = project_rows(base, period, today, meta=meta, whole=True, milestone_cap=INSIGHTS_MILESTONE_READS)
+    unread = meta["unread"]  # their dates are still being counted: no due date or late claim is made about them
     passed, _ = gone(period, today)
     hidden = {r["key"] for r in rows(db, "SELECT key, until FROM insight_states WHERE workspace_id = ?", reader.workspace_id)
               if r["until"] in (None, period)}
@@ -484,7 +491,7 @@ def insights(base, period, today=None):
         row(improvements, f"target:{k['id']}", f"{k['name']} has no target", o["name"], k["owner"]["id"],
             action="target" if is_admin(reader) else None, result_id=k["id"], can_hide=is_admin(reader))
     for p in projects:  # 8: no lead or no due date
-        missing = " and ".join(x for x in ("no lead" if not p["lead"] else "", "no due date" if not p["due"] else "") if x)
+        missing = " and ".join(x for x in ("no lead" if not p["lead"] else "", "no due date" if not p["due"] and p["id"] not in unread else "") if x)
         if missing and not p["finished"]:
             row(improvements, f"setup:{p['id']}", f"{p['name']} has {missing}", "Open the project to set it.",
                 owner_of_workspace, "project", project_id=p["id"], can_hide=is_admin(reader))
@@ -526,7 +533,7 @@ def insights(base, period, today=None):
         if late:
             row(improvements, f"quality:blocked:{p['id']}", f"{p['name']} has {plural(len(late), 'test')} blocked over {quality.BLOCKED_DAYS} days",
                 f"{late[0]['title']}, blocked {plural(late[0]['days'], 'day')}.", lead, "project", project_id=p["id"], can_hide=is_admin(reader))
-    return {"period": period, "problems": problems, "improvements": improvements, "summary": f"{sum(1 for p in projects if p['serves'])} of {plural(len(projects), 'project')} serve an objective.", "due": due}
+    return {"period": period, "problems": problems, "improvements": improvements, "partial": bool(unread), "skipped": len(unread), "summary": f"{sum(1 for p in projects if p['serves'])} of {plural(len(projects), 'project')} serve an objective.", "due": due}
 
 
 def hide(db, reader, body):

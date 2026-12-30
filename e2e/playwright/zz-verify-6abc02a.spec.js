@@ -173,15 +173,15 @@ run('board-redirect', async (c) => {
 // 'h' header-lead-objective (fails today until builder BR's fix)
 run('header-lead-objective', async (c) => {
   await c.go('/projects', 3500);
-  const av = c.page.locator('[aria-label*="lead" i] button, button[aria-label*="Lead" i], [data-lead] button').first();
+  const av = c.page.locator('button[aria-label*=" objectives"]').first();
   await av.click(); await c.page.waitForTimeout(2500);
   const url = c.page.url();
   const cnt = await c.page.evaluate(() => (document.body.innerText.match(/Showing[^\n]*/) || [''])[0]);
   await c.shot('lead');
-  await c.page.getByRole('button', { name: /^Clear/ }).first().click();
-  await c.page.waitForTimeout(1500);
-  await c.page.getByRole('combobox', { name: /Objective/i }).or(c.page.getByRole('button', { name: /Objective/i })).first().click();
-  await c.page.getByRole('option', { name: /No objective/ }).or(c.page.getByRole('menuitem', { name: /No objective/ })).first().click();
+  await c.page.getByRole('button', { name: /All objectives/ }).first().click();
+  await c.page.waitForTimeout(800);
+  await c.shot('menu');
+  await c.page.locator('[role=option],[role=menuitem],[role=menuitemradio]').filter({ hasText: /No objective/ }).first().click();
   await c.page.waitForTimeout(3000);
   const n = (await listRows(c.page)).length;
   await c.shot('noobj');
@@ -192,8 +192,13 @@ run('header-lead-objective', async (c) => {
 // 'i' empty-filter (fails today until builder BR's fix)
 run('empty-filter', async (c) => {
   await c.go('/projects', 3500);
-  const q = 'zzzz-nomatch-' + Date.now();
-  await c.page.getByPlaceholder(/Search/i).first().fill(q);
+  // spec fix: this build has no search box, so combine a lead with no objectives and a real objective
+  await c.page.locator('button[aria-label*=" objectives"]').nth(1).click();
+  await c.page.waitForTimeout(2000);
+  await c.page.getByRole('button', { name: /objectives$/i }).filter({ hasText: /All objectives/ }).first().click();
+  await c.page.waitForTimeout(800);
+  const opt = c.page.locator('[role=option],[role=menuitem],[role=menuitemradio]').filter({ hasNotText: /All objectives|No objective/ }).first();
+  await opt.click();
   await c.page.waitForTimeout(3000);
   await c.shot('empty');
   const txt = await c.page.evaluate(() => document.body.innerText);

@@ -15,8 +15,8 @@ CircleAI has two parts. The base app (called Orbit in its docs) holds chat, docs
 You need a Linux server, a DNS name that points to it, Docker Compose, and ports 80 and 443 open. The commands below come from `base/docs/self-hosting.md` and `base/deploy/compose.yaml`.
 
 ```sh
-git clone https://github.com/coollabsio/orbit.git
-cd orbit
+git clone https://github.com/khangkhangg/circleAI.git
+cd circleAI/base
 cp deploy/.env.example deploy/.env
 ```
 
@@ -30,7 +30,7 @@ docker compose --env-file deploy/.env -f deploy/compose.yaml logs orbit
 
 The log prints a one-time setup URL. Open it and create the root account. Then check `https://<your domain>/health/ready`.
 
-Without `ORBIT_IMAGE` set, use `up -d --build` and Compose builds from source, which is slow. The clone URL above is the upstream project. Whether CircleAI has its own public repo or image is not documented yet.
+Without `ORBIT_IMAGE` set, use `up -d --build` and Compose builds from source, which is slow. The clone URL above is this project. The base app comes from the upstream Orbit project (`coollabsio/orbit`), and the image name in the table below is the upstream image. CircleAI has no image of its own yet.
 
 ## Running the CircleAI service
 
@@ -167,7 +167,7 @@ Not documented yet. See the open questions below.
 ## Open questions
 
 - Where to report bugs, and a security contact.
-- The public repo name, and whether CircleAI has its own image. The clone URL above is the upstream Orbit one.
+- Whether CircleAI will publish its own image. Today the only published image is the upstream Orbit one.
 - Releases of the service, if any, and how to unpack one.
 - A scripted backup or restore for the service, and a systemd or Compose unit for it.
 - The nginx route for `/ai/` as a file in the repo. Today it exists only on our Pi.

@@ -92,7 +92,11 @@ export function ObjectivesPage() {
   const setPicked = (next: { result?: string; objective?: string; fresh?: boolean }) => {
     setPickedState(next)
     setParams((old) => {
-      for (const key of ['result', 'objective'] as const) next[key] ? old.set(key, next[key]) : old.delete(key)
+      for (const key of ['result', 'objective'] as const) {
+        const value = next[key]
+        if (value) old.set(key, value)
+        else old.delete(key)
+      }
       return old
     }, { replace: true })
   }

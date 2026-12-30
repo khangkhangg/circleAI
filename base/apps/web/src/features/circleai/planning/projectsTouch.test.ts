@@ -20,3 +20,8 @@ test('the status badge has a 44 px hit area on touch and below 1200 px, whatever
   expect(tip).toContain('after:absolute')
   expect(tip).toContain('after:-inset-3')
 })
+
+test('the Projects header chips and lead avatars keep a 44 px target on touch', async () => {
+  expect(await source('./ObjectiveChips.tsx')).toContain('h-8 touch:h-control')
+  expect(await source('./LeadStack.tsx')).toContain('touch:after:-inset-2')
+})

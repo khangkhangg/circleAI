@@ -29,3 +29,45 @@ There are far more than the 10 expected, because oxlint's default rules also run
 | TDZ access | 3 | `WorkPage.tsx:252-253` | Variable read before init inside a closure. Check, may be a real bug. |
 
 Counts are approximate, taken from one run. Run `bun run lint` for exact lines.
+
+## After CM
+
+Count went from 140 to 134 warnings (`bun run lint`, one run).
+
+Fixed:
+
+| Rule | File | Fix |
+| --- | --- | --- |
+| react/purity | `docs/components/PageLinkDialog.tsx` | `Date.now()` read once in a `useState` initializer, so "Edited {when}" holds still while the dialog is open. New `PageLinkDialog.test.tsx` |
+| no-unused-expressions | `planning/ObjectivesPage.tsx` | ternary used as a statement became `if / else` |
+| no-unused-expressions | `workload/TeamLoadBlock.tsx` | same |
+| react/globals | `work/removeUndo.test.tsx`, `workload/workloadDedupe.test.tsx` | the test probe now writes its outer variable in an effect, not in render |
+| exhaustive-deps | `palette/Palette.tsx:64` | effect keys on `openProjectId`, the same value it already used |
+
+No-unused-vars: the only one left is `WorkPage.tsx:633`, which this batch was told not to touch.
+
+Not fixed, exhaustive-deps:
+
+| File | Reason |
+| --- | --- |
+| `home/undoToast.tsx:16` | `start` and `stop` are new functions each render. Adding them would restart the Undo timer on every render. Needs refs or `useEffectEvent` |
+| `roadmap/RoadmapPage.tsx:48` | adding `zoom` would reset a zoom the user just picked if the address has not caught up yet. Needs a test of the address round trip first |
+| `shell/HeaderActions.tsx:7` | no dependency list on purpose: the slot node may appear after the first render. Switch to a callback ref, not `[]` |
+| `planning/LeadStack.tsx:41`, `planning/KeyResultPanel.tsx:456` | owned by another batch |
+
+Not fixed, only-export-components (80). Each fix is the same move: put the non-component exports (constants, hooks, helpers, variants) in a new sibling `.ts` file and import them back. Top 10 files:
+
+| Warnings | File | Plan |
+| --- | --- | --- |
+| 4 | `work/LoadStrip.tsx` | move `standingWord`, `loadText`, `whoHint`, `shortName` to `loadText.ts` |
+| 4 | `shell/Rail.tsx` | move `tileInk`, `TILE_HUES`, `pinColors`, `tileColor` to `railTiles.ts` |
+| 3 | `views/components/ViewIcon.tsx` | move `VIEW_ICONS`, `VIEW_ICON_NAMES`, `VIEW_COLORS` to `viewIcons.ts` |
+| 3 | `work/groupBy.tsx` | move `groupTasks`, `ownerGroups`, `nextGroup` to `groupBy.ts`, keep `GroupMenu` in the `.tsx` |
+| 3 | `work/AssignPicker.tsx` | move `LoadScopeContext`, `loadOf`, `assignOptions` to `assignHelpers.ts` |
+| 3 | `planning/ProjectCard.tsx` | move `CARD`, `placeCard`, `flagText`, `finePointer` to `projectCard.ts` |
+| 3 | `app/shell/pageListWidth.tsx` | move the range type, `PAGE_LIST_WIDTH`, `NAV_WIDTH`, `useSidebarWidth` to `pageListWidth.ts` |
+| 2 | `tasks/newTask.tsx` | move `useOpenNewTask`, `useCreateTaskDefaults` to `newTask.ts` |
+| 2 | `docs/editor/codeBlock.tsx` | move `codeBlockOptions` to `codeBlockOptions.ts` |
+| 2 | `docs/database/cells/CellEditor.tsx` | move `usePopoverClose`, `withNewOption` to `cellEditing.ts` |
+
+Next in line: `components/ui/badge.tsx` and `button.tsx` export `badgeVariants` and `buttonVariants` next to the component. Move them to `badgeVariants.ts` and `buttonVariants.ts`. Many files import them, so do it in one batch with an import sweep.

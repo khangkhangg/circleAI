@@ -107,6 +107,7 @@ class Base:
             # the two reads are independent, so they go out together
             projects = pool.submit(self.read, f"{base}/projects")
             members = self.read(f"{base}/members", False, self.keep_members)
+        self.unread = set()
         self.projects = {p["id"]: p for p in projects.result()}
         self.members = {m["user_id"]: m["display_name"] for m in members if m["role"].lower() != "guest"}
         self.cache = {}
@@ -169,14 +170,14 @@ class Base:
             self.refresh()
         return project_id in self.projects
 
-    def fetch(self, project_id, found=None):
+    def fetch(self, project_id, found=None, read_milestones=True):
         """The base app's side of a project's work: its tasks, statuses and milestones. It touches no database, so it can run on a thread."""
         path = f"{self.base}/projects/{project_id}"
         pool = ThreadPoolExecutor(2)
         try:
             # statuses and milestones do not depend on the task pages
             statuses = pool.submit(self.statuses_of, project_id)
-            milestones = pool.submit(self.read, f"{path}/milestones", True, KEEP_SECONDS) if self.milestones else None
+            milestones = pool.submit(self.read, f"{path}/milestones", True, KEEP_SECONDS) if self.milestones and read_milestones else None
             if found is None:
                 found = self.read(f"{self.base}/tasks?project_id={project_id}")
             try:
@@ -264,15 +265,22 @@ class Base:
                         LOADING.pop(key(p))
             mine.set()
 
-    def prefetch(self, project_ids):
+    def warm(self, project_id):
+        got = FETCHED.get((self.reader.workspace_id, self.reader.user_id, f"{self.base}/projects/{project_id}/milestones"))
+        return bool(got) and time.monotonic() - got[0] < KEEP_SECONDS
+
+    def prefetch(self, project_ids, cap=None):
         """Reads the projects' work from the base app side by side, so the page waits for the slowest one and not for all of them."""
         wanted = [p for p in project_ids if p in self.projects and p not in self.cache and p not in self.raw]
         if len(wanted) > 1:
             batch = self.tasks_of(wanted)
             if self.milestones and self.ttl:
                 self.milestones_of(wanted)
+            # cap: read at most this many cold milestone lists; the rest stay unread and a later call warms more
+            if cap is not None and self.milestones:
+                self.unread = set([p for p in wanted if not self.warm(p)][cap:])
             with ThreadPoolExecutor(min(len(wanted), PREFETCH_WORKERS)) as pool:
-                self.raw.update(zip(wanted, pool.map(lambda p: self.fetch(p, batch.get(p)), wanted)))
+                self.raw.update(zip(wanted, pool.map(lambda p: self.fetch(p, batch.get(p), p not in self.unread), wanted)))
 
     def person(self, user_id):
         return {"id": user_id, "name": self.members.get(user_id)}

@@ -19,7 +19,7 @@ export function TeamLoadBlock({ workspaceId, role, projectId = '' }: { workspace
   const choose = (next: string) => {
     const value = next === 'all' ? '' : next
     setTeam(value)
-    try { value ? localStorage.setItem(key, value) : localStorage.removeItem(key) } catch { /* storage off: the choice lasts until reload */ }
+    try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key) } catch { /* storage off: the choice lasts until reload */ }
   }
   const load = useWeekLoad(workspaceId, manager, picked, projectId)
   const data = load.data

@@ -61,7 +61,8 @@ export function Palette({ onClose, onNewTask }: { onClose: () => void; onNewTask
   const createPage = useCreatePage(workspace.id)
   const project = projects.find((item) => pathname.includes(`/projects/${item.id}`))
   const target = pickTarget(project, projects)
-  useEffect(() => { if (project) rememberProject(project.id) }, [project?.id])
+  const openProjectId = project?.id
+  useEffect(() => { if (openProjectId) rememberProject(openProjectId) }, [openProjectId])
   const teamspace = teamspaces.find((item) => item.project_id === project?.id)
 
   // D77: memory is searched only inside the project you are on

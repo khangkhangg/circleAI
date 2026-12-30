@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { QueryClient } from '@tanstack/react-query'
 import { act, cleanup, waitFor } from '@testing-library/react'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
@@ -14,7 +14,7 @@ afterEach(() => {
 let setRev: (rev: string) => void = () => {}
 function Probe() {
   const [rev, set] = useState('a')
-  setRev = set
+  useEffect(() => { setRev = set }, [set])
   useWorkload('workspace-1', { period: 'week', from: '', project_id: 'p', team: '', rev })
   return null
 }

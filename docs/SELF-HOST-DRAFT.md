@@ -92,8 +92,101 @@ Open Settings, "AI models". Pick OpenAI, DeepSeek, Gemini, Groq, OpenRouter, or 
 3. Service: restart `python3 -m circleai.api` (migrations run at start, no rollback).
 4. An older program cannot open a newer database. Do not run two versions at once.
 
+## Run the AI service
+
+You need Python 3.9 or newer. Nothing to install with pip. The entry point is `python -m circleai.api`, run from the `service` folder.
+
+```sh
+cd service
+export CIRCLEAI_DB=/srv/circleai/circleai.sqlite
+export CIRCLEAI_ORBIT_URL=http://127.0.0.1:8080
+export CIRCLEAI_ORBIT_DB=/path/to/orbit-data/orbit.sqlite
+export CIRCLEAI_PUBLIC_URL=https://example.com
+python3 -m circleai.api
+```
+
+- It listens on port 8787 (`CIRCLEAI_PORT`).
+- It creates the database if it is missing and runs every new file in `service/migrations/` at start. There is no rollback, so back up first.
+- It starts an hourly job. The job deletes old audio and, if `CIRCLEAI_BACKUP_DIR` is set, writes a backup.
+- Check it with `curl http://127.0.0.1:8787/ai/health`.
+
+Route `/ai/` to it from your web server. This is a snippet for the owner to apply. It is not in the repo and nothing here edits your config.
+
+```
+# Caddy, inside the site block for example.com, above the catch-all
+handle /ai/* {
+    reverse_proxy 127.0.0.1:8787
+}
+```
+
+```
+# nginx, inside the server block for example.com
+location /ai/ {
+    proxy_pass http://127.0.0.1:8787;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    client_max_body_size 100m;
+}
+```
+
+Keep port 8787 closed to the internet. Only the web server on the same machine should reach it. The upload size in the nginx snippet is a guess, so set it to the audio size you accept.
+
+## Settings for the AI service
+
+The service reads these from its process environment. It does not read `service/.env.example` itself, so export the values or pass them from your process manager. Keep secret values out of git.
+
+| Name | Default | What it does | Secret |
+|---|---|---|---|
+| `CIRCLEAI_PORT` | `8787` | Port the service listens on. | no |
+| `CIRCLEAI_DB` | `circleai.sqlite` in the working folder | The service database file. | no |
+| `CIRCLEAI_FILES` | `<CIRCLEAI_DB>.files` | Folder for audio and proof clips. | no |
+| `CIRCLEAI_ORBIT_URL` | `http://127.0.0.1:8080` | Address of the base app. | no |
+| `CIRCLEAI_ORBIT_DB` | not set | Path of the base app SQLite file, opened read only. Guest links and the calendar feed need it. | no |
+| `CIRCLEAI_ORBIT_TIMEOUT` | `20` | Seconds to wait for one call to the base app. After that the page answers 504. | no |
+| `CIRCLEAI_PUBLIC_URL` | empty | Address used in emails and feeds when no notice address is saved. Guest link emails use only this. | no |
+| `CIRCLEAI_MODEL_URLS` | empty | Comma list of model addresses that admins who are not the server owner may pick. | no |
+| `CIRCLEAI_ALTCHA_KEY` | made at first use and stored in the database | Signs the spam check on the public intake form. Set one long random value so it survives a new database. Make it with `openssl rand -hex 32`. | yes |
+| `CIRCLEAI_TZ` | server local zone | Time zone name for "today", check-in age and days left, for example `Asia/Ho_Chi_Minh`. A server in UTC with no value counts days in UTC. Needs the `tzdata` package on Windows. | no |
+| `CIRCLEAI_BACKUP_DIR` | not set, backups off | Folder for nightly backups. Put it outside the project and the database folder. | no |
+| `CIRCLEAI_BACKUP_ADMINS` | empty | Comma list of user IDs who may open the backup routes. See `backups_route` in `service/circleai/api.py` for who may use them when it is empty. | no |
+| `CIRCLEAI_VERSION` | `dev` | Version text written into each backup manifest. | no |
+| `CIRCLEAI_TIMING` | not set | Any value turns on one JSON timing line on stderr for each Objectives page load. For debugging. | no |
+| `CIRCLEAI_DRILL_SYNC` | not set | Tests only. Runs the restore drill inside the request. Leave it unset. | no |
+| `RESEND_API_KEY` | not set | Resend key for email. Used only while no key is saved in Settings. | yes |
+| `RESEND_FROM` | not set | Sender address for Resend. | no |
+
+There is no `CIRCLEAI_WARM` setting in the code, so the service does not read one. Test files also read `CIRCLEAI_SCALE` and `CIRCLEAI_SCALE_DELAY`. They have no effect on a running server.
+
+## Back up
+
+Backups cover the service database `circleai.sqlite`. They do not cover the audio and proof clips in the files folder, and they do not cover the base app. Copy those yourself, as in step 7.
+
+Turn it on by setting `CIRCLEAI_BACKUP_DIR` and restarting. It is off until you do.
+
+- The hourly job writes one backup when the newest verified one is more than 24 hours old.
+- Each backup is a copy made while the service runs, checked with SQLite `integrity_check`. Next to it is a `.json` manifest with the SHA-256 hash, size, row counts and `CIRCLEAI_VERSION`.
+- It keeps the newest backup of each of the last 14 days and 8 ISO weeks. The newest verified one is never deleted. Files with no manifest are left alone.
+- A backup without a manifest, or one that fails the hash or size check, is listed as UNVERIFIED and is never used.
+- Backups hold saved API keys as plain text. Keep the folder private and copy it off the server.
+
+Run the tool from the `service` folder. These commands match `service/circleai/backup.py`.
+
+```sh
+python3 -m circleai.backup list    --dir /var/backups/circleai
+python3 -m circleai.backup backup  --db /srv/circleai/circleai.sqlite --dir /var/backups/circleai --gzip
+python3 -m circleai.backup drill   --dir /var/backups/circleai
+python3 -m circleai.backup restore --db /srv/circleai/circleai.sqlite --dir /var/backups/circleai
+```
+
+- `restore` takes the newest verified backup, or one you name with `--file`. Stop the service first.
+- `restore` refuses to replace an existing database unless you add `--force`. With `--force` it renames the old file and any `-wal` and `-shm` files to `.pre-restore-<time>` first.
+- `drill` restores into a temporary folder and checks the hash, integrity, row counts, a newer-migration run and a read of every table. It prints PASSED or FAILED and changes nothing. Run it now and then, and after each upgrade.
+- The Admin API has `GET /ai/admin/backups` for the list and `POST /ai/admin/backups/drill` to start a drill in the background.
+
+Full notes are in `docs/build/BACKUP.md`.
+
 ## Known gaps
 
 - No licence file at the repo root; no Dockerfile for the service.
-- `CIRCLEAI_ALTCHA_KEY` (public intake spam check) is not documented. Set a long random value (DRAFT).
+- `CIRCLEAI_ALTCHA_KEY` is now in the table above.
 - The service cannot read a Postgres base. Use SQLite for now.

@@ -59,7 +59,7 @@ export function ObjectiveChips({ objectives, picked, onChange }: {
       {picked.map((id) => {
         const name = items.find((item) => item.id === id)?.name ?? ''
         return (
-          <Button key={id} variant="outline" aria-label={t('Remove {name}', { name })} className="h-8"
+          <Button key={id} variant="outline" aria-label={t('Remove {name}', { name })} className="h-8 touch:h-control"
             onClick={() => onChange(picked.filter((item) => item !== id))}>
             {name}<CloseIcon className="size-3" />
           </Button>

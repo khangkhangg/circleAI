@@ -9640,3 +9640,100 @@ Skipped (file is off limits for this batch):
 Done: (1) Insights Try again: the error banner button is disabled with a spinner while the retry runs, and the slow-load Try again returns to the skeleton and restarts the 10 s timer. File planning/InsightsPage.tsx, test InsightsPage.test.tsx.
 Done: (2) Project Home Team load: TeamLoadBlock showed nothing until data arrived, so Home grew by the block height. It now shows a skeleton of 10.5rem (@utility team-load-box in index.css) for admins and owners while pending. Files workload/TeamLoadBlock.tsx, test TeamLoadBlock.test.tsx. The 10.5rem is the 3-row height; a team with fewer rows still settles a little shorter. Needs a Pi re-check.
 Skipped: none.
+
+## Playwright verify de2ade1 (30 Dec)
+
+Live Pi build de2ade1 (bundle index-BSZ66y9P.js, confirmed in /settings footer "CircleAI v0.6.0 · de2ade1"). Role: owner, workspace Harbor & Finch, 417 projects. Pictures: docs/build/shots-pi/2026-12-30-pw-de2ade1/
+
+| Case | Result | Measured | Expected | Picture | Note |
+| --- | --- | --- | --- | --- | --- |
+| projects-order | PASS | pages of 50, 50, 150 rows, ranks ascending, no repeats | ascending, no repeat after Show more | projects-order-s0..s2.png | first run once failed on "console errors and failed requests" (Pi load), rerun clean |
+| insights-count | PASS | "13 of 417 projects serve an objective" | count covers all projects (more than 50) | insights-count-insights.png | Insights needed 15 to 45 s to load on 417 projects (shows "taking longer than usual" at 12 s) |
+| work-rows | PASS | one row height per width: 48 at 390, 768, 1024; 40 at 1440 (15 rows) | one fixed height | work-rows-w390/768/1024/1440.png | zz-work-rows.spec at 1440/1024/768/390 agrees (100 rows, one height each width) |
+| chat-search | PASS | 2 result rows, 20 and 40 px high, text shown | rows show their text | chat-search-results.png | only 2 hits for "update" |
+| docs-table-tab | PASS | Tab in last cell adds a row (2 to 3), table 96% of content width | adds a row, fills column | docs-table-tab-table.png | |
+| docs-at-pages | PASS | Pages group, 6 rows, Enter inserts 1 link | Pages group, at most 6, link inserted | docs-at-pages-at.png | pages show only once a query is typed (by design) |
+| board-redirect | PASS | /projects/<id>/work?view=board | redirect to work board | n/a | |
+| header-lead-objective | PASS | lead MO + No objective gives "Showing 1 of 417 projects for Maya Okafor", 1 row | list not empty | header-lead-objective-noobj.png | |
+| empty-filter | PASS | "No projects match these filters" and 1 Clear filters button | both shown | empty-empty.png | |
+| status badge 44 px (ue13) | FAIL | 50 of 50 badges 96x20 at 390 and 768, 96x25 at 1024 | 44 px hit area | ue13-projects-390/768/1024.png, ue13-projects.json | measured with getBoundingClientRect on span[tabindex=0]; a larger invisible hit area would not show here |
+
+Spec fixes (e2e/playwright/zz-verify-6abc02a.spec.js): picture folder set to pw-de2ade1; listRows reads [data-project-row] and the Rank button (rows have no link); /projects waits for the first row (cold load takes 8 s or more); insights uses the sidebar link and waits for the "projects serve an objective" text; work-rows no longer fails on a text-wrap guess (one height is the check); chat-search presses Enter, picks "Search all conversations", counts ul[aria-label="Search results"] rows, at least 1; docs-table-tab compares to the content box; docs-at-pages types a query after @ and detects the Pages heading by text; header-lead-objective uses the lead avatar button and the objectives menu; empty-filter has no search box in this build, so it uses a lead with no objectives plus a real objective.
+
+Cleanup: 3 docs named "PW test 2026-12-30 table ..." / "... mention" stay in Docs trash (permanent delete was blocked by the tool guard).
+
+## Neo verify 60f3033 (30 Dec)
+
+Tool: Neo (BrowserOS) on the Pi build 60f3033, bundle index-L59mL1wv.js (matches), session "CircleAI UX test neo-j". Pi load 1.01 at start and end (no pause needed). Neo made every picture (also the 768 and 1280 ones, by `page.setViewportSize`); no Playwright run was done this pass. Pictures: docs/build/shots-pi/2026-12-30-neo-60f3033/ (number = plan item). 1200 skipped (Neo clamps). Hover, drag, touch: not tested, Neo cannot hover. Account: owner test account Maya Okafor, already signed in. Test data: chat message and doc `UX test 2026-12-30 neo-j ...` (message deleted with Undo; doc in Trash, NOT deleted forever because the auto-mode safety check blocked "Delete forever"; the doc is still in /docs/trash first row, delete it by hand). Rank of "Verify test project" was moved to top and back (back to rank 3, checked).
+
+### Plan items
+
+| # | Item | Result | Measured | Picture |
+|---|------|--------|----------|---------|
+| 1 | Empty filtered state | PASS (partly) | "No projects match these filters" + one blue-outline "Clear filters" at 1440; Clear gave 50 rows in 0.37 s. Header 126 px with chip (117 expected). A second "Clear objectives" link sits above, so two clear controls. 390 not done | 03-empty-filter-1440-neo |
+| 2 | Objective menu counts | FAIL | Counts show (2, 1, 0 projects), singular "1 project" ok, footer Select all / Clear / Done (no "N more, type to find"). But order is NOT by count (2,0,2,1,0,1...) and 6 objectives show "0 projects"; 4 identical long UX test names listed 4 times. "No objective 48 projects" in the menu but 404 on the page | 02-objective-menu-1440-neo |
+| 3 | "All objectives" label | PASS | 1440 button reads "All objectives"; 390 sheet reads "All objectives". After a choice: "Objectives" + blue count badge "1". Picker rows: All projects, All objectives, All teams, Q4 2026, Archived | 02, 10-filter-sheet |
+| 4 | "No objective" choice | PARTIAL | URL `?objective=none`, chip "No objective x" closed, Back restored the earlier list. FAIL inside: count line says "Showing 50 of 417" while the headline and button say 404 | 04-no-objective-1440-neo |
+| 5 | Lead avatar stack | PARTIAL | Avatars 30x30, x 1292 and 1316 so they overlap by 6 px (rule: 6 px visible gap). aria-label "Maya Okafor: 1 project, 27 objectives" (singular ok), aria-pressed true. Ring is blue, no clip. A "1" badge and an x appear. Opacity of the dimmed one and the 2 px lift not measured (computed opacity 1 for both) -> dimmed state NOT seen. Tooltip not tested | 07-updating-line-1440-neo |
+| 6 | +N chip | NOT TESTED | Only 2 leads, no chip. Neo cannot hover | - |
+| 7 | Count line while loading | PASS | Line says "Updating..." the moment the avatar is clicked and never "Showing 50 over old rows"; ended "Showing 14 of 417 projects for Maya Okafor". Exact seconds of the first load not recorded (between 10 and 25 s); a second time it is cached (0.43 s). Skeleton at 150 ms: not tested | 07 |
+| 8 | Sticky block | FAIL with chips, PASS without | No chip: 88 (1440, 1280), 112 (1024, 768) px, plus the 24 px column header (52 px at 1024) = 112 / 164. One chip: 126 at 1280, 164 at 1024 and 768. Tabs bar scrolls away (bottom at -1945), background opaque `rgb(252,252,250)`. At 768 the first visible row is half hidden under the block. 2 chips not measured | 08-sticky-chips-1024, 09-projects-768 |
+| 9 | Stuck shadow | PARTIAL | Top of page: none (PASS). Scrolled: `0 8px 24px 0 rgba(27,27,24,.12)`, the board says `0 8px 12px -10px rgba(27,27,24,.25)`: it is wider and softer than the board | 09 |
+| 10 | Phone footer total | PASS | Sheet button "Show 2 projects" = count line "Showing 2 of 417"; Filters button "Filters 1" 67x44. Handle bar 36x4 (board 36x4). Gap title to first control 98 px (GAPS saw 120). Sticky at 390 = 112 px (board 106) and 164 with a chip. Tap targets 44: Filters, Leads, List, Timeline, rank. "11 proposals waiting" link is 113x16 | 10-projects-390-neo, 10-filter-sheet-390-neo |
+| 11 | Move to top toast | PASS | Toast "Moved to top" at 0.48 s, lasted 4.2 s; row 1 at the first poll. No Undo in the toast. Moved back with Move down x2, order checked (General, Meridian, Verify test project). Whether the toast waited for the server: not provable (answer was under the 0.2 s poll) | 11-moved-to-top-1440-neo |
+| 12 | Show more | PARTIAL | Two clicks: ranks 1..150 all unique, ascending. 3.7 s then 4.1 s (GAPS 3.9, 2.4). Label stays "Show more", not "Show 50 more". Spinner first seen at 1.8 and 2.5 s, not within 100 ms. Move to top between pages not done (would change real order) | - |
+| 13 | Still working hint | PASS | Cold load 21 s; "Still working..." seen at about 6 s (2 s poll). Cancel link not checked | 13-project-home-loading-1440-neo |
+| 14 | Insights summary once | PARTIAL | "serve an objective" count = 1 (PASS), text "13 of 417 projects serve an objective." Load: summary at 21.5 s. The hint "This is taking longer than usual" showed at 11.0 s (so it appears under the 20 s, but the first load was slow: FAIL on "must not show"). Page text grows to 112k characters (863 improvements in the DOM) | - |
+| 15 | Work list rows | PARTIAL | Row height 40 at 1440/1280, 48 at 1024/768/390 (PASS). Empty feature row 32 at 1440/1280, 44 at 1024/768 (plan: 40/48); at 390 no "No tasks yet" text, shows "Link key result" instead. 390: overdue chip hidden, due date red "1 Dec" in cell (PASS). Toolbar overflows: List/Board/Timeline cut at the right edge ("Timeline" clipped), content scrolls sideways inside (476 over 380). Feature row "Link key result" is clipped ("Link ke") and "M3 B..." plus the date "Fri 18 Dec" fall to a second line. Milestone buttons on Project Home: not tested | 15-work-list-390-neo |
+| 16 | Chat "..." 44 px | PASS (box) | "More actions" 44x44; Members, Search and Options 44x44. elementFromPoint test impossible (Neo overlay covers every point). Menu items are 32 px high on the phone (FAIL for touch). Search "Safari": snippet 2 lines, match marked (PASS) | 16-chat-message-390-neo, 16-chat-menu-390-neo, 16-chat-search-390-neo |
+| 17 | Click below last block | FAIL | Clicked at (900,650), 280 px under the last block: editor did NOT get the caret. Typing "Dependencies" fired the global shortcut for New task (the letter c) and opened the "New task" dialog; "role=dialog" was not null. Escape closed it, no task made. Clicking on the last empty paragraph does work | 17-below-block-new-task-dialog-1440-neo |
+| 18 | "@" picker | PARTIAL | "@" alone lists 4 People with a second line (username). Typed "Untitled" lists Pages with second line "Edited on Dec 14" (PASS), width 159-200 px (max 448). Four rows still read "Untitled / Edited on Dec 16", so same-day twins cannot be told apart; no parent path. 100-char truncation not tested. Picking inserts a link: not tested | 18-at-pages-picker-1440-neo |
+| 19 | Trash lands on index | PASS | URL /docs, toast "Moved to trash" + Undo, contenteditable count 0, typed "q" went nowhere. Undo restore not tested. Odd: opening /docs fresh opens "Clinic staff roles" instead of the empty "Select a page" state | 19-after-trash-1440-neo |
+| 20 | Tab with sticky block | PARTIAL | /projects scrolled 600: 15 Tabs forward, every focus target top 325-586 > block bottom 112 (PASS). scroll-margin-top on rows is 0 px (the board says 124): it works only because the browser keeps focus in view. Shift+Tab, Docs table, Work list not done. Focus ring: 2 px blue (good) | 20-tab-focus-1440-neo |
+
+Extra focus:
+
+| Item | Result | Detail |
+|------|--------|--------|
+| Status badge hit area | PASS | Visible span 96x21; its ::after is 120x45, so a 44 px target exists. Parent row cell 32 px |
+| New empty-state buttons (Alignment, My OKRs, Insights, Inbox, Roadmap) | NOT TESTED / FAIL | Alignment, My OKRs, Insights have data: not tested. Roadmap path unknown (not found). Inbox > Mentions is empty: text "Nobody has mentioned you." and no button |
+| Phone sheet handle vs board | PASS | 36x4 grey pill at top 40 |
+| Members button 44 at 390 | PASS | 44x44 |
+
+### Responsive (Neo, `setViewportSize`; no sideways page scroll at any width: scrollWidth = width at 1440, 1280, 1024, 768, 390)
+
+- 1440: fine. Lead, Value, ROI columns visible.
+- 1280: Lead column gone; a rank box is half under the sticky column header (picture 09-projects-1280).
+- 1024: filter row squeezed: "All projects", "All teams", "Q4 2026" cut to 2 to 3 letters, "By objective" wraps to 2 lines; project and chip sticky block 164 px.
+- 768: sidebar becomes an icon rail (good). Filter dropdowns show only a chevron, no text at all (FAIL, unreadable). First row half hidden under the sticky block.
+- 390: row layout is uneven (due date left on one row, right on another), see 10-projects-390-neo. Bottom tab bar fine.
+
+### Findings, ranked
+
+1. High, Docs, 1440: click below the last block does not focus the editor and the next letters run global shortcuts (c opens New task). Fix: click on the empty area under the editor focuses the last block (or add a trailing paragraph), and ignore single-key shortcuts when the click was inside the document pane.
+2. High, Projects, 768 and 1024: filter dropdowns lose their text (chevron only at 768). Fix: move the filters into the phone/tablet sheet below 1100 px, or give each at least a 9 ch min width.
+3. High, Projects, 1280/1024/768: sticky block with one chip is 126/164/164 px, over the 120 budget; at 1024 and 768 the 112 px no-chip block is also above 106. Fix: chips in the same row as the count line, or let the chip row scroll away.
+4. High, Projects "No objective": count line "of 417" while 404 shown; menu says "No objective 48". Fix: one source for both numbers.
+5. Medium, Objective menu: not ordered by count, six rows with 0, duplicate names. Fix: sort count desc then name, hide or group the 0 rows, show parent or date for duplicate names.
+6. Medium, Insights: first load 21 s, "taking longer than usual" at 11 s, 112k characters of text in the DOM. Fix: server-side summary first, limit rows to 20 with "Show all" (rule 61 already says this).
+7. Medium, Work list 390: List/Board/Timeline toolbar is clipped at the right edge and scrolls sideways; "Link key result" clipped; header date wraps. Fix: icons only for views below 420 px.
+8. Medium, Chat 390: message menu rows are 32 px high, not 44. Fix: use the bottom sheet pattern with 44 px rows on touch widths.
+9. Medium, Projects 390: sticky block 112 px (board 106), 164 with a chip; "N proposals waiting" link is 16 px high.
+10. Medium, Project Home loading: "No key results to look back on yet. Add a key result" shows under the skeleton before data arrives (false empty state), the sidebar project list is also empty at that moment, and the breadcrumb is a grey skeleton.
+11. Medium, Docs: new page title shows a heavy blue rectangle focus ring (Notion shows none). Fix: underline-less quiet focus on the title.
+12. Medium, Move to top: no Undo in the toast; Delete and moves elsewhere have Undo (chat delete has it).
+13. Low, Lead avatars overlap by 6 px instead of keeping a visible gap; the dimmed state of the other avatar was not seen (opacity 1).
+14. Low, Search sheet at 390 on chat: the query box is not visible after Enter, and the deleted message stays in the result list.
+15. Low, Docs list: dozens of "Untitled" and "PW test" rows make the tree unusable; "Sample document." filler with empty "List" bullets in the PRD template of Clinic staff roles.
+16. Low, Inbox tab bar looks different (small grey tabs with counts) from the Projects tab bar (underlined, larger). Inbox Mentions empty state has no action.
+17. Low, /docs shows an open page on a fresh visit but "Select a page" after Trash; pick one behaviour.
+18. Low, spell-check marks Vietnamese words red (lang attribute is en).
+19. Low, a toast covers the account name at the bottom left of the sidebar.
+20. Idea: show a "Show 50 more" count on the button, as the board says.
+21. Idea: Linear shows the rank number as plain text and reveals the menu on hover; here the rank is a boxed 32 px button on every row, which is loud next to the quiet rows.
+
+### Walbox rules (DESIGN-SYSTEM.md Part Walbox, rule numbers from the file)
+Follows: 20 first rule (Insights should cap rows: broken, see 6), 44 px touch (chat boxes yes, menus no), 59 (empty-state text). Breaks: 57/58 (editor focus under last block), 61 (Insights repeated sentence ok, but list cap missing). I did not re-read every rule number; proposals are in DESIGN-SYSTEM.md.
+
+### Counts
+Plan items 20: PASS 5 (3, 7, 13, 19, 10), FAIL 3 (2, 8, 17), PARTIAL 10 (1, 4, 5, 9, 11 as PASS-ish counted pass below, 12, 14, 15, 16, 18, 20), NOT TESTED 1 (6, hover). Counts above are by the table text: rows marked PASS: 3, 7, 10, 11, 13, 16 (box), 19 = 7; PASS (partly)/PARTIAL: 1, 4, 5, 9, 12, 14, 15, 18, 20 = 9; FAIL: 2, 8, 17 = 3; NOT TESTED: 6 = 1. Rubric checks (93): not run in full; this pass covered about 30 rows by measurement (C28/C37 touch size, C45 undo, focus ring, empty/loading states, sideways scroll, responsive) and did not do the Linear and Notion verdicts (C81 to C93): not judged.

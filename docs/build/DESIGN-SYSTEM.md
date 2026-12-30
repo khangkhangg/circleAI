@@ -417,3 +417,13 @@ Added by neo-y after the ad7ee7b re-check (30 Dec, build ad7ee7b and ea6e142). S
 59. Links between pages are stored as relative paths and open in the same tab; only outside links open a new tab. Test: inspect `href` of an inserted page link.
 60. On a phone width a row menu ("...") has a 44 px target and never covers text: it sits at the row end in its own column. Test: chat message at 390, bounding boxes of the menu and the text do not intersect.
 61. A list that can reach hundreds of cards (Insights problems) shows 20 first with a count and "Show all", and states the repeated summary sentence once. Test: count of the same sentence on the page is 1.
+
+## Proposed Walbox additions (30 Dec 2026, Neo 60f3033)
+
+62. A click anywhere in the empty space under a document moves the caret to the last block (or adds one empty paragraph) and never lets single-key shortcuts run. Test: click 200 px under the last block, type "Dependencies"; the text lands in the doc and no dialog opens.
+63. A filter dropdown on a toolbar always shows its label. Under 1100 px the filters move into the Filters sheet instead of shrinking. Test: at 768 each dropdown text is readable (scrollWidth <= clientWidth).
+64. A count shown in a filter menu, the count line and the headline come from one number. Test: choose a filter, compare the three.
+65. A menu opened by a touch tap (width under 768) uses rows of 44 px. Test: chat message menu at 390, every row height >= 44.
+66. An empty state never shows while the data is still loading (skeleton first). Test: reload Project Home, the text "No key results" must not appear before the milestones load.
+67. A list filter menu is ordered by count (high to low), then name, and does not repeat identical names without a second line (parent, date). Test: Objectives menu.
+68. A moved or reordered item shows an Undo in its toast, like delete does. Test: Move to top on Projects.
