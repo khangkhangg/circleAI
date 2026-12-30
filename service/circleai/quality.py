@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 
 from .dates import local_date, today as local_today
-from . import decisions, releases, switches
+from . import dates, decisions, releases, switches
 from .notes import Refused, rows as _rows
 from .work import audit
 
@@ -28,7 +28,7 @@ def rows(db, sql, params=()):
 
 
 def now():
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return dates.now().strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def plural(n, word):

@@ -8,7 +8,7 @@ import urllib.parse
 import uuid
 from datetime import date, datetime, timedelta, timezone
 
-from . import extract, quotes
+from . import dates, extract, quotes
 from .transcript import Segment
 from .notes import item as note_item, orbit_list, Refused, may_name, may_read, rows
 from .readers import Reader, can_read
@@ -24,7 +24,7 @@ ENDED = "Undo ended when a person changed the {}."
 
 
 def now():
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return dates.now().strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def ask(db, note_id, segments, extractor):
@@ -141,7 +141,7 @@ def may_undo(reader, seen):
 def listing(db, reader, project_open, orbit, check_applied=False, cursor=None):
     if reader.role == "guest":
         raise Refused(403, "Guests have no inbox here yet")
-    oldest = (datetime.now(timezone.utc) - timedelta(days=RESTORE_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    oldest = (dates.now() - timedelta(days=RESTORE_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
     lists = {"waiting": [], "applied": [], "declined": []}
     from . import quality  # here: quality reads decisions, which read this file
     lists["quality_notices"] = quality.notices(db, reader)
@@ -521,7 +521,7 @@ def restore(db, reader, proposal_id, project_open):
     row, seen = find(db, reader, proposal_id, project_open)
     if not may_undo(reader, seen):
         raise Refused(403, "Someone else decides this")
-    oldest = (datetime.now(timezone.utc) - timedelta(days=RESTORE_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    oldest = (dates.now() - timedelta(days=RESTORE_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
     if row["state"] == "declined" and row["decided_at"] < oldest:
         raise Refused(409, f"A declined item can be restored for {RESTORE_DAYS} days")
     move(db, proposal_id, ("declined", "undone"), "proposed", None)

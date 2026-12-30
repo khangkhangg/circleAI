@@ -40,6 +40,7 @@ func (h *routes) registerMeta(r *httpx.Router) {
 	r.Handle("POST "+project+"/milestones/reorder", h.reorderMilestones)
 	r.Handle("PATCH "+project+"/milestones/{milestone_id}", h.updateMilestone)
 	r.Handle("DELETE "+project+"/milestones/{milestone_id}", h.deleteMilestone)
+	r.HandleUndocumented("POST "+ws+"/milestones/query", h.queryMilestones)
 	r.Handle("GET "+project+"/cycles", h.listCycles)
 	r.Handle("POST "+project+"/cycles", h.createCycle)
 	r.Handle("PATCH "+project+"/cycles/{cycle_id}", h.updateCycle)
@@ -551,6 +552,39 @@ func (h *routes) listMilestones(c *httpx.Ctx) error {
 		return err
 	}
 	milestones, err := h.store.Milestones(c.Context(), workspaceID, ids[0], actorID)
+	if err != nil {
+		return Problem(err)
+	}
+	return c.OK(metaPage(milestones))
+}
+
+// maxMilestoneQueryProjects bounds one milestones query (a workspace has a few hundred projects).
+const maxMilestoneQueryProjects = 1000
+
+type milestoneQueryBody struct {
+	ProjectIDs []string `json:"project_ids"`
+}
+
+// queryMilestones is the milestones of many projects in one call, the many-project form of listMilestones.
+func (h *routes) queryMilestones(c *httpx.Ctx) error {
+	var body milestoneQueryBody
+	if err := c.DecodeJSON(&body); err != nil {
+		return err
+	}
+	workspaceID, actorID, err := h.scope(c)
+	if err != nil {
+		return err
+	}
+	if len(body.ProjectIDs) == 0 || len(body.ProjectIDs) > maxMilestoneQueryProjects {
+		return httpx.Validation("project_ids")
+	}
+	projectIDs := make([]id.ID, len(body.ProjectIDs))
+	for i, value := range body.ProjectIDs {
+		if projectIDs[i], err = ParseID(value); err != nil {
+			return err
+		}
+	}
+	milestones, err := h.store.MilestonesOf(c.Context(), workspaceID, projectIDs, actorID)
 	if err != nil {
 		return Problem(err)
 	}

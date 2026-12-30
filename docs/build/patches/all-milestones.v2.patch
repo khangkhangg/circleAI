@@ -1,0 +1,194 @@
+diff --git a/base/server/internal/tasks/meta_milestones_query_test.go b/base/server/internal/tasks/meta_milestones_query_test.go
+new file mode 100644
+index 0000000..c4debfd
+--- /dev/null
++++ b/base/server/internal/tasks/meta_milestones_query_test.go
+@@ -0,0 +1,64 @@
++package tasks
++
++// Owner: META. The milestones query of many projects.
++
++import (
++	"fmt"
++	"testing"
++
++	"github.com/coollabsio/orbit/server/internal/platform/db"
++	"github.com/coollabsio/orbit/server/internal/testdb"
++)
++
++// One call answers for many projects with the same visibility as the single-project list: a private project the member
++// is not on, a project in the trash and a project that does not exist add nothing.
++func TestMilestonesQueryManyProjects(t *testing.T) {
++	testdb.EachBackend(t, func(t *testing.T, database *db.Database) {
++		f := metaSetup(t, database)
++		create := func(name, key string, private bool) string {
++			project := f.owner.must(201, "POST", f.base+"/projects",
++				map[string]any{"name": name, "key": key, "color": "#000000", "private": private})["id"].(string)
++			for _, milestone := range []string{"Alpha", "Beta"} {
++				f.owner.must(201, "POST", f.base+"/projects/"+project+"/milestones", map[string]any{"name": milestone})
++			}
++			return project
++		}
++		open, other, secret, gone := create("Open", "OPN", false), create("Other", "OTH", false), create("Secret", "SEC", true),
++			create("Gone", "GON", false)
++		f.owner.must(204, "DELETE", f.base+"/projects/"+gone+"?expected_version=0", nil)
++		unknown := "01900000-0000-7000-8000-000000000000"
++		path := f.base + "/milestones/query"
++		perProject := func(items []map[string]any) string {
++			counts := map[string]int{}
++			for _, project := range metaField[string](t, items, "project_id") {
++				counts[project]++
++			}
++			return fmt.Sprint(counts)
++		}
++		for _, c := range []struct {
++			name   string
++			client metaClient
++			ids    []string
++			want   map[string]int
++		}{
++			{"owner sees every live project", f.owner, []string{open, other, secret, gone, unknown},
++				map[string]int{open: 2, other: 2, secret: 2}},
++			{"member misses the private project", f.member, []string{open, secret, unknown}, map[string]int{open: 2}},
++			{"only the projects asked for", f.member, []string{other}, map[string]int{other: 2}},
++		} {
++			got := metaItems(t, c.client.must(200, "POST", path, map[string]any{"project_ids": c.ids}))
++			if perProject(got) != fmt.Sprint(c.want) {
++				t.Fatalf("%s: %v want %v", c.name, perProject(got), c.want)
++			}
++		}
++		// The same rows as the single-project list, with their progress columns.
++		single := metaItems(t, f.member.must(200, "GET", f.base+"/projects/"+open+"/milestones", nil))
++		many := metaItems(t, f.member.must(200, "POST", path, map[string]any{"project_ids": []string{open}}))
++		if fmt.Sprint(single) != fmt.Sprint(many) {
++			t.Fatalf("single %v many %v", single, many)
++		}
++		f.outsider.problem(404, "task_resource_not_found", "POST", path, map[string]any{"project_ids": []string{open}})
++		f.owner.problem(422, "validation_failed", "POST", path, map[string]any{"project_ids": []string{}})
++		f.owner.problem(404, "task_resource_not_found", "POST", path, map[string]any{"project_ids": []string{"nope"}})
++	})
++}
+diff --git a/base/server/internal/tasks/meta_plans.go b/base/server/internal/tasks/meta_plans.go
+index 79de8f8..715a7a3 100644
+--- a/base/server/internal/tasks/meta_plans.go
++++ b/base/server/internal/tasks/meta_plans.go
+@@ -394,14 +394,23 @@ type MilestoneChanges struct {
+ 	Position    *int64
+ }
+ 
+-func milestoneSelectSQL(filter string) string {
++// milestoneSelectParts is the milestone SELECT up to the workspace ID and its GROUP BY and ORDER BY, so a query can
++// put its own conditions between them.
++func milestoneSelectParts() (head, tail string) {
+ 	progress, join := planProgressSQL("task_milestones", "milestone_id")
+-	return "SELECT task_milestones.id, task_milestones.workspace_id, task_milestones.project_id, " +
++	head = "SELECT task_milestones.id, task_milestones.workspace_id, task_milestones.project_id, " +
+ 		"task_milestones.name, task_milestones.description, task_milestones.target_at, " +
+ 		"task_milestones.position, task_milestones.version, task_milestones.created_at, " +
+ 		"task_milestones.updated_at, " + progress + " FROM task_milestones " + join + " " +
+-		"WHERE task_milestones.workspace_id = $1 AND task_milestones.project_id = $2 " + filter + " " +
+-		"GROUP BY task_milestones.id ORDER BY task_milestones.position, task_milestones.id"
++		"WHERE task_milestones.workspace_id = "
++	tail = " GROUP BY task_milestones.id ORDER BY task_milestones.position, task_milestones.id"
++	return head, tail
++}
++
++// milestoneSelectSQL is the SELECT of a project's milestones; filter is extra AND conditions, $1 is the workspace, $2 the project.
++func milestoneSelectSQL(filter string) string {
++	head, tail := milestoneSelectParts()
++	return head + "$1 AND task_milestones.project_id = $2 " + filter + tail
+ }
+ 
+ func scanMilestone(scan func(dest ...any) error) (MilestoneRecord, error) {
+@@ -451,6 +460,39 @@ func (s *Store) Milestones(ctx context.Context, workspaceID, projectID, actorID
+ 	return milestonesInTx(ctx, s.db.Pool(), workspaceID, projectID)
+ }
+ 
++// MilestonesOf is the milestones of the given projects that the member sees, in position order (query_milestones).
++// A project that does not exist, is in the trash or is private to others adds nothing, as it would answer 404 on its own.
++func (s *Store) MilestonesOf(ctx context.Context, workspaceID id.ID, projectIDs []id.ID, actorID id.ID) ([]MilestoneRecord, error) {
++	pool := s.db.Pool()
++	actor, err := access.Require(ctx, pool, workspaceID, actorID)
++	if err != nil {
++		return nil, err
++	}
++	head, tail := milestoneSelectParts()
++	query := db.NewSqlBuilder(head)
++	query.PushBind(workspaceID.String()).Push(" AND task_milestones.project_id IN (")
++	ids := query.Separated(", ")
++	for _, projectID := range projectIDs {
++		ids.PushBind(projectID.String())
++	}
++	query.Push(") AND EXISTS (SELECT 1 FROM projects WHERE projects.id = task_milestones.project_id " +
++		"AND projects.deleted_at IS NULL) AND " + access.ScopeOf(actor).Project("task_milestones.project_id") + tail)
++	rows, err := pool.QueryContext(ctx, query.SQL(), query.Args()...)
++	if err != nil {
++		return nil, err
++	}
++	defer rows.Close()
++	milestones := []MilestoneRecord{}
++	for rows.Next() {
++		milestone, err := scanMilestone(rows.Scan)
++		if err != nil {
++			return nil, err
++		}
++		milestones = append(milestones, milestone)
++	}
++	return milestones, rows.Err()
++}
++
+ // CreateMilestone adds a milestone after the project's others; a name the project already has is ErrConflict
+ // (create_milestone).
+ func (s *Store) CreateMilestone(ctx context.Context, workspaceID, projectID, actorID id.ID, name string, description *string,
+diff --git a/base/server/internal/tasks/routes_meta.go b/base/server/internal/tasks/routes_meta.go
+index 6b7e4a5..6048f19 100644
+--- a/base/server/internal/tasks/routes_meta.go
++++ b/base/server/internal/tasks/routes_meta.go
+@@ -40,6 +40,7 @@ func (h *routes) registerMeta(r *httpx.Router) {
+ 	r.Handle("POST "+project+"/milestones/reorder", h.reorderMilestones)
+ 	r.Handle("PATCH "+project+"/milestones/{milestone_id}", h.updateMilestone)
+ 	r.Handle("DELETE "+project+"/milestones/{milestone_id}", h.deleteMilestone)
++	r.HandleUndocumented("POST "+ws+"/milestones/query", h.queryMilestones)
+ 	r.Handle("GET "+project+"/cycles", h.listCycles)
+ 	r.Handle("POST "+project+"/cycles", h.createCycle)
+ 	r.Handle("PATCH "+project+"/cycles/{cycle_id}", h.updateCycle)
+@@ -557,6 +558,39 @@ func (h *routes) listMilestones(c *httpx.Ctx) error {
+ 	return c.OK(metaPage(milestones))
+ }
+ 
++// maxMilestoneQueryProjects bounds one milestones query (a workspace has a few hundred projects).
++const maxMilestoneQueryProjects = 1000
++
++type milestoneQueryBody struct {
++	ProjectIDs []string `json:"project_ids"`
++}
++
++// queryMilestones is the milestones of many projects in one call, the many-project form of listMilestones.
++func (h *routes) queryMilestones(c *httpx.Ctx) error {
++	var body milestoneQueryBody
++	if err := c.DecodeJSON(&body); err != nil {
++		return err
++	}
++	workspaceID, actorID, err := h.scope(c)
++	if err != nil {
++		return err
++	}
++	if len(body.ProjectIDs) == 0 || len(body.ProjectIDs) > maxMilestoneQueryProjects {
++		return httpx.Validation("project_ids")
++	}
++	projectIDs := make([]id.ID, len(body.ProjectIDs))
++	for i, value := range body.ProjectIDs {
++		if projectIDs[i], err = ParseID(value); err != nil {
++			return err
++		}
++	}
++	milestones, err := h.store.MilestonesOf(c.Context(), workspaceID, projectIDs, actorID)
++	if err != nil {
++		return Problem(err)
++	}
++	return c.OK(metaPage(milestones))
++}
++
+ func (h *routes) createMilestone(c *httpx.Ctx) error {
+ 	var body milestoneBody
+ 	if err := c.DecodeJSON(&body); err != nil {

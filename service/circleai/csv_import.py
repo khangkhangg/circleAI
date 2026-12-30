@@ -8,6 +8,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 
+from . import dates
 from .inbox import day
 from .notes import orbit_list, Refused, fold, rows
 from .objectives import now
@@ -172,7 +173,7 @@ def _claim(db, project_id, digest, import_id):
     if db.execute("INSERT OR IGNORE INTO csv_import_rows (project_id, row_hash, import_id, created_at, state, claimed_at) "
                   "VALUES (?, ?, ?, ?, 'pending', ?)", (project_id, digest, import_id, now(), now())).rowcount:
         return True, None
-    stale = (datetime.now(timezone.utc) - timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    stale = (dates.now() - timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%SZ")
     if not db.execute("UPDATE csv_import_rows SET import_id = ?, claimed_at = ? WHERE project_id = ? AND row_hash = ? "
                       "AND state = 'pending' AND claimed_at < ?", (import_id, now(), project_id, digest, stale)).rowcount:
         return False

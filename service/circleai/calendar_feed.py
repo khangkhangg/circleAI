@@ -14,7 +14,7 @@ from pathlib import Path
 from datetime import date, datetime, timedelta, timezone
 
 from .dates import local_date, today as local_today
-from . import mail, workload
+from . import dates, mail, workload
 from .notes import Refused, rows
 
 STALE_MINUTES = 10
@@ -25,7 +25,7 @@ MAX_EVENTS = 2000
 
 
 def _now():
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return dates.now().isoformat(timespec="seconds")
 
 
 def _hash(token):
@@ -152,7 +152,7 @@ def stale(db, reader):
                        (reader.workspace_id, reader.user_id)).fetchone()
     if not found:
         return False
-    return not found[0] or datetime.fromisoformat(found[0]) < datetime.now(timezone.utc) - timedelta(minutes=STALE_MINUTES)
+    return not found[0] or datetime.fromisoformat(found[0]) < dates.now() - timedelta(minutes=STALE_MINUTES)
 
 
 def escape(text):

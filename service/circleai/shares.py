@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .dates import today as local_today
-from . import decisions, home, inbox, mail, settings
+from . import dates, decisions, home, inbox, mail, settings
 from .notes import orbit_list, Refused, may_read, rows
 from .readers import Item, Reader, can_read
 from .work import audit, features, under_features
@@ -30,7 +30,7 @@ def _time(value):
 
 
 def _now():
-    return datetime.now(timezone.utc)
+    return dates.now()
 
 
 def _hash(token):

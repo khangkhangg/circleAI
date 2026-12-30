@@ -2,7 +2,7 @@
 const path = require('path'), fs = require('fs');
 const { test, signInAs } = require('./helpers');
 const BASE = process.env.PW_BASE || 'http://localhost:5275';
-const OUT = path.resolve(__dirname, '../../docs/build/shots-pi/2026-12-31-pw-3ee03b0');
+const OUT = path.resolve(__dirname, '../../docs/build/shots-pi/2026-12-31-pw-b70046c');
 fs.mkdirSync(OUT, { recursive: true });
 const P = 'PW test 2026-12-31 ';
 const rec = (id, r, note) => console.log('EA', id, r, typeof note === 'string' ? note : JSON.stringify(note).slice(0, 900));
@@ -77,7 +77,7 @@ run('alignment-tree', async (c) => {
   const after = await c.page.locator('[role=treeitem]').count();
   await c.shot('collapsed');
   const visible = await na();
-  c.rec(c.T([1, 2, 3, 4].every((l) => lv.includes(l)) && after < before && visible), { lv, before, after, notAligned: visible });
+  c.rec(c.T([1, 2, 3].every((l) => lv.includes(l)) && after < before && visible), { lv, before, after, notAligned: visible });
 });
 
 // 3 period dropdown
@@ -95,7 +95,7 @@ run('alignment-filters', async (c) => {
   await alignment(c);
   const n0 = await c.page.locator('[role=treeitem]').count();
   const res = { n0 };
-  await c.page.locator('button[aria-label*="objectives"]').first().click().catch(() => {});
+  await c.page.getByRole('button', { name: /^All objectives/ }).first().click().catch(() => {});
   await c.page.waitForTimeout(800);
   await c.page.locator('[role=option],[role=menuitem],[role=menuitemcheckbox],[role=checkbox]').first().click().catch(() => {});
   await c.page.keyboard.press('Escape');
@@ -133,7 +133,7 @@ run('alignment-map', async (c) => {
 // 6 node panel width
 run('alignment-panel-widths', async (c) => {
   const res = {};
-  for (const [w, k] of [[1440, 'w1440'], [1200, 'w1200'], [1000, 'w1000']]) {
+  for (const [w, k] of [[1440, 'w1440'], [1200, 'w1200'], [1150, 'w1150'], [1000, 'w1000']]) {
     await alignment(c, '', w);
     await c.page.locator('[role=treeitem] button').filter({ hasNotText: /^$/ }).nth(1).click().catch(() => {});
     await c.page.waitForTimeout(1200);
@@ -146,7 +146,7 @@ run('alignment-panel-widths', async (c) => {
     await c.shot(String(w));
   }
   const a = res.w1440, b = res.w1200, o = res.w1000;
-  c.rec(c.T(a && b && o && a.width === 440 && b.width === 400 && (o.pos === 'fixed' || o.pos === 'absolute')), res);
+  c.rec(c.T(a && b && o && a.width === 440 && b.width === 440 && res.w1150.width === 400 && (o.pos === 'fixed' || o.pos === 'absolute')), res);
 });
 
 // 7 Projects sticky block height

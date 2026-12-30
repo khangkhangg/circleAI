@@ -5,7 +5,7 @@ from datetime import date, datetime, timezone
 from unittest import mock
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from circleai import closeout, dates, objectives, quality
+from circleai import closeout, dates, inbox, intake, objectives, quality, shares
 from circleai.db import connect
 from circleai.readers import Reader
 from tests.test_objectives import orbit
@@ -61,6 +61,16 @@ class Zone(unittest.TestCase):
     def test_year_from_local_date(self):
         with mock.patch.object(dates, "now", lambda: datetime(2026, 12, 31, 18, 0, tzinfo=timezone.utc)):
             self.assertEqual(dates.today().year, 2027)
+
+
+    def test_module_stamps_follow_the_one_clock(self):
+        self.assertEqual(inbox.now(), "2026-12-30T18:30:00Z")
+        self.assertEqual(quality.now(), "2026-12-30T18:30:00Z")
+        self.assertEqual(shares._now(), NOW)
+
+    def test_intake_month_starts_at_local_midnight(self):
+        # local date is 31 Dec, so the month began 1 Dec 00:00 local = 30 Nov 17:00Z
+        self.assertEqual(intake._month(), "2026-11-30T17:00:00Z")
 
 
 if __name__ == "__main__":

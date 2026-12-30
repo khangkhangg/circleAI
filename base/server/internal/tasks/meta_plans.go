@@ -394,14 +394,23 @@ type MilestoneChanges struct {
 	Position    *int64
 }
 
-func milestoneSelectSQL(filter string) string {
+// milestoneSelectParts is the milestone SELECT up to the workspace ID and its GROUP BY and ORDER BY, so a query can
+// put its own conditions between them.
+func milestoneSelectParts() (head, tail string) {
 	progress, join := planProgressSQL("task_milestones", "milestone_id")
-	return "SELECT task_milestones.id, task_milestones.workspace_id, task_milestones.project_id, " +
+	head = "SELECT task_milestones.id, task_milestones.workspace_id, task_milestones.project_id, " +
 		"task_milestones.name, task_milestones.description, task_milestones.target_at, " +
 		"task_milestones.position, task_milestones.version, task_milestones.created_at, " +
 		"task_milestones.updated_at, " + progress + " FROM task_milestones " + join + " " +
-		"WHERE task_milestones.workspace_id = $1 AND task_milestones.project_id = $2 " + filter + " " +
-		"GROUP BY task_milestones.id ORDER BY task_milestones.position, task_milestones.id"
+		"WHERE task_milestones.workspace_id = "
+	tail = " GROUP BY task_milestones.id ORDER BY task_milestones.position, task_milestones.id"
+	return head, tail
+}
+
+// milestoneSelectSQL is the SELECT of a project's milestones; filter is extra AND conditions, $1 is the workspace, $2 the project.
+func milestoneSelectSQL(filter string) string {
+	head, tail := milestoneSelectParts()
+	return head + "$1 AND task_milestones.project_id = $2 " + filter + tail
 }
 
 func scanMilestone(scan func(dest ...any) error) (MilestoneRecord, error) {
@@ -449,6 +458,39 @@ func (s *Store) Milestones(ctx context.Context, workspaceID, projectID, actorID 
 		return nil, err
 	}
 	return milestonesInTx(ctx, s.db.Pool(), workspaceID, projectID)
+}
+
+// MilestonesOf is the milestones of the given projects that the member sees, in position order (query_milestones).
+// A project that does not exist, is in the trash or is private to others adds nothing, as it would answer 404 on its own.
+func (s *Store) MilestonesOf(ctx context.Context, workspaceID id.ID, projectIDs []id.ID, actorID id.ID) ([]MilestoneRecord, error) {
+	pool := s.db.Pool()
+	actor, err := access.Require(ctx, pool, workspaceID, actorID)
+	if err != nil {
+		return nil, err
+	}
+	head, tail := milestoneSelectParts()
+	query := db.NewSqlBuilder(head)
+	query.PushBind(workspaceID.String()).Push(" AND task_milestones.project_id IN (")
+	ids := query.Separated(", ")
+	for _, projectID := range projectIDs {
+		ids.PushBind(projectID.String())
+	}
+	query.Push(") AND EXISTS (SELECT 1 FROM projects WHERE projects.id = task_milestones.project_id " +
+		"AND projects.deleted_at IS NULL) AND " + access.ScopeOf(actor).Project("task_milestones.project_id") + tail)
+	rows, err := pool.QueryContext(ctx, query.SQL(), query.Args()...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	milestones := []MilestoneRecord{}
+	for rows.Next() {
+		milestone, err := scanMilestone(rows.Scan)
+		if err != nil {
+			return nil, err
+		}
+		milestones = append(milestones, milestone)
+	}
+	return milestones, rows.Err()
 }
 
 // CreateMilestone adds a milestone after the project's others; a name the project already has is ErrConflict

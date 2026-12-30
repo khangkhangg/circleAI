@@ -26,6 +26,12 @@ def today(base=None):
     return now().astimezone(_zone()).date()
 
 
+def month_start():
+    """UTC stamp of local midnight on the 1st of this month."""
+    first = datetime.combine(today().replace(day=1), datetime.min.time(), _zone())
+    return first.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def local_date(stamp):
     """Local date of a stored UTC stamp such as 2026-12-30T17:00:00Z."""
     d = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))

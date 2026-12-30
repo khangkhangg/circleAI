@@ -11,7 +11,7 @@ import uuid
 from pathlib import Path
 from datetime import date, datetime, timedelta, timezone
 
-from . import altcha, home, inbox, mail, shares
+from . import dates, altcha, home, inbox, mail, shares
 from .notes import orbit_list, Refused, rows
 from .work import audit
 
@@ -120,7 +120,7 @@ FORM = ("SELECT f.*, (SELECT COUNT(*) FROM intake_tickets t WHERE t.form_id = f.
 
 
 def _month():
-    return inbox.now()[:8] + "01T00:00:00Z"
+    return dates.month_start()
 
 
 def _form(db, reader, form_id, project_open):
@@ -234,7 +234,7 @@ def _send(db, form, key, name, email, guest, body, announce, public=None):
     attached = _file_ids(db, form, key, body)
     if public and not public["verify"]():
         return {"id": None, "code": f"REQ-{secrets.randbelow(900) + 100}"}  # a robot sees the same thanks and nothing is stored
-    now = datetime.now(timezone.utc)
+    now = dates.now()
     made, since, day = str(uuid.uuid4()), (now - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ"), (now - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
     done = db.execute(
         "INSERT INTO intake_tickets (id, workspace_id, project_id, form_id, seq, submitter, submitter_name, "
@@ -499,7 +499,7 @@ def note(db, token, body):
     if row["status"] not in ("new", "accepted"):
         raise Refused(409, "This ticket is closed")
     text = _text(body.get("body") if isinstance(body, dict) else None, "Write a note first", 2000)
-    since = (datetime.now(timezone.utc) - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    since = (dates.now() - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
     done = db.execute("INSERT INTO intake_replies (ticket_id, author, body, from_submitter) SELECT ?, ?, ?, 1 "
                       "WHERE (SELECT COUNT(*) FROM intake_replies WHERE ticket_id = ? AND from_submitter = 1 AND created_at >= ?) < 10",
                       (row["id"], row["submitter_name"], text, row["id"], since)).rowcount
@@ -549,11 +549,11 @@ def _store(db, files, form, key, name, data, day_cap=None):
         raise Refused(413, "This file is over 10 MB")
     if not data or (FILE_TYPES[kind] and not data.startswith(FILE_TYPES[kind])) or (not FILE_TYPES[kind] and b"\x00" in data[:8192]):
         raise Refused(400, "This file is empty or not what its name says")
-    hour = (datetime.now(timezone.utc) - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    hour = (dates.now() - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
     if db.execute("SELECT COUNT(*) FROM intake_files WHERE form_id = ? AND owner = ? AND created_at >= ?", (form["id"], key, hour)).fetchone()[0] >= 2 * MAX_FILES:
         raise Refused(429, "Too many files. Try again in an hour.")
     if day_cap and db.execute("SELECT COUNT(*) FROM intake_files WHERE form_id = ? AND created_at >= ?",
-                              (form["id"], (datetime.now(timezone.utc) - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ"))).fetchone()[0] >= day_cap:
+                              (form["id"], (dates.now() - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ"))).fetchone()[0] >= day_cap:
         raise Refused(429, "This form takes no more files today.")
     made = str(uuid.uuid4())
     folder = Path(files) / "intake"
@@ -634,7 +634,7 @@ def remove(db, reader, form_id, project_open, files):
 
 def sweep(db, files):
     """The hourly job: rejected tickets and every ticket's answers after 90 days, and uploads that never got a ticket after a day."""
-    now = datetime.now(timezone.utc)
+    now = dates.now()
     stamp = lambda days: (now - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
     _erase(db, files, "status = 'rejected' AND decided_at < ?", stamp(KEEP_REJECTED_DAYS))
     _drop_files(db, files, "ticket_id IS NULL AND created_at < ?", stamp(1))

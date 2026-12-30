@@ -4,6 +4,7 @@ import json
 import uuid
 from datetime import date, datetime, timezone
 
+from . import dates
 from .notes import Refused, rows
 from .work import audit
 
@@ -77,7 +78,7 @@ def create(db, reader, project_id, body):
     db.execute("INSERT INTO release VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                (made, reader.workspace_id, project_id, _name(body.get("name")), _day(body.get("launch_date")),
                 _status(body.get("status") or "planned"), str(body.get("label") or "").strip()[:60] or None,
-                datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")))
+                dates.now().strftime("%Y-%m-%dT%H:%M:%SZ")))
     audit(db, reader.workspace_id, reader.user_id, "release.create", made)
     return {"id": made}
 
@@ -128,7 +129,7 @@ def put_scope(db, base, reader, project_id, release_id, body):
     db.execute("UPDATE release SET label = ? WHERE id = ?", (label, release_id))
     db.execute("UPDATE quality_signoffs SET undone = 1 WHERE project_id = ? AND release_id IS NULL AND undone = 0", (project_id,))
     db.execute("INSERT INTO release_scope_log VALUES (?, ?, ?, ?, ?, ?)",
-               (release_id, project_id, reader.user_id, datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+               (release_id, project_id, reader.user_id, dates.now().strftime("%Y-%m-%dT%H:%M:%SZ"),
                 json.dumps({"milestones": [known[i] for i in scope], "label": label}), json.dumps(names)))
     audit(db, reader.workspace_id, reader.user_id, "release.scope", release_id)
     return {"ok": True, "cleared": names}

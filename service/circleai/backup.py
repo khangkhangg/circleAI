@@ -14,6 +14,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from . import dates
 from .db import connect
 
 VERSION = os.environ.get("CIRCLEAI_VERSION", "dev")
@@ -92,7 +93,7 @@ def _write_atomic(path, text):
 
 
 def backup(db_path, dest_dir, gz=False, keep_daily=14, keep_weekly=8, now=None):
-    now = now or datetime.now(timezone.utc)
+    now = now or dates.now()
     dest = Path(dest_dir)
     dest.mkdir(parents=True, exist_ok=True)
     if os.name == "posix":
@@ -184,7 +185,7 @@ def prune(folder, keep_daily=14, keep_weekly=8):
 
 def nightly(db_path, dest_dir, now=None):
     """Back up unless a verified backup from the last 24 hours exists. Returns the new backup or None."""
-    now = now or datetime.now(timezone.utc)
+    now = now or dates.now()
     last = next((e for e in entries(dest_dir) if e["verified"]), None)
     if last and now - datetime.strptime(last["created_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) < timedelta(hours=24):
         return None
@@ -276,7 +277,7 @@ def drill(backup_file, quiet=False):
 
 
 def _stamp(minutes=0):
-    return (datetime.now(timezone.utc) - timedelta(minutes=minutes)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return (dates.now() - timedelta(minutes=minutes)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def start_drill(backup_file, db_path):
