@@ -42,7 +42,7 @@ test('x is a key of the objectives page and ticks the cursor row', async () => {
 // NF19: one line holds the summary and the headline, and the note sits in the filter row, so the first row starts near y 200
 test('the summary block is one line and the note is the quarter button title', async () => {
   const page = await source('./ObjectivesPage.tsx')
-  expect(page).toContain('flex min-w-0 flex-1 items-baseline gap-x-4')
+  expect(page).toContain('<PlanningHeader page="objectives" title={said.line}')
   // the filters sit on the same row as the stats
   expect(page.indexOf('<div data-filter-bar')).toBeGreaterThan(page.indexOf('gap-x-4 gap-y-1'))
   expect(page).toContain('title={said.note || undefined}')

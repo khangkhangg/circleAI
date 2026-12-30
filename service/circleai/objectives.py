@@ -493,6 +493,35 @@ def amount(value, unit):
     return f"${text}" if unit == "money" else f"{text}%" if unit == "percent" else text
 
 
+def text_of(value, unit):
+    return None if value is None else amount(value, unit)
+
+
+def outcome(kr):
+    """What closing writes for a key result: the same test as close(). No target stays open."""
+    actual, target, start = kr["actual"], kr["target"], kr["start"] or 0
+    if target is None:
+        return "open"
+    won = actual is not None and (actual >= target if target >= start else actual <= target)
+    return "achieved" if won else "missed"
+
+
+def period_label(period):
+    year, _, part = str(period).partition("-")
+    if not part:
+        return year
+    return f"{part} {year}" if part.startswith("Q") else f"{dates.MONTHS[int(part) - 1].title()} {year}"
+
+
+def quarter_parts(base, objective, kr):
+    """The quarter key results that a year "sum" key result adds up (same rule as measure())."""
+    found = rows(base.db, "SELECT k.*, o.visible, o.workspace_id, o.period FROM key_results k JOIN objectives o ON o.id = k.objective_id "
+                 "WHERE o.workspace_id = ? AND o.period LIKE ? AND k.how != 'sum' AND k.deleted_at IS NULL AND o.deleted_at IS NULL "
+                 "AND k.unit = ? ORDER BY o.period", base.reader.workspace_id, objective["period"] + "-Q%", kr["unit"])
+    return [{"id": q["id"], "period": q["period"], "target": q["target"], "target_text": text_of(q["target"], q["unit"])}
+            for q in found if sees(base.reader, q, q["unit"]) and (not q["project_id"] or q["project_id"] in base.projects)]
+
+
 def born(kr, start):
     """A key result with no check-in is quiet from the day it was made, not from the start of its period."""
     made = local_date(kr["created_at"]) if kr["created_at"] else start
@@ -566,7 +595,13 @@ def key_result(base, objective, kr, today, closed, history=None):
     return {**{k: None if hidden and k in ("project_id", "milestone_id") else kr[k]
                for k in ("id", "name", "unit", "how", "project_id", "milestone_id", "start", "due", "tag")}, "direction": "down" if target is not None and kr["start"] > target else "up", "target": target,
             "actual": actual, "percent": percent, "expected": expected, "state": state, "reason": why, "source": source,
-            "owner": base.person(kr["owner_id"]), "can_type": (mine or is_admin(base.reader)) and kr["how"] == "typed" and not closed, "history": history[:2], "history_count": len(history), **follow_up(objective, kr, history, state, closed, today)}
+            "owner": base.person(kr["owner_id"]), "can_type": (mine or is_admin(base.reader)) and kr["how"] == "typed" and not closed, "history": history[:2], "history_count": len(history),
+        "pace": round(passed * 100 / total), "counted": kr["how"] != "typed",
+        "admins_only": kr["unit"] == "money" or objective["visible"] == "admins",
+        "last_check_in": history[0]["at"] if history else None,
+        "text": {"actual": text_of(actual, kr["unit"]), "target": text_of(target, kr["unit"]),
+                 "start": text_of(kr["start"], kr["unit"]), "expected": text_of(expected, kr["unit"])},
+        "parts": quarter_parts(base, objective, kr) if kr["how"] == "sum" else None, **follow_up(objective, kr, history, state, closed, today)}
 
 
 def closing(db, workspace_id, period):
@@ -636,9 +671,10 @@ def project_rows(base, found):
     from .portfolio import ranked, stored  # shortcut: portfolio imports this module, so the import waits until the call
 
     kept, serving = stored(base), {p for o in found for p in o["project_ids"]}
+    off = {r[0] for r in base.db.execute("SELECT project_id FROM project_rules WHERE workspace_id = ? AND ai = 'off'", (base.reader.workspace_id,))}
     rows = []
     for p in ranked(base, kept, False):
-        row = {"id": p["id"], "name": p["name"]}
+        row = {"id": p["id"], "name": p["name"], "ai_off": p["id"] in off}
         if p["id"] in serving:
             tasks, milestones = base.work(p["id"])
             lead = kept.get(p["id"], {}).get("lead_id")
@@ -649,6 +685,35 @@ def project_rows(base, found):
             )
         rows.append(row)
     return rows
+
+
+PRESET_TITLES = {"deliver": "Deliver on time", "income": "Grow income", "hire": "Hire", "ship": "Ship a release", "keep": "Keep clients"}
+
+
+def v2_extras(base, result, closed, found):
+    """Objectives v2 boards: header counts, close preview, closed summary, rank, viewer and presets. Additive only."""
+    krs = [r for o in found for r in o["key_results"]]
+    scope = "year" if "-" not in result["period"] else "quarter" if "-Q" in result["period"] else "month"
+    preview = None
+    if scope == "quarter" and result["ended"] and not closed and is_admin(base.reader):
+        preview = {"ends": result["end"], "reopen_days": REOPEN_DAYS, "key_results": [
+            {"id": r["id"], "name": r["name"], "objective_id": o["id"], "objective": o["name"], "owner": r["owner"], "actual": r["actual"],
+             "target": r["target"], "percent": r["percent"], "text": r["text"], "outcome": outcome(r)} for o in found for r in o["key_results"]]}
+        preview.update({k: sum(1 for r in preview["key_results"] if r["outcome"] == k) for k in ("achieved", "missed", "open")})
+    if closed:
+        closed = {**closed, "reopen_days": REOPEN_DAYS, "reopen_until": (local_date(closed["at"]) + timedelta(REOPEN_DAYS)).isoformat(),
+                  **{k: sum(1 for r in krs if r["state"] == k) for k in ("achieved", "missed")}}
+    return {
+        "scope": scope, "period_label": period_label(result["period"]), "closed": closed, "close_preview": preview,
+        "viewer": {"id": base.reader.user_id, "role": base.reader.role, "admin": is_admin(base.reader)},
+        "summary": {"objectives": len(found), "key_results": len(krs), "mine": sum(1 for r in krs if r["owner"]["id"] == base.reader.user_id),
+                    "on_track": sum(1 for r in krs if r["state"] in ("on_track", "done", "achieved")),
+                    "at_risk": [{"id": r["id"], "name": r["name"], "objective_id": o["id"]} for o in found for r in o["key_results"] if r["state"] == "at_risk"]},
+        "objectives": [{**o, "rank": i} for i, o in enumerate(result["objectives"], 1)],
+        "presets": [{"name": n, "title": PRESET_TITLES[n], "key_results": [
+            {"name": k[0], "unit": k[1], "how": k[2], "target": k[3], "needs": k[2] if k[2] in ("project", "milestone") else None}
+            for k in kr]} for n, kr in PRESETS.items()],
+    }
 
 
 def view(base, period, today=None, with_tasks=False):
@@ -678,7 +743,7 @@ def view(base, period, today=None, with_tasks=False):
     for objective in listed:
         krs = [key_result(base, objective, kr, today, closed, histories.get(kr["id"], [])) for kr in by_objective.get(objective["id"], []) if sees(reader, objective, kr["unit"])]
         serving = serves.get(objective["id"], [])
-        found.append({**{k: objective[k] for k in ("id", "name", "visible", "period", "level", "team_id", "parent_id", "risk_reason")}, "owner": base.person(objective["owner_id"]),
+        found.append({**{k: objective[k] for k in ("id", "name", "visible", "period", "level", "team_id", "parent_id", "risk_reason")}, "owner": base.person(objective["owner_id"]), "hidden_results": len(by_objective.get(objective["id"], [])) - len(krs),
                       "project_ids": [p for p in serving if p in base.projects], "projects": sum(p in base.projects for p in serving), "key_results": [{**r, "moves": moved(base, links, r["id"], with_tasks)} for r in krs],
                       "on_track": sum(1 for k in krs if k["state"] in ("on_track", "done", "achieved"))})
     passed, total = gone(period, today)
@@ -690,6 +755,7 @@ def view(base, period, today=None, with_tasks=False):
             "projects": project_rows(base, found),
             "members": [{"id": i, "name": n} for i, n in base.members.items()], "within": quarter_of(period) if re.fullmatch(r"\d{4}-\d\d", str(period)) else None,
             "objectives": scored(found), "teams": teams.listing(db, reader)}
+    result.update(v2_extras(base, result, closed, found))
     if os.environ.get("CIRCLEAI_TIMING"):
         # one line per page: where the milliseconds went, for finding what is slow on a real server
         ms = lambda seconds: round(seconds * 1000)
@@ -777,7 +843,7 @@ def number(value):
     return found
 
 
-def add(db, reader, body):
+def add(db, reader, body, base=None):
     if not is_admin(reader):
         raise Refused(403, "Only owners and admins change objectives")
     period, name = str(body.get("period")), text(body.get("name"), "Give the objective a name")
@@ -791,6 +857,10 @@ def add(db, reader, body):
                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM objectives))",
                (made, reader.workspace_id, period, name, visible, reader.user_id, level, team_id, parent_id))
     audit(db, reader.workspace_id, reader.user_id, "objective.add", made)
+    ids = body.get("project_ids")
+    if isinstance(ids, list) and base:  # base is a function, so the base app is read only when projects are sent
+        for project_id in set(ids) & set(base().projects):
+            db.execute("INSERT INTO serves_links VALUES (?, ?, ?)", (reader.workspace_id, project_id, made))
     return {"id": made}
 
 
@@ -909,6 +979,7 @@ def history(db, reader, key_result_id):
                    "WHERE key_result_id = ? ORDER BY id DESC LIMIT 100", kr["id"])
     for item in history:
         item["note_json"] = rich.load(item["note_json"])
+        item["text"] = text_of(item["value"], kr["unit"])
     return {"history": history}
 
 
@@ -952,6 +1023,7 @@ def check_in(db, reader, key_result_id, body, name, today=None):
     confidence = body.get("confidence") or None
     if confidence not in (None, *CONFIDENCE):
         raise Refused(400, "That cannot be saved")
+    previous = db.execute("SELECT value FROM check_ins WHERE key_result_id = ? ORDER BY id DESC LIMIT 1", (key_result_id,)).fetchone()
     at = now()
     if body.get("date"):
         # a check-in may be dated back inside its period, never ahead of today
@@ -968,7 +1040,8 @@ def check_in(db, reader, key_result_id, body, name, today=None):
                       (key_result_id, value, str(body.get("note") or "").strip()[:500] or None, reader.user_id, name, at, confidence,
          rich.blocks(body, "note_json")))
     audit(db, reader.workspace_id, reader.user_id, "key_result.check_in", key_result_id)
-    return {"id": made.lastrowid}
+    return {"id": made.lastrowid, "value": value, "previous": previous[0] if previous else None, "unit": kr["unit"], "target": kr["target"],
+            "text": text_of(value, kr["unit"]), "target_text": text_of(kr["target"], kr["unit"])}
 
 
 def undo_check_in(db, reader, check_in_id):

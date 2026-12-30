@@ -39,3 +39,22 @@ test('the quick-create title stops at TASK_TITLE_MAX and counts in the last 30',
   await userEvent.paste('a'.repeat(230))
   expect(screen.getByText('230/255')).toBeTruthy()
 })
+
+test('in a 280 px column the composer is full width, wraps and has no list indent', async () => {
+  globalThis.fetch = (async () => Response.json({ items: [], next_cursor: null })) as unknown as typeof fetch
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/work" element={<div style={{ width: 280 }}><AddRow start inColumn label="New task" onAdd={() => {}} /></div>} /></Routes>, { path: '/projects/p1/work' })
+  const input = await screen.findByPlaceholderText(/new task/i)
+  const form = input.closest('form') as HTMLFormElement
+  expect(form.className).toContain('w-full')
+  expect(form.className).toContain('flex-wrap')
+  expect(form.className).not.toContain('pl-12')
+  expect(input.className).toContain('w-full')
+  expect(screen.getByRole('button', { name: 'Add' }).className).toContain('max-sm:min-h-11')
+  expect(screen.getByText(/more/i).className).toContain('@xs:inline')
+})
+
+test('the list row keeps its indent', async () => {
+  globalThis.fetch = (async () => Response.json({ items: [], next_cursor: null })) as unknown as typeof fetch
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/work" element={<AddRow start label="New task" onAdd={() => {}} />} /></Routes>, { path: '/projects/p1/work' })
+  expect((await screen.findByPlaceholderText(/new task/i)).closest('form')?.className).toContain('pl-12')
+})

@@ -258,6 +258,7 @@ export function BoardItem({ card, onOpen, onStatus, selected, className, titleCl
       <div className="flex items-start gap-1">
         {statusSlot ?? <StatusButton status={card.status} onClick={onStatus} />}
         <button type="button" data-card-title className={cn('line-clamp-2 min-w-0 flex-1 rounded-sm py-1 text-left touch:py-3', focusRing, card.status === 'done' && 'text-muted-foreground', titleClass)}>{card.title}</button>
+        {card.ai ? <span className="shrink-0"><AiBadge /></span> : null}
         {card.priority ? <span className="flex min-h-control items-center gap-1 text-xs text-muted-foreground">{card.priority}</span> : null}
       </div>
       {card.waiting ? <p className="text-sm text-muted-foreground">{card.waiting}</p> : null}
@@ -266,11 +267,9 @@ export function BoardItem({ card, onOpen, onStatus, selected, className, titleCl
         {card.type ? <TypeIcon type={card.type} /> : null}
           {card.severity ? <span className="rounded-full bg-warn-tint px-2 text-xs font-medium text-warn">{card.severity}</span> : null}
         {card.feature ? <span className="min-w-0 truncate">{card.feature}</span> : null}
-        {card.due ? <span className="inline-flex items-center gap-1 whitespace-nowrap"><CalendarIcon className="size-3" />{card.due}</span> : null}
+        {card.due || card.overdue ? <span className="inline-flex items-center gap-2 whitespace-nowrap">{card.due ? <span className="inline-flex items-center gap-1"><CalendarIcon className="size-3" />{card.due}</span> : null}{card.overdue ? <StatusBadge kind="overdue">{card.overdue}</StatusBadge> : null}</span> : null}
         {card.points ? <span className="whitespace-nowrap tabular-nums">{card.points}</span> : null}
           {card.subtasks ? <span className="whitespace-nowrap">{card.subtasks}</span> : null}
-        {card.ai ? <AiBadge /> : null}
-        {card.overdue ? <span><StatusBadge kind="overdue">{card.overdue}</StatusBadge></span> : null}
         {card.waitsOn || card.blocks ? <span className="flex gap-2">{card.waitsOn ? <AiBadge>{t('Waits on {waitsOn}', { waitsOn: card.waitsOn })}</AiBadge> : null}{card.blocks ? <AiBadge>{t('Blocks {blocks}', { blocks: card.blocks })}</AiBadge> : null}</span> : null}
         {ownerSlot || card.owner ? <span className="ml-auto shrink-0">{ownerSlot ?? <Avatar name={card.owner ?? ''} tint />}</span> : null}
       </div>

@@ -5212,4 +5212,6 @@ export const vi: Record<string, string> = {
   // Alignment: Builder batch AF
   'Mine {n}': 'Của tôi {n}',
   'Open Projects for the rest': 'Mở Dự án để xem phần còn lại',
+  // Planning header: Builder batch U0
+  'Planning pages': 'Trang kế hoạch',
 }

@@ -30,7 +30,8 @@ import { useCommand } from '@/shortcuts/useCommand'
 import { PANEL } from '../work/work'
 import { usePlanning, useSave, type CheckIn, type InsightList, type KeyResult, type Objective, type Objectives, type Portfolio } from './api'
 import { distinctKeyResults } from './myKeyResults'
-import { Choose, PageHeader } from './common'
+import { Choose } from './common'
+import { PlanningHeader } from './PlanningHeader'
 import { LevelChip } from './LevelChip'
 
 import { PeriodRing } from './PeriodRing'
@@ -225,23 +226,15 @@ export function ObjectivesPage() {
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <div className="@container flex min-h-0 min-w-0 flex-1 flex-col">
-        <PageHeader page="objectives" insights={insights?.problems.length} action={data.can_edit
-          ? data.ended ? <Button onClick={() => setClosing(true)}>{t('Close')} {period.includes('-Q') ? t('quarter') : t('year')}</Button> : <Button onClick={() => setAdding(true)}><PlusIcon />{t('New objective')}</Button>
-          : data.can_reopen ? <Button variant="ghost" onClick={() => save.mutate({ path: `periods/${period}/reopen` })}>{t('Reopen')}</Button> : null} />
-        <div data-objectives-main className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden px-6 pb-3">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <section aria-label={t('Where the period stands')} className="flex min-w-0 flex-1 items-baseline gap-x-4 basis-xl">
-            <h1 className="shrink-0 text-xl font-semibold">
-              {said.line}
-          </h1>
-          {said.risk.length ? (
-            <p className="line-clamp-1 @3xl:line-clamp-2 min-w-0 text-sm text-muted-foreground" title={`${t('At risk:')} ${said.risk.map((result) => result.name).join(', ')}`}>
+        <PlanningHeader page="objectives" title={said.line} subtitle={said.risk.length ? (<p className="line-clamp-1 @3xl:line-clamp-2 min-w-0 text-sm text-muted-foreground" title={`${t('At risk:')} ${said.risk.map((result) => result.name).join(', ')}`}>
               {t('At risk:')}{' '}
               {said.risk.slice(0, 1).map((result, index) => <span key={result.id}>{index ? ', ' : ''}<button type="button" className="inline text-left font-semibold text-foreground underline-offset-2 hover:underline touch:inline-flex touch:min-h-11 touch:items-center" onClick={() => setPicked({ result: result.id })}>{result.name}</button></span>)}
               {said.risk.length > 1 ? <span className="text-muted-foreground"> {t('and {more} more', { more: said.risk.length - 1 })}</span> : null}
-            </p>
-          ) : null}
-            </section>
+            </p>) : undefined} insights={insights?.problems.length} action={data.can_edit
+          ? data.ended ? <Button onClick={() => setClosing(true)}>{t('Close')} {period.includes('-Q') ? t('quarter') : t('year')}</Button> : <Button onClick={() => setAdding(true)}><PlusIcon />{t('New objective')}</Button>
+          : data.can_reopen ? <Button variant="ghost" onClick={() => save.mutate({ path: `periods/${period}/reopen` })}>{t('Reopen')}</Button> : null} />
+        <div data-objectives-main className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden px-6 pb-3">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <div data-filter-bar className="flex flex-wrap items-center gap-2">
             <Choose label={t('View')} value={view} onChange={setView} options={[['all', t('All key results {length}', { length: everyResult.length })], ['risk', t('At risk {length}', { length: everyResult.filter((result) => result.state === 'at_risk').length })]]} />
             <label className="flex min-h-control items-center gap-2 text-sm touch:min-h-11"><Switch checked={mine} onCheckedChange={setMine} />{t('Mine')}</label>

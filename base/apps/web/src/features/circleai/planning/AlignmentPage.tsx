@@ -10,7 +10,8 @@ import { t, tn } from '@/features/circleai/i18n'
 import { CalendarIcon } from '../shell/icons'
 import { EmptyState, LoadFailure, PageLoading } from '../components/states'
 import { ViewSwitch } from '../components/labels'
-import { Choose, PageHeader } from './common'
+import { Choose } from './common'
+import { PlanningHeader, StickyBlock } from './PlanningHeader'
 import { usePlanning, useSave, type Lead, type Objective, type Objectives } from './api'
 import { AlignmentPanel } from './AlignmentPanel'
 import { AlignmentTree } from './AlignmentTree'
@@ -148,14 +149,10 @@ function Body({ data, period }: { data: Objectives; period: string }) {
   return (
     <div className="flex min-h-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <PageHeader page="alignment" />
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
-          <div className="flex flex-col gap-3 px-6 pt-4">
-            <h1 className="text-xl font-semibold">{coverage ? t('{n} of {total} projects serve an objective', { n: coverage.projects_serving, total: coverage.projects_total }) : t('Alignment, {period}', { period: periodName(period) })}</h1>
-            <p className="text-sm text-muted-foreground">{t('{period}, {days}. Company objectives down to team objectives, projects and key results.', { period: periodName(period), days: tn(data.days_left, '{count} day left', '{count} days left') })}</p>
-            {coverage && !empty ? <CoverageCards coverage={coverage} objectives={loose.length} projects={looseTotal} objectivesTotal={data.objectives.length} /> : null}
-          </div>
-          <div className="sticky top-0 z-10 flex flex-col gap-2 border-b border-border bg-background px-6 py-2">
+        <PlanningHeader page="alignment" title={coverage ? t('{n} of {total} projects serve an objective', { n: coverage.projects_serving, total: coverage.projects_total }) : t('Alignment, {period}', { period: periodName(period) })} subtitle={t('{period}, {days}. Company objectives down to team objectives, projects and key results.', { period: periodName(period), days: tn(data.days_left, '{count} day left', '{count} days left') })} period={{ value: period, options: periodOptions, onChange: (next) => setParams({ period: next }) }} />
+        {coverage && !empty ? <div className="px-6"><CoverageCards coverage={coverage} objectives={loose.length} projects={looseTotal} objectivesTotal={data.objectives.length} /></div> : null}
+        <StickyBlock>
             <div className="flex items-center justify-between gap-4">
               <p aria-live="polite" className="text-sm">{t('Showing {objectives} and {projects}', { objectives: count(shown.objectives.size, 'objective'), projects: count(projectsShown, 'project') })}</p>
               <LeadStack leads={leadList} selected={leads} viewerId={viewer} onToggle={(id) => setLeads((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))} onClear={() => setLeads([])} />
@@ -168,11 +165,10 @@ function Body({ data, period }: { data: Objectives; period: string }) {
               <ObjectivePicker objectives={pickable} rows={[]} none={null} picked={byObjective} onChange={(ids) => setParam('objective', ids.join(','))} />
           {teams.length ? <Choose label={t('Team')} value={team} onChange={(v) => setParam('team', v)} options={[['all', t('All teams')], ...teams.map((x) => [x.id, `${x.name} ${data.objectives.filter((o) => o.team_id === x.id).length}`] as [string, string])]} /> : null}
           <ObjectiveChips objectives={pickable} picked={byObjective} onChange={(ids) => setParam('objective', ids.join(','))} />
-          <Choose label={t('Period')} icon={<CalendarIcon className="size-4" aria-hidden />} value={period} onChange={(next) => setParams({ period: next })} options={periodOptions} />
-              {canMap ? <ViewSwitch label={t('View')} views={[{ id: 'tree', label: t('Tree') }, { id: 'map', label: t('Map') }]} value={view} onChange={setView} /> : null}
+          {canMap ? <ViewSwitch label={t('View')} views={[{ id: 'tree', label: t('Tree') }, { id: 'map', label: t('Map') }]} value={view} onChange={setView} /> : null}
 <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={onlyLoose} onCheckedChange={setOnlyLoose} />{t('Not aligned only')}</label>
             </div>
-          </div>
+          </StickyBlock>
           <div className="flex flex-col gap-4 px-6 pb-6">
             {empty ? (
               <EmptyState title={t('No objectives for {n1}', { n1: periodName(period) })} sentence={t('An objective says what you want to reach. Its key results are the numbers that show it.')}

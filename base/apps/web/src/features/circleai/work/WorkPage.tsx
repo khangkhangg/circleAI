@@ -73,7 +73,7 @@ type Field = keyof typeof FIELDS
 
 const count = (n: number, word: string) => tn(n, `{count} ${word}`, `{count} ${word}s`)
 
-export function AddRow({ label, onAdd, start = false, onClose }: { label: string; onAdd: (title: string, template?: Template, type?: string) => void; start?: boolean; onClose?: () => void }) {
+export function AddRow({ label, onAdd, start = false, onClose, inColumn = false }: { label: string; inColumn?: boolean; onAdd: (title: string, template?: Template, type?: string) => void; start?: boolean; onClose?: () => void }) {
   const [open, setOpen] = useState(start)
   const [template, setTemplate] = useState('')
   const [severity, setSeverity] = useState('')
@@ -90,12 +90,12 @@ export function AddRow({ label, onAdd, start = false, onClose }: { label: string
   const severityValue = severityField ? severity || picked?.values?.Severity : undefined
   if (!open) return <Button variant="ghost" className="ml-12 min-h-row text-muted-foreground" onClick={() => setOpen(true)}><PlusIcon />{t(label)}</Button>
   return (
-    <form className="flex min-h-row flex-wrap items-center gap-2 border-b border-border pl-12" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('title') as HTMLInputElement; if (field.value.trim()) onAdd(field.value.trim(), picked && severity && severityField ? { ...picked, values: { ...picked.values, Severity: severity } } : picked, typeField ? type : undefined); setTemplate(''); setSeverity(''); field.value = ''; setTyped(0); field.focus() }}>
-      <Input name="title" maxLength={TASK_TITLE_MAX} onInput={(event) => setTyped(event.currentTarget.value.length)} className="min-w-40 flex-1" aria-label={t(label)} placeholder={t(label)} autoFocus onKeyDown={(event) => event.key === 'Escape' && (setOpen(false), onClose?.())} />
+    <form className={cn('@container flex w-full flex-wrap items-center gap-2', inColumn ? 'rounded-lg border border-border bg-surface p-2' : 'min-h-row border-b border-border pl-12')} onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('title') as HTMLInputElement; if (field.value.trim()) onAdd(field.value.trim(), picked && severity && severityField ? { ...picked, values: { ...picked.values, Severity: severity } } : picked, typeField ? type : undefined); setTemplate(''); setSeverity(''); field.value = ''; setTyped(0); field.focus() }}>
+      <Input name="title" maxLength={TASK_TITLE_MAX} onInput={(event) => setTyped(event.currentTarget.value.length)} className="w-full max-sm:min-h-11" aria-label={t(label)} placeholder={t(label)} autoFocus onKeyDown={(event) => event.key === 'Escape' && (setOpen(false), onClose?.())} />
         {typed >= TASK_TITLE_MAX - 30 ? <span className="text-xs text-muted-foreground">{typed}/{TASK_TITLE_MAX}</span> : null}
       {label === 'Add line' ? null : (
         <DropdownMenu>
-          <DropdownMenuTrigger render={<Button type="button" variant="outline" size="sm" className="min-w-32 shrink-0 font-normal" aria-label={t('Template: {n1}', { n1: template || t('none') })} />}>
+          <DropdownMenuTrigger render={<Button type="button" variant="outline" size="sm" className="min-w-32 shrink-0 font-normal max-sm:min-h-11" aria-label={t('Template: {n1}', { n1: template || t('none') })} />}>
             {template || t('Template')}
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-auto min-w-45">
@@ -110,7 +110,7 @@ export function AddRow({ label, onAdd, start = false, onClose }: { label: string
       )}
       {typeField ? (
         <DropdownMenu>
-          <DropdownMenuTrigger render={<Button type="button" variant="outline" size="sm" className="font-normal" aria-label={t('Type: {n1}', { n1: type })} />}>
+          <DropdownMenuTrigger render={<Button type="button" variant="outline" size="sm" className="font-normal max-sm:min-h-11" aria-label={t('Type: {n1}', { n1: type })} />}>
             <TypeIcon type={type} />
             {type}
           </DropdownMenuTrigger>
@@ -126,7 +126,7 @@ export function AddRow({ label, onAdd, start = false, onClose }: { label: string
       ) : null}
       {severityField && severityValue ? (
         <DropdownMenu>
-          <DropdownMenuTrigger render={<Button type="button" variant="outline" size="sm" className="font-normal" aria-label={t('Severity: {n1}', { n1: severityValue })} />}>
+          <DropdownMenuTrigger render={<Button type="button" variant="outline" size="sm" className="font-normal max-sm:min-h-11" aria-label={t('Severity: {n1}', { n1: severityValue })} />}>
             {severityValue}
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-auto min-w-45">
@@ -138,8 +138,8 @@ export function AddRow({ label, onAdd, start = false, onClose }: { label: string
           </DropdownMenuContent>
         </DropdownMenu>
       ) : null}
-      <Button type="submit" variant="outline">{t('Add')}</Button>
-        <span className="text-xs text-muted-foreground">{t('Enter to create more')}</span>
+      <Button type="submit" size="sm" className="max-sm:min-h-11">{t('Add')}</Button>
+        <span className="ml-auto hidden text-xs text-muted-foreground @xs:inline">{t('Enter to create more')}</span>
     </form>
   )
 }
@@ -465,7 +465,7 @@ export function WorkPage() {
           else void work.patch(task, { status_id: id })
         }}
           onAdd={guest ? undefined : (id) => setAdding(t('status {id}', { id }))}
-          adding={(id) => adding === t('status {id}', { id }) ? <AddRow start label="New task" onClose={() => setAdding(undefined)} onAdd={(title, template, type) => void work.add(title, { status_id: id }, false, template, type)} /> : null} />
+          adding={(id) => adding === t('status {id}', { id }) ? <AddRow start inColumn label="New task" onClose={() => setAdding(undefined)} onAdd={(title, template, type) => void work.add(title, { status_id: id }, false, template, type)} /> : null} />
       )
     }
     if (view === 'timeline') return <TimelineView groups={byOwner ? ownerGroups(leaves, work.members, work.statuses) : groups} only={who.size ? new Set(every.filter(matches).map((task) => task.id)) : undefined} today={today} zoom={zoom} jump={jump} proposed={proposed} onOpen={openTask} links={showLinks ? links : []} ticked={selecting ? ticked : undefined} onTick={tick}

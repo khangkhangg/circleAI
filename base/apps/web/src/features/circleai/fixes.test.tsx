@@ -370,7 +370,7 @@ test('the quick add Template select keeps its full word: it cannot shrink below 
   const select = await screen.findByRole('button', { name: /^Template/ })
   expect(select.className).toContain('shrink-0')
   expect(select.className).toContain('min-w-32')
-  expect(screen.getByPlaceholderText('New feature').className).toContain('min-w-40')
+  expect(screen.getByPlaceholderText('New feature').className).toContain('w-full')
 })
 
 test('the quick add Template menu rows are the name with the detail on a second line', async () => {

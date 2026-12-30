@@ -7,7 +7,7 @@ import { StatusBadge } from '../components/labels'
 import { PaceBar } from '../components/okr'
 import { EmptyState, LoadFailure, PageLoading } from '../components/states'
 import { ClockIcon, LayersIcon, TargetIcon, TasksIcon, TodoIcon } from '../shell/icons'
-import { PageHeader } from './common'
+import { PlanningHeader } from './PlanningHeader'
 import { usePlanning, type MyYear, type Objectives } from './api'
 import { BADGE } from './resultConstants'
 import { LevelChip } from './LevelChip'
@@ -38,11 +38,9 @@ export function MyOkrsPage() {
   const linked = new Map(mine.flatMap(({ result }) => (result.moves ?? []).flatMap((move) => move.tasks ?? [])).map((task) => [task.id, task]))
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <PageHeader page="my-okrs" />
+      <PlanningHeader page="my-okrs" title={t('My OKRs, {period}', { period: periodName(period) })} subtitle={<>{me?.display_name ? `${me.display_name}. ` : ''}{tn(mine.length, '{count} key result is yours', '{count} key results are yours')}{mine.length > typedCount ? `. ${t('{n1} take a typed check-in.', { n1: typedCount })}` : '.'}</>} />
       <div className="flex min-h-0 flex-1 flex-wrap content-start gap-8 overflow-y-auto px-6 py-4">
         <div className="flex min-w-0 flex-1 basis-96 flex-col gap-4">
-          <h1 className="text-xl font-semibold">{t('My OKRs, {period}', { period: periodName(period) })}</h1>
-          <p className="text-sm text-muted-foreground">{me?.display_name ? `${me.display_name}. ` : ''}{tn(mine.length, '{count} key result is yours', '{count} key results are yours')}{mine.length > typedCount ? `. ${t('{n1} take a typed check-in.', { n1: typedCount })}` : '.'}</p>
           {due ? (
             <div className="flex flex-wrap items-center gap-3 rounded-lg border border-warn p-4 text-sm">
           <ClockIcon className="size-4 shrink-0" aria-hidden />
