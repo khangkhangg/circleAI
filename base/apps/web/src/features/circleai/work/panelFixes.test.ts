@@ -70,3 +70,23 @@ test('UG06: Start and Feature show Shift+S and Shift+F and open their pickers', 
   expect(page).toContain("useCommand('task.setStart', openPicker(t('Start')))")
   expect(page).toContain("useCommand('task.setFeature', openPicker(t('Feature')))")
 })
+
+test('AF04: the Blocked badge sits beside the title, so no property row moves', async () => {
+  const page = await read('./ItemPage.tsx')
+  expect(page).toContain('<h1 className="flex min-w-0 max-w-full items-start gap-2 font-semibold">')
+  expect(page).toContain('className="min-w-0 flex-1 resize-none')
+})
+
+test('AF01: the board has one horizontal scroller and columns at least 260 px wide', async () => {
+  const board = await read('./BoardView.tsx')
+  expect(board).toContain('data-board-list className="flex min-h-0 flex-col gap-2 overflow-y-auto overflow-x-hidden"')
+  expect(board).toContain('min-w-65')
+  expect(board).not.toContain('min-w-60')
+})
+
+test('the task panel title grows with its text and has no inner scrollbar', async () => {
+  const page = await Bun.file(new URL('./ItemPage.tsx', import.meta.url)).text()
+  const line = page.split('\n').find((row) => row.includes('<TitleArea data-keep-font-size')) ?? ''
+  expect(line).toContain('overflow-hidden')
+  expect(line).not.toContain('max-h-16')
+})

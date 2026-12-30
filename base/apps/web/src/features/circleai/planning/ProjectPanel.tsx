@@ -78,7 +78,7 @@ export function ProjectPanel({ row, data, period, hidden, admin, ids = [], onClo
     { label: t('Open project'), icon: <ExternalIcon />, hint: 'O', onSelect: openLink(`/projects/${row.id}/home`) },
     ...(admin ? [{ label: t('Project settings'), icon: <SettingsIcon />, hint: 'S', onSelect: openLink(`/tasks/projects/${row.id}/settings`) }] : []),
     { label: t('Copy link'), icon: <CopyIcon />, hint: 'C', onSelect: copy },
-    ...(row.can_value && !row.archived ? [{ label: row.completed ? t('Reopen') : t('Complete'), icon: <DoneIcon />, onSelect: () => void complete.run(row.id, row.name, !row.completed) }] : []),
+    ...(row.can_value && !row.archived ? [{ label: row.completed ? t('Reopen project') : t('Complete project'), icon: <DoneIcon />, onSelect: () => void complete.run(row.id, row.name, !row.completed) }] : []),
     ...(row.can_value ? [{ label: row.archived ? t('Restore') : t('Archive'), icon: <InboxIcon />, hint: 'A', onSelect: () => { if (row.archived) { onArchive?.(row, false); onClose() } else setConfirmArchive(true) } }] : []),
     ...(admin ? [{ label: t('Delete'), onSelect: () => setConfirmDelete(true), danger: true }] : []),
   ]

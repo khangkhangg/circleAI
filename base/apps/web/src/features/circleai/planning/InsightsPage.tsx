@@ -10,7 +10,7 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { SectionHeader } from '../components/lists'
 import { InsightRow } from '../components/okr'
 import { Banner, EmptyState } from '../components/states'
-import { ArrowUpRightIcon, CalendarIcon, ChevronDownIcon, WarnIcon } from '../shell/icons'
+import { ArrowUpRightIcon, CalendarIcon, ChevronDownIcon, SpinnerIcon, WarnIcon } from '../shell/icons'
 import { usePlanning, useSave, type Insight, type InsightList, type Objectives, type Portfolio } from './api'
 import { Choose, PageHeader } from './common'
 import { count, currentPeriod, periodName, periods } from './words'
@@ -31,11 +31,12 @@ function InsightsFrame({ children }: { children: ReactNode }) {
 /** A headline bar, then the 3 sections the page really has, each with a title and a few rows. */
 function InsightsSkeleton({ onRetry }: { onRetry: () => void }) {
   const [slow, setSlow] = useState(false)
+  const [tries, setTries] = useState(0)
   useEffect(() => {
     const timer = setTimeout(() => setSlow(true), 10_000)
     return () => clearTimeout(timer)
-  }, [])
-  if (slow) return <EmptyState title={t('This is taking longer than usual.')} action={<Button onClick={onRetry}>{t('Try again')}</Button>} />
+  }, [tries])
+  if (slow) return <EmptyState title={t('This is taking longer than usual.')} action={<Button onClick={() => { setSlow(false); setTries((n) => n + 1); onRetry() }}>{t('Try again')}</Button>} />
   return (
     <div role="status" aria-busy="true" aria-label={t('Loading')} className="flex flex-col gap-6">
       <div aria-hidden className="h-7 w-full max-w-md rounded-md bg-hover" />
@@ -63,7 +64,7 @@ export function InsightsPage() {
   const found = usePlanning<InsightList>(workspace.id, `insights?period=${period}`)
   const goals = usePlanning<Objectives>(workspace.id, `objectives?period=${period}`).data
   const save = useSave(workspace.id)
-  if (found.isError) return <InsightsFrame><Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>{t('Try again')}</Button>}>{plainFailure(found.error)}</Banner></InsightsFrame>
+  if (found.isError) return <InsightsFrame><Banner tone="error" action={<Button variant="outline" disabled={found.isFetching} onClick={() => void found.refetch()}>{found.isFetching ? <SpinnerIcon className="animate-spin" /> : null}{t('Try again')}</Button>}>{plainFailure(found.error)}</Banner></InsightsFrame>
   const data = found.data
   if (!data) return <InsightsFrame><InsightsSkeleton onRetry={() => void found.refetch()} /></InsightsFrame>
 

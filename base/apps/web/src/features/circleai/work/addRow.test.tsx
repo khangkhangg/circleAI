@@ -29,3 +29,13 @@ test('the open row says Enter creates more', async () => {
   renderWithWorkspace(<Routes><Route path="/projects/:projectId/work" element={<AddRow start label="New task" onAdd={() => {}} />} /></Routes>, { path: '/projects/p1/work' })
   expect(await screen.findByText(/create more/i)).toBeTruthy()
 })
+
+test('the quick-create title stops at TASK_TITLE_MAX and counts in the last 30', async () => {
+  renderWithWorkspace(<Routes><Route path="/projects/:projectId/work" element={<AddRow start label="New task" onAdd={() => {}} />} /></Routes>, { path: '/projects/p1/work' })
+  const input = (await screen.findByPlaceholderText(/new task/i)) as HTMLInputElement
+  expect(input.maxLength).toBe(255)
+  expect(screen.queryByText('0/255')).toBeNull()
+  await userEvent.click(input)
+  await userEvent.paste('a'.repeat(230))
+  expect(screen.getByText('230/255')).toBeTruthy()
+})

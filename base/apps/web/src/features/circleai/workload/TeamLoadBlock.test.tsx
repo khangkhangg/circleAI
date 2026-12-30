@@ -68,3 +68,12 @@ test('Most loaded leaves out people with no load, so a 0% row is never a ranking
   expect(loaded).toContain('Ana')
   expect(loaded).not.toContain('Ben')
 })
+
+test('while the load is pending an admin gets a block-sized placeholder, a member gets nothing', async () => {
+  globalThis.fetch = (() => new Promise(() => {})) as unknown as typeof fetch
+  const { container, unmount } = renderWithWorkspace(<TeamLoadBlock workspaceId="workspace-1" role="admin" />)
+  expect(container.querySelector('.team-load-box')).toBeTruthy()
+  unmount()
+  const member = renderWithWorkspace(<TeamLoadBlock workspaceId="workspace-1" role="member" />)
+  expect(member.container.querySelector('.team-load-box')).toBeNull()
+})

@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { useCurrentUser } from '@/features/auth/api'
 import { t } from '@/features/circleai/i18n'
 import { SectionTitle } from '../components/SectionTitle'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Choose } from '../planning/common'
 import { useWorkloadTeams } from './api'
 import { unitWord, useWeekLoad } from './hooks'
@@ -20,7 +21,9 @@ export function TeamLoadBlock({ workspaceId, role, projectId = '' }: { workspace
     setTeam(value)
     try { value ? localStorage.setItem(key, value) : localStorage.removeItem(key) } catch { /* storage off: the choice lasts until reload */ }
   }
-  const data = useWeekLoad(workspaceId, manager, picked, projectId).data
+  const load = useWeekLoad(workspaceId, manager, picked, projectId)
+  const data = load.data
+  if (manager && load.isPending) return <Skeleton aria-hidden className="team-load-box" />
   if (!manager || !data?.members || (!picked && data.members.length < 2)) return null
   const ratio = (member: (typeof data.members)[number]) => (member.capacity ? member.load / member.capacity : 0)
   const sorted = [...data.members].sort((a, b) => ratio(b) - ratio(a))

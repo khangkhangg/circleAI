@@ -115,7 +115,7 @@ function ProjectForm({ workspaceId, project }: { workspaceId: string; project: P
       }}>
         <StepHeader step={2} title="Set up your first project">
           <p>Projects group your tasks. Each project has a tag that starts its task IDs, such as <span className="font-mono text-foreground">{key || 'WEB'}-1</span>.</p>
-          <p>Every project starts with a workflow: Backlog, Todo, In Progress, Done, Cancelled and Duplicate. You can change it and add more projects later.</p>
+          <p>Every project starts with a workflow: Backlog, Todo, In progress, Done, Cancelled and Duplicate. You can change it and add more projects later.</p>
         </StepHeader>
         <Field>
           <FieldLabel htmlFor="onboarding-project">Project name</FieldLabel>

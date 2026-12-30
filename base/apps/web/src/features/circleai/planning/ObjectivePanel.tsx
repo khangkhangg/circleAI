@@ -117,7 +117,9 @@ function AddKeyResult({ open, setOpen, onAdd }: { open: boolean; setOpen: (next:
           className="h-control w-full rounded-md bg-transparent px-1 text-sm outline-none"
         />
         <div className="flex items-center gap-2">
-        <span className="mr-auto text-xs text-muted-foreground">{t('Enter to add')}</span>
+        {name.trim() && !target.trim()
+            ? <span role="status" className="mr-auto text-xs text-warn">{t('Set a target first')}</span>
+            : <span className="mr-auto text-xs text-muted-foreground">{t('Enter to add')}</span>}
         <Button type="button" variant="ghost" onClick={close}>{t('Cancel')}</Button>
         <Button type="submit" disabled={!name.trim() || !target.trim()}>{t('Add')}</Button>
       </div>

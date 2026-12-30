@@ -67,19 +67,19 @@ export function SubIssuesSection({ parent, composing, onComposingChange, onAddEx
   const closed = children.filter((task) => CLOSED.has(statusOf(task)?.category ?? '')).length
   const context: Context = { ...rest, collapsed, toggle, newIds: new Set(newIds) }
   return (
-    <section aria-label={t('Sub-issues')} className="mt-6 border-t pt-4">
+    <section aria-label={t('Sub-tasks')} className="mt-6 border-t pt-4">
       <div className="mb-2 flex min-h-6 items-center gap-2">
-        <h3 className="text-xs font-semibold text-muted-foreground">{t('Sub-issues')}</h3>
+        <h3 className="text-xs font-semibold text-muted-foreground">{t('Sub-tasks')}</h3>
         {children.length > 0 ? <SubIssueProgress closed={closed} total={children.length} color={completedStatusColor(rest.statuses, parent.projectId)} /> : null}
         <div className="flex-1" />
         <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={onAddExisting}>{t('Add existing')}</Button>
-        <Tip label={t('Add sub-issue')}>
+        <Tip label={t('Add sub-task')}>
           <Button
             ref={addButtonRef}
             variant="ghost"
             size="icon-xs"
             className="text-muted-foreground"
-            aria-label={t('Add sub-issue')}
+            aria-label={t('Add sub-task')}
             aria-pressed={composing}
             // already composing: take the user back to the field instead of doing nothing
             onClick={() => (composing ? composerInputRef.current?.focus() : onComposingChange(true))}
@@ -90,7 +90,7 @@ export function SubIssuesSection({ parent, composing, onComposingChange, onAddEx
       </div>
       <div className="-mx-2">
         {children.length > 0 ? (
-          <ul aria-label={t('Sub-issues')} className="m-0 flex list-none flex-col gap-px p-0">
+          <ul aria-label={t('Sub-tasks')} className="m-0 flex list-none flex-col gap-px p-0">
             {children.map((task) => <SubIssueNode key={task.id} task={task} depth={0} context={context} />)}
           </ul>
         ) : null}
@@ -125,7 +125,7 @@ function SubIssueChildren({ parentId, depth, context }: { parentId: string; dept
   const children = useChildren(parentId, context.projects)
   if (children.length === 0) return null
   return (
-    <ul aria-label={t('Sub-issues')} className="m-0 mt-px flex animate-relation-enter list-none flex-col gap-px p-0 motion-reduce:animate-none">
+    <ul aria-label={t('Sub-tasks')} className="m-0 mt-px flex animate-relation-enter list-none flex-col gap-px p-0 motion-reduce:animate-none">
       {children.map((task) => <SubIssueNode key={task.id} task={task} depth={depth} context={context} />)}
     </ul>
   )
@@ -248,8 +248,8 @@ function SubIssueComposer({ inputRef, parent, siblings, statuses, currentUserId,
       <Input
         ref={inputRef}
         autoFocus
-        aria-label={t('Sub-issue title')}
-        placeholder={t('Sub-issue title')}
+        aria-label={t('Sub-task title')}
+        placeholder={t('Sub-task title')}
         value={title}
         onChange={(event) => changeTitle(event.target.value)}
         onKeyDown={(event) => {
@@ -262,7 +262,7 @@ function SubIssueComposer({ inputRef, parent, siblings, statuses, currentUserId,
         // borderless: the form row carries the fill and the focus ring
         className="h-8 min-w-0 flex-1 rounded-none border-0 bg-transparent px-0 text-[0.8125rem] focus-visible:ring-0 md:text-[0.8125rem] dark:bg-transparent"
       />
-      {createTask.isError ? <span role="alert" className="shrink-0 text-xs text-destructive">{t('Couldn’t create the sub-issue.')}</span> : null}
+      {createTask.isError ? <span role="alert" className="shrink-0 text-xs text-destructive">{t('Couldn’t create the sub-task.')}</span> : null}
     </form>
   )
 }

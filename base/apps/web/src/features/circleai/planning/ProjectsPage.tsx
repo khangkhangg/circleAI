@@ -43,9 +43,12 @@ export function ProjectsPage() {
   const [params, setParams] = useSearchParams()
   const period = params.get('period') ?? currentPeriod(new Date())
   const [archived, setArchived] = useState(false)
+  const [team, setTeam] = useState('all')
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const found = usePlanning<Portfolio>(workspace.id, `portfolio?period=${period}${archived ? '&archived=1' : ''}`)
-  const listKey = `${period}${archived ? '&archived=1' : ''}`
+  // the server filters by team across every project, so counts, ranks and Show more follow it
+  const teamQuery = team === 'all' ? '' : `&team=${team}`
+  const found = usePlanning<Portfolio>(workspace.id, `portfolio?period=${period}${archived ? '&archived=1' : ''}${teamQuery}`)
+  const listKey = `${period}${archived ? '&archived=1' : ''}${teamQuery}`
   // rows past the first 50, read page by page and dropped when the period or the archive switch changes
   const [more, setMore] = useState<{ key: string; rows: ProjectFacts[]; next: string | null }>({ key: '', rows: [], next: null })
   const extra = more.key === listKey ? more.rows : []
@@ -68,7 +71,6 @@ export function ProjectsPage() {
     restore: () => save.mutateAsync({ path: `projects/${row.id}/archive`, method: 'PATCH', body: { archived: !archived } }),
   })
   const [view, setView] = useState('all')
-  const [team, setTeam] = useState('all')
   const teams = usePlanning<{ teams: Team[] }>(workspace.id, 'teams').data?.teams ?? []
   const [objectives, setObjectives] = useState<string[]>([])
   const [people, setPeople] = useState<string[]>([])
@@ -124,7 +126,7 @@ export function ProjectsPage() {
     )
   }
   // Archive and Undo change the list at once; the server's list catches up after
-  const data = found.data && { ...found.data, projects: [...[...found.data.projects, ...extra].filter((row) => !archiveRemoval.hidden.has(viewKey(row))), ...[...archiveRemoval.ghosts.values()].filter((row) => Boolean(row.archived) === archived).filter((row) => team === 'all' || row.team_id === team)] }
+  const data = found.data && { ...found.data, projects: [...[...found.data.projects, ...extra].filter((row) => !archiveRemoval.hidden.has(viewKey(row))), ...[...archiveRemoval.ghosts.values()].filter((row) => Boolean(row.archived) === archived)] }
   if (!data) {
     const early = single.data?.projects.find((row) => row.id === picked)
     return (

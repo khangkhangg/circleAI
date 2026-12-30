@@ -21,6 +21,9 @@ import { undoToast } from '../home/undoToast'
 const day = (date: string) => new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'short', ...(date.slice(0, 4) === String(new Date().getFullYear()) ? {} : { year: 'numeric' }) })
 
 /** Tasks-mytasks-default-1440: meeting work first, then my open tasks by project. */
+/** The Done toast names a long title in 40 characters. */
+export const shortTitle = (title: string) => (title.length > 40 ? `${title.slice(0, 40)}\u2026` : title)
+
 export function MyTasks({ records, loading = false, statuses, projects, milestones, onOpen, onStatus, onNew }: { records: readonly TaskRecord[]; loading?: boolean; statuses: TaskStatusDef[]; projects: readonly { id: string; name: string }[]; milestones: readonly { id: string; name: string }[]; onOpen: (taskId: string) => void; onStatus: (task: TaskRecord, statusId: string) => void; onNew: () => void }) {
   const { workspace } = useWorkspace()
   const today = new Date().toLocaleDateString('en-CA')
@@ -36,7 +39,7 @@ export function MyTasks({ records, loading = false, statuses, projects, mileston
   const pick = (task: TaskRecord, statusId: string, picked?: TaskStatusDef) => {
     const before = task.status_id
     onStatus(task, statusId)
-    if ((picked ?? statuses.find((status) => status.id === statusId))?.category === 'completed') undoToast(t('Marked {n1} done', { n1: task.title }), () => onStatus(task, before))
+    if ((picked ?? statuses.find((status) => status.id === statusId))?.category === 'completed') undoToast(t('Marked {n1} done', { n1: shortTitle(task.title) }), () => onStatus(task, before))
   }
 
   const shown = open.filter(views[view])

@@ -12,6 +12,14 @@ import { ProjectRail } from './ProjectRail'
 import { TaskDetail } from './TaskDetail'
 import { testWorkspace } from '@/test/workspace'
 
+type View = ReturnType<typeof render>
+async function openTrash(view: View) {
+  expect(view.queryByRole('button', { name: 'Delete' })).toBeNull()
+  await userEvent.click(view.getByRole('button', { name: 'More actions' }))
+  await userEvent.click(await view.findByRole('menuitem', { name: 'Move to trash' }))
+}
+
+
 const originalFetch = globalThis.fetch
 afterEach(() => {
   globalThis.fetch = originalFetch
@@ -114,13 +122,10 @@ test('task deletion retry returns to the task list after success', async () => {
   }
   const state: TaskViewState = { currentUserId: 'user-1', users: [], statuses: [], labels: [], tasks: [task] }
   const view = render(<TaskDetail task={task} project={undefined} state={state} onClose={onBack} />, { wrapper: Wrapper })
-
-  const deleteButton = view.getByRole('button', { name: 'Delete' })
-  expect(deleteButton.className).toContain('bg-destructive')
-  fireEvent.click(deleteButton)
+  await openTrash(view)
   fireEvent.click(view.getByRole('button', { name: 'Cancel' }))
   expect(calls).toBe(0)
-  fireEvent.click(view.getByRole('button', { name: 'Delete' }))
+  await openTrash(view)
   // the second confirmation opens once the first one has finished its exit (clicks on the closing one are ignored)
   const confirm = await waitFor(() => {
     const button = view.getByRole('button', { name: 'Move to trash' })

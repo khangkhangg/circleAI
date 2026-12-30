@@ -280,6 +280,16 @@ class Portfolio(unittest.TestCase):
             rows = portfolio.insights(self.base(HANA), "2026-Q4", DEC3)["problems"]
         self.assertEqual(next(r["detail"] for r in rows if r["key"] == "quality:drop:p1"), "From 90% to 50%.")
 
+    def test_the_team_filter_covers_every_project_and_ranks_stay_global(self):
+        from circleai import teams
+        made = teams.add(self.db, HANA, {"hana": "Hana"}, {"name": "Growth"})["id"]
+        portfolio.set_team(self.base(), "p2", {"team_id": made})
+        everyone = portfolio.portfolio(self.base(), "2026-Q4", DEC3)
+        mine = portfolio.portfolio(self.base(), "2026-Q4", DEC3, team=made)
+        self.assertEqual([r["id"] for r in mine["projects"]], ["p2"])
+        self.assertEqual((mine["total_projects"], mine["counts"]["total"]), (1, 1))
+        self.assertEqual(mine["projects"][0]["rank"], next(r["rank"] for r in everyone["projects"] if r["id"] == "p2"))
+
     def test_a_project_joins_a_team_and_a_channel_links_to_a_project(self):
         from circleai import teams
         made = teams.add(self.db, HANA, {"hana": "Hana"}, {"name": "Product"})["id"]

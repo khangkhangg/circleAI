@@ -38,7 +38,7 @@ def tasks(*items):
             for i, (t, ids, made, done, *who) in enumerate(items)]
 
 
-def world(task_items, cases, tracked=True, tested=(), risks=None, sev=None):
+def world(task_items, cases, tracked=True, tested=(), risks=None, sev=None, typed=None):
     def orbit(path, method="GET", body=None):
         page = lambda items: {"items": items, "next_cursor": None}
         if path.endswith("/relations"):
@@ -57,9 +57,9 @@ def world(task_items, cases, tracked=True, tested=(), risks=None, sev=None):
             return page(LABELS if tracked and "/projects/" not in path else [])
         if "/tasks/" in path and "/fields" in path:
             task = path.split("/tasks/")[1].split("/")[0]
-            return page([{"field_id": "sv", "value": sev[task]}] if sev and task in sev else [])
+            return page(([{"field_id": "sv", "value": sev[task]}] if sev and task in sev else []) + ([{"field_id": "ty", "value": typed[task]}] if typed and task in typed else []))
         if "/fields" in path:
-            return page([{"id": "sv", "name": "Severity", "options": [{"id": f"o{i}", "name": f"Sev{i}"} for i in (1, 2, 3, 4)]}] if tracked else [])
+            return page([{"id": "sv", "name": "Severity", "options": [{"id": f"o{i}", "name": f"Sev{i}"} for i in (1, 2, 3, 4)]}] if tracked else []) if not typed else page(([{"id": "sv", "name": "Severity", "options": [{"id": f"o{i}", "name": f"Sev{i}"} for i in (1, 2, 3, 4)]}] if tracked else []) + [{"id": "ty", "name": "Type", "options": [{"id": "tb", "name": "Bug"}, {"id": "tk", "name": "Task"}]}])
         if "/teamspaces" in path:
             return page([{"id": "ts", "project_id": "p1"}, {"id": "other", "project_id": "p2"}])
         if "/pages" in path:
@@ -79,17 +79,17 @@ class Quality(unittest.TestCase):
         quality._COUNTS.clear()
         self.db = connect(":memory:")
 
-    def base(self, items, cases, reader=HANA, tracked=True, sev=None):
-        return objectives.Base(self.db, reader, world(items, cases, tracked, sev=sev), "/b")
+    def base(self, items, cases, reader=HANA, tracked=True, sev=None, typed=None):
+        return objectives.Base(self.db, reader, world(items, cases, tracked, sev=sev, typed=typed), "/b")
 
-    def busy(self, sev=None):
+    def busy(self, sev=None, typed=None):
         items = tasks(("Slot", ["lb", "s2"], "2026-12-08", False), ("Form", ["lb", "s2"], "2026-12-20", False),
                       ("Crash", ["lb", "s1"], "2026-12-15", False), ("Old", ["lb", "s3"], "2026-11-01", False),
                       ("Fixed", ["lb", "s4"], "2026-12-20", True), ("Feature", [], "2026-12-01", False))
         cases = [case("A", "p", "118", "2026-12-16"), case("B", "f", "118", "2026-12-16"),
                  case("C", "p", "119", "2026-12-22"), case("D", "b", "119", "2026-12-19"), case("E", "n", "119", "2026-12-22"),
                  case("F", "p", "119", "2026-12-22")]
-        return self.base(items, cases, sev=sev)
+        return self.base(items, cases, sev=sev, typed=typed)
 
     def test_counts_by_severity_age_week_and_tests(self):
         found = quality.counts(self.busy(), "p1", TODAY)
@@ -100,6 +100,11 @@ class Quality(unittest.TestCase):
         self.assertEqual((tests["build"], tests["pass_rate"], tests["blocked"], tests["not_run"]), ("119", 67, 1, 1))
         self.assertEqual((tests["previous"], tests["trend"]), ({"build": "118", "rate": 50}, [50, 67]))
         self.assertEqual([r["label"] for r in found["attention"]], ["Sev1", "Sev2", "Sev2", "Blocked", "Sev3"])
+
+    def test_type_bug_counts_as_an_open_bug(self):
+        # t6 has no Bug label but Type Bug, t5 is Type Bug and done: only t6 is added
+        found = quality.counts(self.busy(typed={"t5": "tb", "t6": "tb"}), "p1", TODAY)
+        self.assertEqual(found["bugs"]["open"], 5)
 
     def test_severity_is_read_only_for_open_bugs(self):
         base = self.busy(sev={"t1": "o1"})

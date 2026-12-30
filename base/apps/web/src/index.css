@@ -1126,6 +1126,13 @@ html[lang='vi'] .rank-col { width: 3.5rem; }
   }
 }
 
+/* The task panel sits beside the list from 1100 px, so the scrim must not cover the list. */
+@utility scrim-overlay-only {
+  @media (width >= 1100px) {
+    display: none !important;
+  }
+}
+
 @utility load-row-grid {
   grid-template-columns: minmax(0, 1fr) auto;
 }
@@ -1142,4 +1149,9 @@ html[lang='vi'] .rank-col { width: 3.5rem; }
   @media (width < 640px) {
     height: calc(100dvh - 2.5rem);
   }
+}
+
+/* Team load on Home holds its loaded height (44 head + 8 gap + 20 title + 3 x 32 rows) so the page does not jump. */
+@utility team-load-box {
+  min-height: 10.5rem;
 }

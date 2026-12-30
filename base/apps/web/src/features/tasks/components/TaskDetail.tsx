@@ -7,7 +7,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { confirmAction } from '@/components/common/confirmAction'
 import { recurrenceLabel } from '@orbit/api/recurrence'
 import { showsTaskProperty } from '@orbit/api/taskProperties'
-import { Add as Plus, ArrowLeft, Calendar, Diamonds, Hierarchy2, Link2, RefreshCircle, Repeat, Tag, TaskSquare as SquareCheck, Triangle, User as UserIcon, Xmark as X } from 'reicon-react'
+import { Add as Plus, ArrowLeft, Calendar, Diamonds, Hierarchy2, Link2, MoreH, RefreshCircle, Repeat, Tag, TaskSquare as SquareCheck, Triangle, User as UserIcon, Xmark as X } from 'reicon-react'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Tip } from '@/components/common/Tip'
@@ -185,7 +185,7 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
         <TaskBreadcrumb project={project} ancestors={task?.ancestors ?? []} identifier={task?.identifier ?? 'Task'} onOpen={openTask} onOpenProject={onOpenProject} />
         {githubSyncPaused ? <Badge variant="secondary">{t('GitHub sync paused')}</Badge> : null}
         <div className="flex-1" />
-        {task ? <Tip label={t('Move to trash')} side="bottom"><Button variant="destructive" disabled={deleteTask.isPending} onClick={() => void trash()}>{t('Delete')}</Button></Tip> : null}
+        {task ? <DropdownMenu><DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" className="text-muted-foreground/70" disabled={deleteTask.isPending} aria-label={t('More actions')}><MoreH className="size-4" /></Button>} /><DropdownMenuContent align="end"><DropdownMenuItem variant="destructive" onClick={() => void trash()}>{t('Move to trash')}</DropdownMenuItem></DropdownMenuContent></DropdownMenu> : null}
         <Tip label={t('Close task')} side="bottom">
           <Button variant="ghost" size="icon-sm" className="text-muted-foreground/70 max-[899px]:hidden" onClick={onClose} aria-label={t('Close task')}>
             <X className="size-4" />
@@ -234,7 +234,7 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
               {(task.subIssueCount ?? 0) === 0 && childIds.length === 0 && !composingSubIssue ? (
                 <Button ref={subIssueAddRef} variant="ghost" className="text-xs text-muted-foreground/70" onClick={() => setComposingSubIssue(true)}>
                   <Hierarchy2 className="size-3.5" aria-hidden="true" />
-                  {t('Add sub-issue')}
+                  {t('Add sub-task')}
                 </Button>
               ) : null}
             </div>
@@ -284,7 +284,7 @@ export function TaskDetail({ task, project, state, onClose, onOpenTask, onOpenPr
                   render={
                     <PropertyButton>
                       <TaskStatusIcon status={status} />
-                      {status ? displayKitName(status.name) : 'No status'}
+                      {status ? displayKitName(status.name) : t('Backlog')}
                     </PropertyButton>
                   }
                 />

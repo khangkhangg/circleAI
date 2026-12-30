@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'bun:test'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MyTasks } from './MyTasks'
+import { MyTasks, shortTitle } from './MyTasks'
 import { ProjectSquare } from '../components/ProjectSquare'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 
@@ -105,4 +105,9 @@ test('the status menu uses the statuses the page already has', async () => {
   await statusMenu([{ id: 'x', name: 'Backlog', category: 'unstarted', projectId: 'p9', position: 1, version: 1 }])
   expect(await screen.findByRole('menuitem', { name: 'Backlog' })).toBeTruthy()
   expect(screen.getAllByRole('menuitem').length).toBe(1)
+})
+
+test('AF05: the Done toast names at most 40 characters of the title', () => {
+  expect(shortTitle('Plan site')).toBe('Plan site')
+  expect(shortTitle('x'.repeat(90))).toBe(`${'x'.repeat(40)}\u2026`)
 })

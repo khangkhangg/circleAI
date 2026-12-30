@@ -70,7 +70,7 @@ test('Enter creates a sub-issue with the parent\'s defaults and keeps the compos
   api(calls, [])
   const composing: boolean[] = []
   const view = renderSection({ composing: true, onComposingChange: (open) => composing.push(open) })
-  const input = view.getByRole('textbox', { name: 'Sub-issue title' })
+  const input = view.getByRole('textbox', { name: 'Sub-task title' })
   await userEvent.type(input, 'Card validation{Enter}')
   await waitFor(() => expect(writes(calls)).toHaveLength(1))
   expect(writes(calls)[0]!.body).toEqual({
@@ -90,7 +90,7 @@ test('Esc in the composer never reaches the task page\'s document-level Esc', ()
   document.addEventListener('keydown', onKeyDown)
   try {
     const view = renderSection({ composing: true })
-    fireEvent.keyDown(view.getByRole('textbox', { name: 'Sub-issue title' }), { key: 'Escape' })
+    fireEvent.keyDown(view.getByRole('textbox', { name: 'Sub-task title' }), { key: 'Escape' })
     expect(pageEscapes).toHaveLength(0)
   } finally {
     document.removeEventListener('keydown', onKeyDown)
@@ -162,7 +162,7 @@ test('the composer clears on Enter, so typing the next title while a create is i
   const calls: Call[] = []
   const { release } = heldCreates(calls)
   const view = renderSection({ composing: true })
-  const input = view.getByRole('textbox', { name: 'Sub-issue title' }) as HTMLInputElement
+  const input = view.getByRole('textbox', { name: 'Sub-task title' }) as HTMLInputElement
   await userEvent.type(input, 'Card entry{Enter}')
   expect(input.value).toBe('')
   await userEvent.type(input, 'Receipt')
@@ -176,7 +176,7 @@ test('Enter while a create is in flight queues the next sub-issue instead of dro
   const calls: Call[] = []
   const { release } = heldCreates(calls)
   const view = renderSection({ composing: true })
-  const input = view.getByRole('textbox', { name: 'Sub-issue title' })
+  const input = view.getByRole('textbox', { name: 'Sub-task title' })
   await userEvent.type(input, 'Card entry{Enter}')
   await userEvent.type(input, 'Receipt{Enter}')
   await waitFor(() => expect(writes(calls)).toHaveLength(1))
@@ -192,7 +192,7 @@ test('a failed create puts its title back when the field is still empty', async 
   const calls: Call[] = []
   const { release } = heldCreates(calls, true)
   const view = renderSection({ composing: true })
-  const input = view.getByRole('textbox', { name: 'Sub-issue title' }) as HTMLInputElement
+  const input = view.getByRole('textbox', { name: 'Sub-task title' }) as HTMLInputElement
   await userEvent.type(input, 'Card entry{Enter}')
   expect(input.value).toBe('')
   await waitFor(() => expect(writes(calls)).toHaveLength(1))

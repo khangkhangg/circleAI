@@ -204,3 +204,9 @@ test('the owner name is 12 px, not 11', () => {
   expect(name.className).toContain('text-xs')
   expect(name.className).not.toContain('text-2xs')
 })
+
+test('on a phone the name column is 192 px and row buttons are 44 px on touch', () => {
+  const box = draw([task('a', '2026-12-20')])
+  expect(box.querySelector('[class*="sm:w-64"]')!.className).toContain('w-48')
+  expect(box.querySelector('button[class*="text-left"]')!.className).toContain('touch:min-h-11')
+})

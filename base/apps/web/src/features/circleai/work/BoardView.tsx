@@ -213,7 +213,7 @@ export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen,
   return (
     <div className="relative flex min-h-0 flex-1">
       <div ref={scroller} data-testid="board-scroll" className={cn(lanes ? 'flex min-h-0 flex-1 flex-col gap-2 overflow-auto pb-4' : 'flex min-h-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto pb-4', lift && 'select-none')}>
-        {lanes ? <div aria-hidden className="hidden gap-3 sm:flex">{columns.map(({ status, column }) => <div key={status.id} className="min-w-60 flex-1 shrink-0 px-3 text-sm font-medium text-muted-foreground">{displayKitName(status.name)} <span className="tabular-nums">{headCount(column)}</span></div>)}</div> : null}
+        {lanes ? <div aria-hidden className="hidden gap-3 sm:flex">{columns.map(({ status, column }) => <div key={status.id} className="min-w-65 flex-1 shrink-0 px-3 text-sm font-medium text-muted-foreground">{displayKitName(status.name)} <span className="tabular-nums">{headCount(column)}</span></div>)}</div> : null}
         {(lanes ?? [undefined]).map((lane) => {
         const folded = lane ? narrow !== flipped.has(lane.id) : false;
         // phones show one short line instead of four blocks, empty statuses stay out of it
@@ -229,14 +229,14 @@ export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen,
               key={status.id}
               data-board-column={cell}
               aria-label={`${displayKitName(status.name)}, ${column.length} ${column.length === 1 ? 'task' : 'tasks'}`}
-              className={cn('flex min-w-60 flex-1 shrink-0 snap-start flex-col gap-2 rounded-lg bg-sunken p-2', over === cell && 'bg-primary/5 ring-1 ring-primary', lane && !column.length && 'max-sm:hidden')}
+              className={cn('flex min-w-65 flex-1 shrink-0 snap-start flex-col gap-2 rounded-lg bg-sunken p-2', over === cell && 'bg-primary/5 ring-1 ring-primary', lane && !column.length && 'max-sm:hidden')}
             >
               <header className={cn('flex min-h-control items-center gap-2 px-1 text-sm text-muted-foreground', lane && 'sm:sr-only')}>
                 {status.name === 'Blocked' ? <BlockedIcon /> : statusIcon(status.category, status.name)}<h2 className="text-sm font-medium">{displayKitName(status.name)}</h2>
                 <span className="ml-auto tabular-nums">{headCount(column)}{status.category === 'completed' && older ? ` · ${t('{older} older', { older })}` : ''}</span>
                 {onAdd ? <Button variant="ghost" size="icon" aria-label={t('New task in {name}', { name: status.name })} onClick={() => onAdd(status.id)}><PlusIcon /></Button> : null}
               </header>
-              <div data-board-list className="flex min-h-0 flex-col gap-2 overflow-y-auto">
+              <div data-board-list className="flex min-h-0 flex-col gap-2 overflow-y-auto overflow-x-hidden">
                 {adding(status.id)}
               
                 {!column.length && !here && (!lane || status.id === columns[0].status.id) ? <p className="px-2 text-sm text-muted-foreground">{lane ? t('Drop a task here') : t('No tasks')}</p> : null}

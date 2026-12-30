@@ -16,7 +16,7 @@ export function ArchiveConfirm({ name, open, onOpenChange, onConfirm }: { name: 
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm}>{t('Archive')}</AlertDialogAction>
+          <AlertDialogAction onClick={() => { onConfirm(); onOpenChange(false) }}>{t('Archive')}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -28,7 +28,7 @@ export function useCompleteProject(workspaceId: string, period?: string) {
   const save = useSave(workspaceId)
   const [ask, setAsk] = useState<{ id: string; name: string; text: string } | null>(null)
   const send = (id: string, completed: boolean, anyway = false) =>
-    save.mutateAsync({ path: `projects/${id}/complete`, method: 'PATCH', body: { completed, anyway, period } })
+    save.mutateAsync({ path: `projects/${id}/complete`, method: 'PATCH', body: { completed, anyway, period }, quiet: completed && !anyway })
   const run = (id: string, name: string, completed: boolean, anyway = false) =>
     send(id, completed, anyway)
       .then(() => completed
@@ -47,7 +47,7 @@ export function useCompleteProject(workspaceId: string, period?: string) {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
-          <AlertDialogAction onClick={() => { if (ask) void run(ask.id, ask.name, true, true) }}>{t('Complete anyway')}</AlertDialogAction>
+          <AlertDialogAction onClick={() => { if (ask) { setAsk(null); void run(ask.id, ask.name, true, true) } }}>{t('Complete anyway')}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test'
-import { cleanup, screen } from '@testing-library/react'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { InsightsPage } from './InsightsPage'
 
@@ -31,4 +31,14 @@ test('opening insights does not read the portfolio of every project', async () =
   renderWithWorkspace(<InsightsPage />, { path: '/insights' })
   await screen.findByText('Nothing needs you today')
   expect(urls.filter((u) => u.includes('portfolio'))).toEqual([])
+})
+
+test('Try again shows the skeleton again while the retry runs', async () => {
+  let retried = false
+  globalThis.fetch = (() => (retried ? new Promise(() => {}) : Promise.resolve(new Response('{}', { status: 500 })))) as unknown as typeof fetch
+  renderWithWorkspace(<InsightsPage />, { path: '/insights' })
+  const retry = await screen.findByRole('button', { name: 'Try again' })
+  retried = true
+  retry.click()
+  await waitFor(() => expect(screen.getByRole('status', { name: 'Loading' })).toBeTruthy())
 })

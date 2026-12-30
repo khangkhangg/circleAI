@@ -88,7 +88,7 @@ def renew(base, ids, head):
     threading.Thread(target=run, daemon=True).start()
 
 
-def project_rows(base, period, today, only=None, archived=False, meta=None, cursor=0):
+def project_rows(base, period, today, only=None, archived=False, meta=None, cursor=0, team=None):
     db, reader = base.db, base.reader
     start, end = period_range(period)
     kept, objectives = stored(base), goals(base, period, today, only)
@@ -97,6 +97,8 @@ def project_rows(base, period, today, only=None, archived=False, meta=None, curs
     order = [p for p in ranked(base, kept) if bool(kept.get(p["id"], {}).get("archived_at")) == archived]
     places = {p["id"]: i for i, p in enumerate(order, 1)}  # a one-project read keeps its place in the whole order
     shown = [p for p in ranked(base, kept) if p["id"] == only or (not only and p["id"] in places)]
+    if team:  # the filter runs before paging and counts, ranks stay global
+        shown = [p for p in shown if kept.get(p["id"], {}).get("team_id") == team]
     total = len(shown)
     everyone = shown
     if not only and total > MAX_PROJECTS:
@@ -191,13 +193,13 @@ def project_rows(base, period, today, only=None, archived=False, meta=None, curs
     return found, objectives
 
 
-def portfolio(base, period, today=None, only=None, archived=False, cursor=None):
+def portfolio(base, period, today=None, only=None, archived=False, cursor=None, team=None):
     today = today or date.today()
     if base.reader.role == "guest":
         raise Refused(403, "You cannot see this page.")
     start, end = period_range(period)
     more = {}
-    found, objectives = project_rows(base, period, today, only, archived, more, int(cursor) if str(cursor).isdigit() else 0)
+    found, objectives = project_rows(base, period, today, only, archived, more, int(cursor) if str(cursor).isdigit() else 0, team)
     if only:  # one project asked for (the panel): the other projects are not read, the counts are for it alone
         more = {"total_projects": more.get("total_projects", len(found)), "truncated": False, "counts": {"total": len(found), **{k: sum(r["state"] == k for r in found) for k in ("on_track", "at_risk", "done")}}}
     passed, total = gone(period, today)

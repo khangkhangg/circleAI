@@ -70,6 +70,7 @@ test('sweep ' + only, async ({ page }) => {
     await page.waitForTimeout(2000);
     await page.screenshot({ path: path.join(OUT, `${slug(only)}-${w}.png`) }).catch(() => {});
     const m = await measure();
-    console.log('SWEEP', only, w, JSON.stringify({ ...m, reqErrors: [...new Set(bad)].slice(0, 6) }).slice(0, 2500));
+    const bundle = await page.evaluate(() => [...document.scripts].map((s) => s.src.split('/').pop()).find((n) => /^index.*\.js$/.test(n)) || '?');
+    console.log('SWEEP', only, w, JSON.stringify({ bundle, ...m, reqErrors: [...new Set(bad)].slice(0, 6) }).slice(0, 2500));
   }
 });

@@ -15,7 +15,7 @@ import { locale, t, tn } from '@/features/circleai/i18n'
 import { shortDay } from '../inbox/words'
 
 const ICONS = { todo: TodoIcon, 'in-progress': ProgressIcon, done: DoneIcon, blocked: BlockedIcon }
-const NAME = 'sticky left-0 z-10 flex h-8 max-xl:h-11 w-64 shrink-0 items-center gap-2 overflow-hidden border-r border-border pr-2 @4xl:w-80'
+const NAME = 'sticky left-0 z-10 flex h-8 max-xl:h-11 w-48 shrink-0 sm:w-64 items-center gap-2 overflow-hidden border-r border-border pr-2 @4xl:w-80'
 // the chart has no room for the weekday
 const dayMonth = (date?: string | null) => shortDate(date).replace(/^\D+ /, '')
 const plural = (count: number, word: string) => tn(count, `{count} ${word}`, `{count} ${word}s`)
@@ -336,13 +336,13 @@ const stateWord = (done: number, total: number, blocked: boolean, late: boolean,
     if (row.kind === 'milestone') {
       const title = row.group.milestone?.name ?? t('No milestone')
       const milestoneId = row.group.milestone?.id
-      return <div className={cn(cell, 'bg-sunken pl-2 font-semibold')}>{chevron(row.id, row.open, title)}{onOpenMilestone && milestoneId ? <button type="button" data-milestone-row={milestoneId} className={cn('truncate rounded-sm text-left', focusRing)} onClick={() => onOpenMilestone(milestoneId)}>{title}</button> : <span className="truncate">{title}</span>}</div>
+      return <div className={cn(cell, 'bg-sunken pl-2 font-semibold')}>{chevron(row.id, row.open, title)}{onOpenMilestone && milestoneId ? <button type="button" data-milestone-row={milestoneId} className={cn('truncate rounded-sm text-left touch:min-h-11', focusRing)} onClick={() => onOpenMilestone(milestoneId)}>{title}</button> : <span className="truncate">{title}</span>}</div>
     }
     if (row.kind === 'feature') {
       return (
         <div className={cn(cell, 'bg-surface pl-6 font-medium')}>
           {chevron(row.id, row.open, row.feature.task.title)}
-          <button type="button" className={cn('truncate rounded-sm text-left', focusRing)} onClick={() => onOpen(row.feature.task)}>{row.feature.task.title}</button>
+          <button type="button" className={cn('truncate rounded-sm text-left touch:min-h-11', focusRing)} onClick={() => onOpen(row.feature.task)}>{row.feature.task.title}</button>
         </div>
       )
     }
@@ -355,7 +355,7 @@ const stateWord = (done: number, total: number, blocked: boolean, late: boolean,
     const { status, late } = info(row.task)
     const Icon = ICONS[status]
     const press = () => (ticked ? onTick?.(row.task.id) : (onPick ?? onOpen)(row.task))
-    const look = cn(cell, row.depth === 2 ? 'pl-10' : 'pl-6', 'text-left', focusRing, selected === row.task.id || ticked?.has(row.task.id) ? 'bg-selected shadow-bar' : 'bg-surface hover:bg-hover')
+    const look = cn(cell, row.depth === 2 ? 'pl-10' : 'pl-6', 'text-left touch:min-h-11', focusRing, selected === row.task.id || ticked?.has(row.task.id) ? 'bg-selected shadow-bar' : 'bg-surface hover:bg-hover')
     const title = <span className="truncate">{row.task.title}</span>
     if (ticked) {
       return <label className={look}><Checkbox aria-label={t('Select {title}', { title: row.task.title })} checked={ticked.has(row.task.id)} onCheckedChange={press} />{title}</label>
@@ -407,7 +407,7 @@ const stateWord = (done: number, total: number, blocked: boolean, late: boolean,
               </div>
             ))}
             {/* clipped to the track, so no line runs through the names */}
-            <div className="pointer-events-none absolute top-0 left-64 z-0 xl:left-80">
+            <div className="pointer-events-none absolute top-0 left-48 z-0 sm:left-64 @4xl:left-80">
               <svg width={width} height={rows.length * H} aria-hidden="true" className="block overflow-hidden">
                 <defs>
                   <pattern id="timeline-late" width={7} height={7} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">

@@ -150,3 +150,24 @@ test('J and K move the open panel to the next and the previous project', async (
   await user.keyboard('k')
   expect((await screen.findAllByText('Project 1 of 2')).length).toBeGreaterThan(0)
 })
+
+test('the Team filter asks the server for that team, so counts and Show more follow it', async () => {
+  const urls: string[] = []
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
+    if (/\/insights/.test(url.pathname)) return Response.json({ problems: [], improvements: [], due: [] })
+    if (/\/teams$/.test(url.pathname)) return Response.json({ teams: [{ id: 't1', name: 'Growth', member_ids: [] }] })
+    if (/\/portfolio/.test(url.pathname)) {
+      urls.push(url.search)
+      const team = url.searchParams.get('team')
+      return Response.json({ period: '2026-Q4', days_left: 10, starts_in: 0, can_rank: true, projects: [{ ...row, team_id: team }], counts: { total: team ? 1 : 419, on_track: 1, at_risk: 0, done: 0 }, objectives: [], on_track: 0, results: 0, members: [], sum: { projects: 1, value: 0, cost: 0, roi: null }, next_cursor: null })
+    }
+    return Response.json({ items: [], next_cursor: null, comments: [] })
+  }) as unknown as typeof fetch
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects' })
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('combobox', { name: /Team/ }))
+  await user.click(await screen.findByRole('option', { name: 'Growth' }))
+  await waitFor(() => expect(urls.some((u) => u.includes('team=t1'))).toBe(true))
+  expect((await screen.findAllByText(/^1 project/)).length).toBeGreaterThan(0)
+})

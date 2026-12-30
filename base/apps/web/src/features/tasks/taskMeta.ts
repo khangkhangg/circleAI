@@ -21,7 +21,7 @@ export function isClosedCategory(category: StatusCategory | undefined): boolean 
 /** Default statuses every new project starts with. */
 export const DEFAULT_STATUS_TEMPLATES: { key: string; name: string; category: StatusCategory; color: string }[] = [
   { key: 'todo', name: 'Todo', category: 'unstarted', color: '#8b8f98' },
-  { key: 'in_progress', name: 'In Progress', category: 'started', color: '#f2c94c' },
+  { key: 'in_progress', name: 'In progress', category: 'started', color: '#f2c94c' },
   { key: 'done', name: 'Done', category: 'completed', color: '#4cb782' },
   { key: 'cancelled', name: 'Cancelled', category: 'cancelled', color: '#8b8f98' },
 ]

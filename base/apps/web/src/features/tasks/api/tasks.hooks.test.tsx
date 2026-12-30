@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 import { queryKeys } from '@/api/queryKeys'
 import type { PageTaskRecord, TaskRecord, TaskRelationRecord } from '@orbit/api/generated/types.gen'
-import { useAddTaskRelation, useBulkTasks, useCreateTaskComment, useRemoveTaskRelation, useTaskRelations, useTasks, useUpdateTask } from './tasks'
+import { useAddTaskRelation, useCreateTask, useBulkTasks, useCreateTaskComment, useRemoveTaskRelation, useTaskRelations, useTasks, useUpdateTask } from './tasks'
 import { keepIdentifiersTogether } from '@/lib/toast'
 
 const originalFetch = globalThis.fetch
@@ -233,4 +233,12 @@ test('a bulk move that detaches the last open sub-issue names the parent the ser
   } finally {
     success.mockRestore()
   }
+})
+
+test('a title past the limit is refused with one short sentence and no request', async () => {
+  let calls = 0
+  globalThis.fetch = (async () => { calls += 1; return Response.json(task('t', 0)) }) as unknown as typeof fetch
+  const { result } = renderHook(() => useCreateTask('workspace-1'), { wrapper })
+  await expect(result.current.mutateAsync({ title: 'x'.repeat(256) } as never)).rejects.toThrow('Title is too long (max 255 characters)')
+  expect(calls).toBe(0)
 })

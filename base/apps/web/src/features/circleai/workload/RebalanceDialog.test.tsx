@@ -104,3 +104,14 @@ test('Accept sends every move at once, not one after the other', async () => {
   await waitFor(() => expect(started).toBe(2))
   open()
 })
+
+test('a slow plan shows a waiting sentence and Cancel closes the dialog', async () => {
+  globalThis.fetch = (() => new Promise(() => {})) as unknown as typeof fetch
+  let closed = false
+  renderWithWorkspace(
+    <RebalanceDialog query={{ period: 'week', from: '', team: '' }} members={[]} onEdit={() => {}} onClose={() => { closed = true }} />,
+  )
+  expect(await screen.findByText(/This can take a minute/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(closed).toBe(true)
+})

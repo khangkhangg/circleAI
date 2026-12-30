@@ -226,11 +226,11 @@ class SlowOrDown(unittest.TestCase):
 
     def test_writes_to_the_base_app_may_wait_25_seconds_and_reads_10(self):
         from circleai import api
-        self.assertEqual([api.orbit_timeout(m) for m in ("GET", "POST", "PATCH", "PUT", "DELETE")], [10, 25, 25, 25, 25])
+        self.assertEqual([api.orbit_timeout(m) for m in ("GET", "POST", "PATCH", "PUT", "DELETE")], [20, 25, 25, 25, 25])
 
-    def test_every_call_to_the_base_app_has_a_timeout_of_10_seconds(self):
+    def test_every_call_to_the_base_app_has_a_timeout_of_20_seconds(self):
         from circleai import api
-        self.assertEqual(api.ORBIT_TIMEOUT, 10)
+        self.assertEqual(api.ORBIT_TIMEOUT, 20)
 
 
 if __name__ == "__main__":

@@ -33,7 +33,7 @@ SAMPLE = Path(__file__).parent.parent / "sample" / "meeting.json"
 
 REV_COPY_SECONDS = 120
 BASE_COPY_SECONDS = 3  # a planning page may reuse what the base app said to the same person a moment ago
-ORBIT_TIMEOUT = 10  # seconds a call to the base app may take, so a slow base app answers 504 and is never waited on for a minute
+ORBIT_TIMEOUT = int(os.environ.get("CIRCLEAI_ORBIT_TIMEOUT", "20"))  # seconds a call to the base app may take, so a slow base app answers 504 and is never waited on for a minute
 ORBIT_WRITE_TIMEOUT = 25  # a write may wait the base app's 5 s database lock plus its retries
 
 
@@ -630,7 +630,7 @@ class Handler(BaseHTTPRequestHandler):
             case ("POST", ["periods", period, "reopen"]):
                 objectives.reopen(db, reader, period)
             case ("GET", ["portfolio"]):
-                return portfolio.portfolio(base(), self.query.get("period"), only=self.query.get("project"), archived=self.query.get("archived") == "1", cursor=self.query.get("cursor"))
+                return portfolio.portfolio(base(), self.query.get("period"), only=self.query.get("project"), archived=self.query.get("archived") == "1", cursor=self.query.get("cursor"), team=self.query.get("team"))
             case ("GET", ["insights"]):
                 return portfolio.insights(base(), self.query.get("period"))
             case ("POST", ["insights", "hide"]):

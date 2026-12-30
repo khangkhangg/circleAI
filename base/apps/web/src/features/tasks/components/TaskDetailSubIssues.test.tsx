@@ -10,6 +10,14 @@ import { registerConfirmationHandler, type ConfirmationOptions } from '@/compone
 import { TaskDetail } from './TaskDetail'
 import { testWorkspace } from '@/test/workspace'
 
+type View = ReturnType<typeof render>
+async function openTrash(view: View) {
+  expect(view.queryByRole('button', { name: 'Delete' })).toBeNull()
+  await userEvent.click(view.getByRole('button', { name: 'More actions' }))
+  await userEvent.click(await view.findByRole('menuitem', { name: 'Move to trash' }))
+}
+
+
 const originalFetch = globalThis.fetch
 afterEach(() => {
   globalThis.fetch = originalFetch
@@ -83,46 +91,46 @@ test('"Set parent" never offers the task or anything loaded below it', async () 
   }, [record('task-0012', 'Checkout redesign'), record('task-0031', 'Payment form', 'task-0012', 1), record('task-0045', 'Card validation', 'task-0031'), record('task-0099', 'Pricing page')])
   const view = render(<TaskDetail task={{ ...task, subIssueCount: 1 }} project={project} state={state} onClose={() => {}} />, { wrapper: Wrapper })
   // the nested level is loaded: the grandchild shows in the Sub-issues section
-  const section = await view.findByRole('region', { name: 'Sub-issues' })
+  const section = await view.findByRole('region', { name: 'Sub-tasks' })
   await within(section).findByText('Card validation')
-  // with sub-issues the section's own + replaces the "Add sub-issue" button
-  expect(view.queryAllByRole('button', { name: /^Add sub-issue$/ }).filter((button) => !section.contains(button))).toHaveLength(0)
+  // with sub-issues the section's own + replaces the "Add sub-task" button
+  expect(view.queryAllByRole('button', { name: /^Add sub-task$/ }).filter((button) => !section.contains(button))).toHaveLength(0)
   fireEvent.click(view.getByRole('button', { name: 'Set parent' }))
   const picker = await view.findByRole('dialog', { name: 'Set parent of ORB-0012…' })
   await within(picker).findByRole('option', { name: /Pricing page/ })
   expect(within(picker).queryAllByRole('option')).toHaveLength(1)
 }, 20000)
 
-test('Esc in the composer returns focus to the "Add sub-issue" button that opened it', async () => {
+test('Esc in the composer returns focus to the "Add sub-task" button that opened it', async () => {
   const calls: Call[] = []
   api(calls, {}, [])
   const view = render(<TaskDetail task={task} project={project} state={state} onClose={() => {}} />, { wrapper: Wrapper })
-  fireEvent.click(view.getByRole('button', { name: 'Add sub-issue' }))
-  const input = await view.findByRole('textbox', { name: 'Sub-issue title' })
+  fireEvent.click(view.getByRole('button', { name: 'Add sub-task' }))
+  const input = await view.findByRole('textbox', { name: 'Sub-task title' })
   expect(document.activeElement === input).toBe(true)
   // clicking the section's + while composing puts the caret back in the field
-  const section = view.getByRole('region', { name: 'Sub-issues' })
-  const plus = within(section).getByRole('button', { name: 'Add sub-issue' })
+  const section = view.getByRole('region', { name: 'Sub-tasks' })
+  const plus = within(section).getByRole('button', { name: 'Add sub-task' })
   plus.focus()
   fireEvent.click(plus)
   expect(document.activeElement === input).toBe(true)
   fireEvent.keyDown(input, { key: 'Escape' })
-  await waitFor(() => expect(view.queryAllByRole('textbox', { name: 'Sub-issue title' })).toHaveLength(0))
+  await waitFor(() => expect(view.queryAllByRole('textbox', { name: 'Sub-task title' })).toHaveLength(0))
   // compared as booleans: a failing element diff of the whole page can exhaust the test memory cap
-  expect(document.activeElement === view.getByRole('button', { name: 'Add sub-issue' })).toBe(true)
+  expect(document.activeElement === view.getByRole('button', { name: 'Add sub-task' })).toBe(true)
 }, 20000)
 
 test('with sub-issues, Esc in the composer returns focus to the section\'s +', async () => {
   const calls: Call[] = []
   api(calls, { 'task-0012': [record('task-0031', 'Payment form', 'task-0012')] }, [])
   const view = render(<TaskDetail task={{ ...task, subIssueCount: 1 }} project={project} state={state} onClose={() => {}} />, { wrapper: Wrapper })
-  const section = await view.findByRole('region', { name: 'Sub-issues' })
+  const section = await view.findByRole('region', { name: 'Sub-tasks' })
   await within(section).findByText('Payment form')
-  const plus = within(section).getByRole('button', { name: 'Add sub-issue' })
+  const plus = within(section).getByRole('button', { name: 'Add sub-task' })
   fireEvent.click(plus)
-  const input = await view.findByRole('textbox', { name: 'Sub-issue title' })
+  const input = await view.findByRole('textbox', { name: 'Sub-task title' })
   fireEvent.keyDown(input, { key: 'Escape' })
-  expect(view.queryAllByRole('textbox', { name: 'Sub-issue title' })).toHaveLength(0)
+  expect(view.queryAllByRole('textbox', { name: 'Sub-task title' })).toHaveLength(0)
   expect(document.activeElement === plus).toBe(true)
 }, 20000)
 
@@ -136,9 +144,9 @@ test('the trash confirmation counts the sub-issues at every loaded level', async
   const unregister = registerConfirmationHandler(async (options) => { asked.push(options); return false })
   try {
     const view = render(<TaskDetail task={{ ...task, subIssueCount: 2 }} project={project} state={state} onClose={() => {}} />, { wrapper: Wrapper })
-    const section = await view.findByRole('region', { name: 'Sub-issues' })
+    const section = await view.findByRole('region', { name: 'Sub-tasks' })
     await within(section).findByText('Card number mask')
-    fireEvent.click(view.getByRole('button', { name: 'Delete' }))
+    await openTrash(view)
     await waitFor(() => expect(asked).toHaveLength(1))
     expect(asked[0]!.description).toBe('This also moves 4 sub-issues to trash. You can restore them from trash later.')
     expect(writes(calls)).toHaveLength(0)

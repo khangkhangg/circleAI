@@ -126,3 +126,11 @@ test('at phone width the panel has Back and its controls keep the 44 px touch cl
     window.matchMedia = matchMedia
   }
 })
+
+test('a key result name with no Target says Set a target first', async () => {
+  show()
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: /Add a key result/ }))
+  await user.type(screen.getByLabelText('Key result name'), 'Rooms sold')
+  expect(await screen.findByText('Set a target first')).toBeTruthy()
+})

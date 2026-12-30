@@ -158,7 +158,7 @@ export function HomePage() {
               <DropdownMenuItem render={<Link to={`/projects/${projectId}/work`} />}>{t('Open work')}</DropdownMenuItem>
           <DropdownMenuItem render={<Link to={`/projects/${projectId}/scope`} />}>{t('Scope')}</DropdownMenuItem>
               <DropdownMenuItem render={<Link to={`/tasks/projects/${projectId}/settings`} />}>{t('Project settings')}</DropdownMenuItem>
-              {facts?.can_value ? <DropdownMenuItem onClick={() => void complete.run(projectId, facts.name, !facts.completed)}>{facts.completed ? t('Reopen') : t('Complete')}</DropdownMenuItem> : null}
+              {facts?.can_value ? <DropdownMenuItem onClick={() => void complete.run(projectId, facts.name, !facts.completed)}>{facts.completed ? t('Reopen project') : t('Complete project')}</DropdownMenuItem> : null}
               {facts?.can_value ? <DropdownMenuItem onClick={() => setConfirmArchive(true)}>{t('Archive')}</DropdownMenuItem> : null}
 <DropdownMenuItem onClick={() => { void navigator.clipboard?.writeText(window.location.href); toast(t('Link copied')) }}>{t('Copy link')}</DropdownMenuItem>
         </DropdownMenuContent>

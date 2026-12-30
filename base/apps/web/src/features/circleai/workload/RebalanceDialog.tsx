@@ -97,7 +97,13 @@ export function RebalanceDialog({ query, members, only, onEdit, onClose }: {
         <DialogHeader><DialogTitle>{t('Rebalance')}</DialogTitle></DialogHeader>
         <p className="text-sm text-muted-foreground">{t('Suggestions move the fewest tasks, within one project, to someone with room.')}</p>
         {found.isError ? <Banner tone="error" action={<Button variant="outline" onClick={() => void found.refetch()}>{t('Try again')}</Button>}>{plainFailure(found.error)}</Banner>
-          : !found.data ? <Skeleton rows={3} />
+          : !found.data ? (
+          <>
+            <Skeleton rows={3} />
+            <p className="text-sm text-muted-foreground">{t("Looking at everyone's load. This can take a minute.")}</p>
+            <Button variant="outline" className="self-start" onClick={() => { void queryClient.cancelQueries({ queryKey: ['circleai', 'workload', workspaceId, 'rebalance'] }); onClose() }}>{t('Cancel')}</Button>
+          </>
+        )
           : !suggestions.length ? <p className="text-muted-foreground">{emptyText()}</p>
           : (
             <ul aria-label={t('Suggested moves')} className="flex max-h-96 flex-col gap-2 overflow-y-auto">

@@ -8669,3 +8669,110 @@ Pictures: new-channel-1440.png, channel-created-1440.png, channel-message-1440.p
 - [low] Channel did not show in the left list after create (list is ordered by name, 40+ test channels, new one below the fold) and no toast. Fix: scroll to and highlight the new channel; group by project.
 - [idea] Task keys in a message turn into a blue chip with the full 90 character title and then an unfurled card for each, so one sentence becomes a 6 line block. Fix: chip shows the key only; keep the card.
 - Walbox: followed C14 (avatars with initials), C8 (Enter sends). Broken: proposed rule 2.
+- (7) Key result needs a Target: PASS. Service: POST key-results with no target and with target '' both return 400 {"error":"Enter a target."}. UI: the + (Add to {objective}) on the Objectives page shows the toast 'Enter a target.' and the objective still has 0 key results. The New key result dialog has required Name and Target inputs. Test objective deleted afterwards.
+
+### Responsive walk: Projects list (1440, 1280, 1024, 768, 390)
+Pictures: projects-list-{1440,1280,1024,768,390}.png. Neo `page.setViewportSize` (mouse pointer, so touch sizes are not tested here). No sideways scroll at any width (docSW = viewport, main scrollWidth = clientWidth).
+- [med] 1280 and below: the Serves and Lead columns disappear (1440 shows both); at 1280 the list has 4 columns and 260 px of unused right space only in the header filters. Breaks nothing hard, but Serves is the reason the list exists (objective). Fix: keep Serves, drop Due or Progress first.
+- [med] 1280: the owner filter shows four 24 px circles "RM MO RA RM", two identical "RM" (Role Member One and Two), squeezed between the Mine and By objective toggles. Fix: names on hover and a unique second letter, or a popover.
+- [med] 1024: the primary "New project" button leaves the 56 px header and takes its own row under the tabs (page header is about 112 px, breaks C15 "56 px at every width"). Cause: the tab row plus button no longer fit. Fix: icon-only button or shorten tabs (7 tabs).
+- [med] 768: icon rail 72 px, but the Record button is a white square with a red dot that is larger than every other rail icon, and the inbox badge "171" and tasks "329" overlap their icons (badges at x 24 to 56 cover the glyphs). Fix: badges as 8 px dots in rail mode.
+- [med] 768 and 390: each project row is two lines: the rank box (44 px) is taller than the 40 px row, so it touches the divider; the progress bar sits left under the rank box; at 390 "No due date" falls to a third line at the left margin x 32 while the title starts at x 84 (misaligned). Breaks C1. Fix: one grid: rank, title; second line State, progress, due all aligned to the title edge.
+- [low] 390: the tab row (Projects, Objectives, Alignment, My OKRs...) scrolls sideways with a visible scrollbar and no fade; Insights, Decisions and Workload are hidden. "Filters" collapses the toggles (good). Bottom bar has Inbox, Projects, My tasks, Docs, More (matches the proposed phone bar).
+- [low] Page title is 20 px here; Walbox C26 says one page title size (checked on Work and Home: 28 px). Fix: pick one.
+- [low] Heading "418 projects. 352 on track." and "Showing 50 of 418" with a "Show more" link: the count was 427 an hour earlier (other agents deleting data), fine. Rank box column shows 369 to 383 for the first rows, so the list starts at rank 369 and the 368 better ranked are not shown (sorted by rank but the first row is 369?). Fix: check the sort, the top row of a ranked list should be 1.
+- Walbox: followed C1 (row height 40 at 1440), C2 touch, E checks C37 not testable. Broken: C15, C26, C1 (768).
+
+### Responsive walk: Work list and task panel (1440, 1280, 1024, 768, 390)
+Pictures: work-list-{1440,1280,1024,768,390}.png, task-panel-{1440,1280,1024,768,390}.png. No sideways scroll at any width (docSW = viewport). Panel widths measured: 439 px at 1440 and 1280 (spec 440/400), 400 at 1024, full width at 768 and 390; Close X 32 px at 1440 and 1280, 44 px at 1024 and below.
+- [high] Task panel title (all widths except 768): textarea 64 px high, scrollHeight 113, so a 90 character title is cut mid line with a mini scrollbar (also at 390). Same cause as the 1440 finding. Fix: auto-grow.
+- [med] Work list rows are 45 px at 1440 and 1280 (type icon on a line of its own), 73 px at 1024 and 768, 93 px at 390 (spec 40 and 48). Title column is 526 px at 1440, 366 at 1280, 254 at 1024, 192 at 768, 183 at 390 so long titles cut early while Owner and Due sit far to the right. Fix: type icon in the first line, title column flex.
+- [med] 1024: the Work toolbar wraps to three rows (All work, Save view, Mine, Group by, List/Board/Timeline, Who, Filter, Display, Select), about 175 px of controls before the first row, and the project tab row is cut after "Context" (Activity, Ask hidden with no fade). Fix: fold Save view, Who, Select into Display and "..."; scroll fade on tabs.
+- [med] 390: the Owner column is gone, so an assigned ticket shows no person at all (the owner is only in the panel); Progress column gone too. Toolbar takes 5 rows (about 230 px) before the first ticket. Fix: show a 24 px avatar after the date; collapse toolbar to Filters like the Projects list does.
+- [med] Breadcrumb in the panel header: at 1024 the project name is cut to one letter ("U / UXTES13-1"), at 390 it is gone and a dangling "/ UXTES13-1" remains (clipped, not truncated with an ellipsis). Fix: min width 6 ch with an ellipsis, or drop the project at phone width.
+- [med] 1024 with panel: the list drops to Name and Due (Owner and Progress hidden), and the milestone group header shows "D. 1.." (name cut to one letter, task count cut). Fix: keep the group name and drop the "Link key result" chip first.
+- [low] Rows show two circles: the status circle (left) and, for type Task, a plain circle under the title; a Done ticket shows a check and an empty circle. Fix: use a distinct Task glyph.
+- [low] 1280 panel (task-panel-1280.png): panel is a 439 px overlay with a dim layer over the list, not a column; at 1024 the left sidebar collapses to the 72 px rail while the panel is open (good, matches C38). Rail icons have badge overlaps as on the Projects page.
+- [low] Panel field rows are 36 px apart at all widths (spec 32 px). Quality section adds 4 rows, so Description starts below the fold at 900 px high at every width.
+- Walbox: followed C3 (property rows label left, 96 px), C38 (rail at 1024). Broken: C1 (40/48 px rows), C3 title, C12 breadcrumb, C39 owner hidden on phone.
+
+### Responsive walk: Board (1440, 1280, 1024, 768, 390)
+Pictures: board-{1440,1280,1024,768,390}.png. No page sideways scroll; the board strip itself scrolls (scrollWidth 1752 in 1132 to 342 px).
+- [high] Every board column shows its own horizontal scrollbar under the last card (column scrollWidth 537 against clientWidth 375 at 1024, 307 at 768, 166 at 390) next to its vertical scrollbar, plus the strip bar and the load-strip bar: up to four scroll bars on one screen. Cause: card content (milestone chip, date, owner) is wider than the 240 px column. Fix: `min-w-0` on card meta, wrap chips, `overflow-x: hidden` on the column.
+- [med] Card titles are cut by the card edge mid line (third line half drawn: "admin I can invite" at 1024 and 390), not an ellipsis. Fix: `line-clamp-2`.
+- [med] 390: the first column fills 94 percent of the width and the Todo column peeks 24 px (snap works, edge fade present, C2.2 pass), but the toolbar above takes 230 px, so the first card starts at y 395 of 900. Same toolbar fix as the list.
+- [low] 1024: the load strip ("This project, load this week" with avatars and 0/10) scrolls sideways with a thin scrollbar, and Role O. is cut in half. Fix: wrap or overflow menu.
+- [low] The Done column (where Done tickets go) is off screen at every width; with Backlog 4, Todo 1, In Progress 2, In QA 1 the empty Reopened column takes a full 240 px slot. Fix: hide empty columns (setting) or move Done and Cancelled to a footer strip.
+- [low] Card owner "Role O." is repeated on three cards for two different people ("Role Member One" and "Role Member Two" shorten to Role O. and Role T.). Fix: first name plus last initial.
+- Walbox: followed C2 (card shows title, owner, due, type; snap on touch with edge fade). Broken: C2 menu path not visible on card (no "Move to" without opening), C39.
+
+### Responsive walk: Roadmap (1440, 1280, 1024, 768, 390)
+Pictures: roadmap-{1440,1280,1024,768,390}.png. Chart strip scrolls sideways inside the page (scrollWidth 1120 in 972 at 1280; 1056 in 706, 638, 332 below), page itself never overflows.
+- [high] 390: the timeline is unusable. The label column takes 280 of 390 px, the chart gets about 80 px and shows only a "→" jump arrow on every row; no bar, date or milestone diamond is visible without scrolling a 80 px strip. Fix: at phone width show a list (milestone, due date, n of m) and hide the chart, or put the chart under a "Timeline" toggle.
+- [med] Row labels show the full title twice at 1440: cut at 260 px in the left column ("UX test 2026-12-30 neo-x As accoun...") and again beside each bar. Fix: left column holds the key plus a short title, the bar label can go.
+- [med] At 390 only 5 characters of each ticket title are visible ("UX test 2026-12-30 neo-x As...") because the project prefix fills the column; real teams prefix titles too. Idea: strip the longest common prefix in the label column.
+- [low] Headline "UX test ... Customer Portal Relaunch is due Wed 21 Apr, in 112 days." is a plain sentence (good, C15 style) but wraps to 3 lines at 390 and uses the page title scale (20 px h1 on other screens, here larger). Fix: keep to 56 px header height rule or shorten with the project name in the tab header.
+- [low] Four of the six milestones have no work in them but show "Not started, 0 of 0, due Wed 10 Feb" in the chart; the Pilot milestone with no date is listed last with no bar and no hint that it needs a date. Fix: "No date, set one" link.
+- [low] "Only linked and blocked" toggle is on the same row as the scale buttons and "Today"; the blocker (Go-live blocked by Migrate) did not make the "Blocking" list say anything: "Nothing is blocking anything here." although Go-live was Blocked by Migrate (Migrate not done). Cause: the blocked ticket was already Done, so it no longer blocks. Fine, but then say "1 resolved".
+- Walbox: followed C17 (milestone rows with date, state words), the legend uses icon plus word (C33). Broken: C39 (phone).
+
+### Responsive walk: Objectives (1440, 1280, 1024, 768, 390)
+Pictures: objectives-{1440,1280,1024,768,390}.png. No page sideways scroll at any width.
+- [med] 1024: the Progress bar column and "Set by" are dropped, so a key result shows only name (cut: "Tasks done in a milesto..."), actual, target, state; the 0 to 100 percent is not visible anywhere at 1024 and 768. Fix: keep the percent text.
+- [med] 1024: "New objective" sits on its own row under the tab row (page header about 105 px, like New project); the sticky title "Q4 2026: 19 of 86 key results on track." then touches the filter row with no gap (y 125 to 145).
+- [high] 390: each key result becomes a 5 line stack (name, actual and target, state chip, avatar plus full name "Maya Okafor", then divider); the name is indented 56 px while Actual and State start at 37 px, so the left edges do not line up, and one objective needs about 4 screens. Objective titles wrap to 2 lines beside the avatar, + and ... buttons. Fix: name line, then one meta line (actual of target, state), owner avatar only.
+- [low] 390: title "Q4 2026: 19 of 86 key results on track." runs edge to edge (24 px side padding is lost, text touches the right edge at x 378) and the page has no gap under "New objective". The "At risk: ..." line is hidden at 390.
+- [low] At 1440 with the panel open the list drops to 690 px (see the 1440 finding); 1280 keeps Progress but shortens names to 18 characters.
+- [idea] Group objectives by "mine" or "at risk" first: of 22 objectives only "Verify test objective" is expanded by default and its three key results include two with no data, so the page opens on the least useful rows.
+- Walbox: followed C17 (progress bar black, state chip icon plus word). Broken: C39 (phone), C26 (title size), C37 not testable.
+
+### Responsive walk: Workload (1440, 1280, 1024, 768, 390)
+Pictures: workload-{1440,1280,1024,768,390}.png. No page sideways scroll at any width.
+- [med] 1024 (workload-1024.png): a red banner "Workload is taking too long to load." with "Try again" showed after the 25 s wait, with the title still "Workload" and no table; at 390, 10 s later in the same tab, the table was there. Plain words and a working Retry (pass C19), but the banner appeared while the request was still running and was not replaced when the data arrived. Fix: time out the request for real or clear the banner on success.
+- [pass] 390: the tab row scrolls, the headline wraps to 2 lines ("4 members over capacity, 0 have room"), each person is a card with name, red "Over by 104 pts" chip and the bar. This is the cleanest phone layout in the walk (one card per person, no hidden columns), but Overdue, Blocked and Objectives columns are gone with no way to reach them. Fix: tap a card to open the person's detail.
+- [low] 768: Sprint, Week, Month, Quarter, Year sit in one row with the Team and Project filters collapsed into "Filters" below 500 px (good).
+- [low] Page title is 20 px on all five screens walked here (Projects, Work, Roadmap headline excluded, Objectives, Workload), while the Project Home title is 28 px: Walbox C26 (one page title size in a 56 px header) holds for these tabs, but Home breaks it. Fix: decide whether Home is a page or a document.
+- Walbox: followed C15 (one primary Rebalance), C19 (error with Retry), C26 (20 px on tabs). Broken: C39 (no access to columns on phone), C02.
+
+### Edit, delete, long and special text (1440)
+Pictures: delete-undo-1440.png, long-title-1440.png, project-panel-1440.png. Renamed a ticket in the panel title, deleted it, deleted a probe ticket, tried an empty title, a 400 character Vietnamese title with `<b>` and quotes.
+- [high] Quick create with a 400 character title (Vietnamese plus `<b>dịch vụ</b>` and quotes): a pending notice repeats the whole 400 characters over 3 lines above the toolbar (pushes the page down about 60 px), then two red banners each repeat the full text: "was not added. An unexpected error occurred. Use the request ID when contacting support. Request ID 01a2c644-... Check the list before you try again." One of the two has Retry. No row was added. Breaks C9 (pending row, not a banner) and C19 (plain words, one error). Fix: limit the input to the server maximum with a counter, show "Title is too long (max N)" and cut the echo to 60 characters.
+- [med] Empty or spaces-only title + Enter: silently ignored, no message, no shake (fine for Notion, but the "Add" button also does nothing). Fix: keep, but disable Add while empty.
+- [pass] Rename by typing in the panel title saves on Tab; Vietnamese and `&`, `<b>`, quotes display as text (no HTML injection seen in the row or the chat card).
+- [pass] Delete a ticket from "..." Delete task (no confirm): toast "Deleted ... Undo" lasts about 10.3 s (measured), matches proposed rule 8; but the toast names the full 60 character title (rule 8: 40), and the deleted row stays in the list for a second or more before it disappears.
+- [low] The Delete task item is the only red item and carries the key Ctrl+Backspace (shown). Good. No bulk delete tried (Select bar not run: Neo cannot shift-click ranges reliably).
+- [low] Title textarea in the panel shows scroll arrows even when a 2 line title fits (visible in the rename test). Fix: hide overflow when scrollHeight <= height.
+- [low] Clicking a row in the Projects list opens the Project Home page, not a side panel (so "project panel" means the Home page); the sidebar then expands that project and scrolls the Pinned group out of view (position jumps to the PW test group).
+- [low] Empty project home (PW test 2026-12-28 v6 mytasks) shows "Add the milestones of this project" with Add milestone and Invite people (matches C16) but also an unrelated Team load card with three people at 0 pts above it.
+- Walbox: followed C9 (Enter keeps focus), C19 (plain error with Retry, but a raw Request ID), C16 (empty project). Broken: C9 pending, C19 wording.
+- (9) Rebalance dialog date range: NOT TESTED. The dialog (Workload, Rebalance) shows only the title, 'Suggestions move the fewest tasks, within one project, to someone with room.', suggestion rows and Close. The source has no date range text; commit 1889b2d only changed Rebalance to include due-soon tasks and apply moves in parallel. Nothing to verify on screen.
+- (10) Home launch date: PASS. A fresh project with no release shows 'No launch date' on Project Home (other lines on the page were only project names).
+- (12) Error toast about 6 s, same text no stack: PASS with a note. Forced a 500 on the Complete call and triggered it 3 times; 1 toast 'Could not save. The server answered 500. | Try again' showed (never more than 1), and it was gone 11.1 s after the first one, about 6 s after the third trigger. The toasts from the planning screens (for example 'Enter a target.') stay until closed because planning/api.ts sets duration: Infinity with a close button and caller options win; also 1 at a time.
+- (14) Workload loading state: PASS. Switching Team to UX test 2026-12-30 Platform shows 'Loading this team' (role=status) beside the Workload title; seen in all 79 samples taken 100 ms apart after the first one (at least 7.9 s on this Pi) and the member rows are greyed. Shot c14-loading.png.
+- (15) Guest intake wrong link: PASS. /guest/zz-no-such-token/intake/zz-none shows 'This form does not exist', 'The link may be wrong, or the form was taken down.' and a link 'Go to the CircleAI home page' to /.
+- (16) My tasks title buttons at 390 px: PASS. /my-tasks at 390x844: 12 title/section buttons measured, heights 44 (New task, Overdue, Today, Upcoming and 8 task titles), the longer wrapped titles 60 and 80; none under 44.
+- (13) Doc title line height: PASS on the rule, numbers differ from the brief. The title textarea has line height 1.25 x font: 28 px font / 35 px line at desktop, 24 px / 30 px at 390 wide. No 20 px / 25 px title exists in this build (build 1889b2d).
+- (11) Link a page keeps the caret: PASS. In a new doc, /Link a page, picked 'Clinic staff roles'; focus was on the editor (contenteditable DIV) and typing ' typed after link' landed after the link at once. Build 1889b2d. Shot c11-linked.png.
+- Build note: every case above ran on 1889b2d (bundle index-YaZE5gW7.js, checked before each run through c11). The Pi moved to ad7ee7b (index-D8imJ3Zd.js) after that; only test data cleanup ran on it. Cases 1 (dialog stays open) and 3 (Team filter) should be rerun on ad7ee7b. Test data: projects archived, channels archived, objectives deleted, 2 c11 docs moved to trash.
+
+## Playwright responsive sweep ad7ee7b (30 Dec)
+
+Pi, owner login, widths 1440/1280/1024/768/390, all 14 routes re-run on bundle `index-D8imJ3Zd.js` (ad7ee7b) after the deploy. First pass on `index-YaZE5gW7.js` (1889b2d) is in `docs/build/shots-pi/2026-12-30-sweep/log-1889b2d.txt`, superseded. Screenshots and `summary.txt` are in the same folder. Rects are not recorded per element, only counts of controls under 44 px (width or height); the spec prints sizes in the log.
+
+| route | width | build | issue | element / class names | proposed fix file |
+|---|---|---|---|---|---|
+| all 14 | all | ad7ee7b | none: no sideways scroll on html, main or dialog; no 4xx/5xx except settings | | |
+| /settings | 1440-768 | ad7ee7b | 404 GET /ai/admin/backups on every load, console error | request | settings page that calls the backups endpoint (owner without admin route) |
+| /settings | 768 | ad7ee7b | 20 nav links under 44 px | `a.group/nav-item.relative.flex` | `settings/` nav component |
+| project Board | 768, 390 | ad7ee7b | 47 card buttons under 44 px | `button.absolute.right-1.top-1` | board card in `work/` |
+| project Board, Work | 390 | ad7ee7b | text clipped without ellipsis, 157 > client width | `span.shrink-0.whitespace-nowrap.text-xs` "This project, load t..." | `work/` header or empty state |
+| project Home | 768 / 390 | ad7ee7b | 43 / 14 targets under 44 px, 33 / 4 are milestone column buttons | `button.grid.grid-cols-(--milestone-columns).items-center`, `button.group/button`, `a.p-2.text-muted-foreground` | `work/` Home milestone rows |
+| Objectives | 390 | ad7ee7b | 15 targets under 44 px | `button.group/button.inline-flex.active:scale-97` x11, `input` x3 | `planning/ObjectivesPage.tsx` |
+| project Roadmap | 768 / 390 | ad7ee7b | 11 targets under 44 px | `button.truncate.rounded-sm.text-left` x9 | `roadmap/RoadmapPage.tsx` |
+| / (Home) | 390 | ad7ee7b | 5 targets under 44 px | `button.truncate.rounded-sm.text-left` x4 | home list rows |
+| Workload | 768 / 1024 | ad7ee7b | 2 inputs under 44 px; row button and subtitle boxes overlap | `button.touch:min-h-control.truncate x span.truncate.text-xs` | `circleai/components/work.tsx` |
+| Chat | 768, 390 | ad7ee7b | 3 targets under 44 px | `button.flex.items-center.justify-between`, `input` | chat sidebar |
+| Inbox | 768 | ad7ee7b | sibling spans overlap | `span.font-semibold x span.text-muted-foreground` | inbox row |
+| Objectives | 1440-768 | ad7ee7b | progress ring circles overlap (likely by design) | `circle.stroke-border x circle.stroke-accent` | none unless ring looks wrong |
+| project Roadmap | all | ad7ee7b | bar rect and foreignObject overlap (by design) | `rect.fill-primary x text` | none |
+| /projects, /work, /docs, project Work | 768, 390 | ad7ee7b | only a 1-px sr-only skip link under 44 px | `a.sr-only.focus:not-sr-only` | none |

@@ -124,7 +124,7 @@ export function WorkloadPage() {
   const [stalled, setStalled] = useState(false)
   useEffect(() => {
     setStalled(false)
-    if (!found.isPending) return
+    if (!found.isPending) { setStalled(false); return }
     const timer = setTimeout(() => setStalled(true), stall.ms)
     return () => clearTimeout(timer)
   }, [found.isPending, attempt])

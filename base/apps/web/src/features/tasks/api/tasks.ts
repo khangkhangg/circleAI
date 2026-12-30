@@ -364,6 +364,9 @@ export function optimisticTaskPatch(body: Omit<TaskUpdateBody, 'expected_version
   return Object.fromEntries(Object.entries(fields).filter(([key, value]) => value != null || CLEARABLE_FIELDS.has(key))) as Partial<TaskRecord>
 }
 
+/** The longest task title: the server answers a longer one with a bare 400. */
+export const TASK_TITLE_MAX = 255
+
 export function useCreateTask(workspaceId: string) {
   const queryClient = useQueryClient()
   return useMutation({
@@ -373,6 +376,7 @@ export function useCreateTask(workspaceId: string) {
     },
     // shown in its project list at once; a failed save takes it away again
     onMutate: async (body) => {
+      if (body.title.length > TASK_TITLE_MAX) throw Object.assign(new Error(t('Title is too long (max {n} characters)', { n: TASK_TITLE_MAX })), { status: 400 })
       await queryClient.cancelQueries({ queryKey: queryKeys.tasks.all(workspaceId) })
       const snapshot: WorkspaceTaskSnapshot = { entries: queryClient.getQueriesData({ queryKey: queryKeys.tasks.all(workspaceId) }) }
       const draft = newTaskDraft(workspaceId, body)

@@ -59,7 +59,7 @@ import { useSavedViews, viewQuery } from './savedViews'
 import { undoToast } from '../home/undoToast'
 import { DUE, inView, matchesFilter, PRIORITY, SOURCE, VIEWS, type View } from './views'
 import { estimateShortLabel } from '@/features/tasks/planningLib'
-import { useBulkTasks } from '@/features/tasks/api/tasks'
+import { TASK_TITLE_MAX, useBulkTasks } from '@/features/tasks/api/tasks'
 import { useCurrentUser } from '@/features/auth/api'
 import { SelectionBar } from '../components/work'
 import { buildWork, dateFromInput, overdueDays, PANEL, reason, shortDate, shownRow, statusOf, taskPoints, waitingFor, type Completed } from './work'
@@ -78,6 +78,7 @@ export function AddRow({ label, onAdd, start = false, onClose }: { label: string
   const [template, setTemplate] = useState('')
   const [severity, setSeverity] = useState('')
   const [type, setType] = useState('Task')
+  const [typed, setTyped] = useState(0)
   const projectId = useParams().projectId ?? ''
   const choices = useTemplateChoices(label === 'New feature' ? 'feature' : 'task', projectId)
   const { workspace } = useWorkspace()
@@ -89,8 +90,9 @@ export function AddRow({ label, onAdd, start = false, onClose }: { label: string
   const severityValue = severityField ? severity || picked?.values?.Severity : undefined
   if (!open) return <Button variant="ghost" className="ml-12 min-h-row text-muted-foreground" onClick={() => setOpen(true)}><PlusIcon />{t(label)}</Button>
   return (
-    <form className="flex min-h-row flex-wrap items-center gap-2 border-b border-border pl-12" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('title') as HTMLInputElement; if (field.value.trim()) onAdd(field.value.trim(), picked && severity && severityField ? { ...picked, values: { ...picked.values, Severity: severity } } : picked, typeField ? type : undefined); setTemplate(''); setSeverity(''); field.value = ''; field.focus() }}>
-      <Input name="title" className="min-w-40 flex-1" aria-label={t(label)} placeholder={t(label)} autoFocus onKeyDown={(event) => event.key === 'Escape' && (setOpen(false), onClose?.())} />
+    <form className="flex min-h-row flex-wrap items-center gap-2 border-b border-border pl-12" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('title') as HTMLInputElement; if (field.value.trim()) onAdd(field.value.trim(), picked && severity && severityField ? { ...picked, values: { ...picked.values, Severity: severity } } : picked, typeField ? type : undefined); setTemplate(''); setSeverity(''); field.value = ''; setTyped(0); field.focus() }}>
+      <Input name="title" maxLength={TASK_TITLE_MAX} onInput={(event) => setTyped(event.currentTarget.value.length)} className="min-w-40 flex-1" aria-label={t(label)} placeholder={t(label)} autoFocus onKeyDown={(event) => event.key === 'Escape' && (setOpen(false), onClose?.())} />
+        {typed >= TASK_TITLE_MAX - 30 ? <span className="text-xs text-muted-foreground">{typed}/{TASK_TITLE_MAX}</span> : null}
       {label === 'Add line' ? null : (
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button type="button" variant="outline" size="sm" className="min-w-32 shrink-0 font-normal" aria-label={t('Template: {n1}', { n1: template || t('none') })} />}>
@@ -636,7 +638,7 @@ export function WorkPage() {
         ]} /></div> : null}
       {nothing ? <EmptyState title={t('No work matches these filters.')} action={<Button variant="outline" onClick={() => { setKept(new Set()); setParams((old) => { for (const key of [...Object.keys(FIELDS), 'who']) old.delete(key); return old }, { replace: true }) }}>{t('Clear filters')}</Button>} /> : null}
     </div>
-    {picked ? <><button type="button" tabIndex={-1} aria-hidden className={cn('fixed inset-0 z-20 bg-foreground/10', !overlay && '2xl:hidden')} onClick={() => closePeek(picked)} /><div className={cn('flex min-h-0 min-w-0 flex-col bg-surface outline-none animate-panel-enter', overlay ? 'fixed inset-y-0 right-0 z-30 w-panel max-w-full border-lborder-border max-panel:inset-0 max-panel:w-full' : PANEL, 'max-2xl:fixed max-2xl:inset-y-0 max-2xl:right-0 max-2xl:z-30')}><ItemPage key={picked} panel={{ taskId: picked, onMove: (id: string) => setParams((old) => { old.set('task', id); return old }), onClose: () => closePeek(picked) }} /></div></> : null}
+    {picked ? <><button type="button" tabIndex={-1} aria-hidden className={cn('fixed inset-0 z-20 bg-foreground/10', !overlay && 'scrim-overlay-only')} onClick={() => closePeek(picked)} /><div className={cn('flex min-h-0 min-w-0 flex-col bg-surface outline-none animate-panel-enter', overlay ? 'fixed inset-y-0 right-0 z-30 w-panel max-w-full border-lborder-border max-panel:inset-0 max-panel:w-full' : PANEL, 'max-2xl:fixed max-2xl:inset-y-0 max-2xl:right-0 max-2xl:z-30')}><ItemPage key={picked} panel={{ taskId: picked, onMove: (id: string) => setParams((old) => { old.set('task', id); return old }), onClose: () => closePeek(picked) }} /></div></> : null}
     </div>
     </LoadScopeContext.Provider>
   )

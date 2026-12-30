@@ -225,6 +225,21 @@ def forget(base, project_id):
         del _COUNTS[key]
 
 
+def _type_bugs(base, project_id, tasks):
+    """Ids of the open tasks whose Type field is Bug (the label is the other way to be one)."""
+    found = next((f for f in base.read(f"{base.base}/projects/{project_id}/fields") if str(f.get("name") or "").casefold() == "type"), None)
+    bug = next((o["id"] for o in (found or {}).get("options") or [] if str(o.get("name") or "").casefold() == "bug"), None)
+    if not bug or not tasks:
+        return set()
+
+    def one(task):
+        values = base.read(f"{base.base}/tasks/{task['id']}/fields")
+        return task["id"] if any(v.get("field_id") == found["id"] and v.get("value") == bug for v in values) else None
+
+    with ThreadPoolExecutor(8) as pool:
+        return {i for i in pool.map(one, tasks) if i}
+
+
 def _severity_field(base, project_id, bugs):
     """Sev1 to Sev4 from the Severity field, by task id."""
     found = next((f for f in base.read(f"{base.base}/projects/{project_id}/fields")
@@ -284,7 +299,8 @@ def _counts(base, project_id, today=None):
     labels = _labels(base, project_id)
     severity = {labels[s.casefold()]: s for s in SEVERITIES}
     tasks, _ = base.work(project_id)
-    bugs = [t for t in tasks if labels["bug"] in (t.get("label_ids") or [])]
+    typed = _type_bugs(base, project_id, [t for t in tasks if not t["done"] and labels["bug"] not in (t.get("label_ids") or [])])
+    bugs = [t for t in tasks if labels["bug"] in (t.get("label_ids") or []) or t["id"] in typed]
     open_bugs = [b for b in bugs if not b["done"]]  # only open bugs show a severity
     field = _severity_field(base, project_id, open_bugs)
     # the Severity field is the one source, the label only when the field is empty
