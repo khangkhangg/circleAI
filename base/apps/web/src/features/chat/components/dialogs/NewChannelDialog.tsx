@@ -12,6 +12,8 @@ import { useChatContext } from '@/features/chat/api/chatContext'
 import { useCreateChannel } from '@/features/chat/api/mutations'
 import { useCategories } from '@/features/chat/api/queries'
 import { ChatError } from '@/features/chat/api/types'
+import { useProjects } from '@/features/tasks/api/projects'
+import { useSave } from '@/features/circleai/planning/api'
 import { useChatNavigation } from '@/features/chat/useChatNavigation'
 import { useMembers } from '@/features/workspaces/api'
 import { CHANNEL_NAME_MAX, channelNameFinal, channelNameInput, chatErrorMessage, pickablePeople } from './channelLib'
@@ -58,6 +60,10 @@ function NewChannelForm({ defaultCategoryId, defaultName, onDone }: { defaultCat
   const nameId = useId()
   const topicId = useId()
   const categoryId = useId()
+  const projectId = useId()
+  const projects = useProjects(workspaceId).data ?? []
+  const save = useSave(workspaceId)
+  const [project, setProject] = useState('none')
 
   const finalName = channelNameFinal(name)
   const nameTaken = createChannel.error instanceof ChatError && createChannel.error.code === 'conflict'
@@ -76,6 +82,7 @@ function NewChannelForm({ defaultCategoryId, defaultName, onDone }: { defaultCat
         memberIds: kind === 'private' ? memberIds : [],
       })
       onDone()
+      if (project !== 'none') save.mutate({ path: `channel-projects/${channel.id}`, method: 'PATCH', body: { project_id: project } })
       openConversation(channel.id)
     } catch {
       // The form stays; the error shows under the name or above the buttons.
@@ -139,7 +146,19 @@ function NewChannelForm({ defaultCategoryId, defaultName, onDone }: { defaultCat
         </Select>
       </Field>
 
-      <FieldSet className="gap-0">
+      {projects.length ? (
+          <Field>
+            <FieldLabel htmlFor={projectId}>{t('Project')}</FieldLabel>
+            <Select items={[{ value: 'none', label: t('No project') }, ...projects.map((p) => ({ value: p.id, label: p.name }))]} value={project} onValueChange={(value) => setProject(value as string)}>
+              <SelectTrigger id={projectId} className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">{t('No project')}</SelectItem>
+                {projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </Field>
+        ) : null}
+        <FieldSet className="gap-0">
         <FieldLegend variant="label">{t('Visibility')}</FieldLegend>
         <ToggleGroup
           variant="outline"

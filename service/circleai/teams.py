@@ -62,5 +62,6 @@ def remove(db, reader, team_id):
     if rows(db, "SELECT 1 FROM objectives WHERE team_id = ? AND deleted_at IS NULL", team_id):
         raise Refused(409, "Move this team's objectives first")
     db.execute("UPDATE teams SET deleted_at = datetime('now') WHERE id = ?", (team_id,))
+    db.execute("UPDATE project_values SET team_id = NULL WHERE team_id = ?", (team_id,))
     audit(db, reader.workspace_id, reader.user_id, "team.delete", team_id)
     return {"id": team_id}

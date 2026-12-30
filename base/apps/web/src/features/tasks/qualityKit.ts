@@ -15,6 +15,7 @@ export const QUALITY_LABELS = [
 ]
 
 export const QUALITY_FIELDS = [
+  { name: 'Type', kind: 'select' as const, options: [['Task', '#6b7280'], ['Story', '#2563eb'], ['Bug', '#dc2626'], ['Test', '#16a34a'], ['Epic', '#7c3aed'], ['Decision', '#ea580c']].map(([name, color]) => ({ name: name!, color: color! })) },
   { name: 'Severity', kind: 'select' as const, options: ['Sev1', 'Sev2', 'Sev3', 'Sev4'].map((name, index) => ({ name, color: QUALITY_LABELS[index + 1]!.color })) },
   { name: 'Found in build', kind: 'text' as const, options: undefined },
   { name: 'Environment', kind: 'select' as const, options: ['Production', 'Staging', 'Development', 'Test'].map((name) => ({ name, color: '#6b7280' })) },

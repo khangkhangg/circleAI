@@ -249,6 +249,14 @@ class Inbox(unittest.TestCase):
         task = next(t for t in self.orbit["tasks"].values() if t["title"] == "Update the privacy page")
         self.assertEqual((task["assignee_ids"], task["due_at"][5:10], task["status_id"]), (["priya"], "12-30", "s1"))
 
+    def test_a_reader_who_is_not_lead_or_owner_gets_403_and_the_owner_cannot_hand_the_task_on(self):
+        self.name(self.upload())
+        item = self.proposal("Update the privacy page")
+        path = f"/proposals/{item['id']}/accept"
+        self.assertEqual(self.call("POST", path, {}, "daniel")[0], 403)
+        self.assertEqual(self.call("POST", path, {"person_id": "daniel"}, "priya")[0], 403)
+        self.assertEqual(self.call("POST", path, {"person_id": "daniel"}, "maya")[0], 200)
+
     def test_the_lead_may_edit_owner_and_date_when_accepting(self):
         self.name(self.upload())
         item = self.proposal("Book the meeting room")

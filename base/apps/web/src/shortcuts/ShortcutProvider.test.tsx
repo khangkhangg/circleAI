@@ -219,3 +219,13 @@ test('the ? key (Shift and slash) opens the key list, not search', async () => {
   await user.keyboard('?')
   expect(calls).toEqual(['help'])
 })
+
+test('a question mark opens the key list, but not while typing in an input', async () => {
+  const user = userEvent.setup()
+  mount(<><Probe id="help.open" run={record('help')} /><input aria-label="field" /></>)
+  await user.keyboard('?')
+  expect(calls).toEqual(['help'])
+  await user.click(document.querySelector('input')!)
+  await user.keyboard('?')
+  expect(calls).toEqual(['help'])
+})

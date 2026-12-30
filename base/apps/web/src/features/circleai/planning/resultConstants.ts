@@ -8,6 +8,6 @@ export const BADGE: Partial<Record<KeyResult['state'], [BadgeKind, string]>> = l
   on_track: ['on-track', t('On track')], at_risk: ['at-risk', t('At risk')], achieved: ['done', 'Achieved'], missed: ['declined', 'Missed'],
 }))
 export const UNITS: [string, string][] = lazy(() => ([['number', 'Number'], ['percent', 'Percent'], ['money', t('Money')], ['done', 'Done or not']]))
-export const HOWS: [string, string][] = lazy(() => ([['typed', t('Typed')], ['project', 'Tasks done in a project'], ['milestone', 'Tasks done in a milestone'], ['on_time', 'Milestones done by their date'], ['sum', 'Sum of its quarter key results']]))
+export const HOWS: [string, string][] = lazy(() => ([['typed', t('Typed')], ['project', 'Tasks done in a project'], ['milestone', 'Tasks done in a milestone'], ['on_time', 'Milestones done by their date'], ['bugs', 'Open bugs in a project'], ['sum', 'Sum of its quarter key results']]))
 /** The goal kind a team may put on a key result. The tag is shown as it is, never turned into a hidden scale. */
 export const TAG: Record<'committed' | 'stretch', string> = lazy(() => ({ committed: t('Committed'), stretch: t('Stretch') }))

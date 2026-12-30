@@ -40,6 +40,7 @@ test('Archive in the More menu archives the project and Undo brings it back', as
   renderWithWorkspace(<Routes><Route path="/projects/:projectId/home" element={<HomePage />} /></Routes>, { path: '/projects/p1/home' })
   fireEvent.click(await screen.findByRole('button', { name: 'More' }))
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Archive' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Archive' }))
   await waitFor(() => expect(calls).toContain('PATCH /ai/workspaces/workspace-1/projects/p1/archive {"archived":true}'))
   fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
   await waitFor(() => expect(calls).toContain('PATCH /ai/workspaces/workspace-1/projects/p1/archive {"archived":false}'))

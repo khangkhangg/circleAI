@@ -16,6 +16,7 @@ import { Pane, PaneHeader, PaneTitle } from '@/components/common/Pane'
 import { InfoTip } from '@/components/common/InfoTip'
 import { UnsavedBar } from '@/components/common/UnsavedBar'
 import { useArchiveProject } from '@/features/circleai/planning/useArchiveProject'
+import { ArchiveConfirm, useCompleteProject } from '@/features/circleai/planning/ProjectConfirms'
 import { ProjectLabelsCard } from '@/features/tasks/components/ProjectLabelsCard'
 import { ProjectCyclesCard } from '@/features/tasks/components/ProjectCyclesCard'
 import { ProjectDocsCard } from '@/features/tasks/components/ProjectDocsCard'
@@ -78,6 +79,8 @@ export function ProjectSettingsPage() {
   const statusesSaving = useSlowPending(createStatus.isPending || updateStatus.isPending || deleteStatus.isPending || reorderStatuses.isPending)
   const deleteProject = useDeleteProject(workspace.id)
   const archive = useArchiveProject(workspace.id)
+  const complete = useCompleteProject(workspace.id)
+  const [confirmArchive, setConfirmArchive] = useState(false)
   const project = projectsQuery.data?.find((p) => p.id === projectId)
   const canManage = canIn(workspace, 'projects.manage', projectId)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -145,9 +148,15 @@ export function ProjectSettingsPage() {
               {page && MANAGED_SECTIONS.has(page.section) && !canManage ? <p className="text-sm text-muted-foreground">{t('You can view these settings. Changing them needs permission to manage this project.')}</p> : null}
               {section === 'general' ? <ProjectGeneralCard key={`${project.id}:${project.name}:${project.key}:${project.color}`} project={project} readOnly={!canManage} onPendingChange={setGeneralPending} /> : null}
 
-        {section === 'general' ? <SettingsCard title={t('Archive')} description={t('Archiving hides the project from Projects and Insights. Nothing is deleted, and you can restore it.')}>
-          <Button variant="outline" disabled={!canManage} onClick={() => { archive(project.id); navigate('/projects') }}>{t('Archive project')}</Button>
+                {section === 'general' ? <SettingsCard title={t('Complete')} description={t('Marks the project finished. It stays readable, counts as done, and you can reopen it from the Projects page.')}>
+          <Button variant="outline" disabled={!canManage} onClick={() => void complete.run(project.id, project.name, true)}>{t('Complete project')}</Button>
+          {complete.dialog}
         </SettingsCard> : null}
+
+{section === 'general' ? <SettingsCard title={t('Archive')} description={t('Archiving hides the project from Projects and Insights. Nothing is deleted, and you can restore it.')}>
+          <Button variant="outline" disabled={!canManage} onClick={() => setConfirmArchive(true)}>{t('Archive project')}</Button>
+        <ArchiveConfirm name={project.name} open={confirmArchive} onOpenChange={setConfirmArchive} onConfirm={() => { archive(project.id, project.name); navigate('/projects') }} />
+          </SettingsCard> : null}
 
               {section === 'statuses' ? (
               <SettingsCard title={t('Statuses')} flush>

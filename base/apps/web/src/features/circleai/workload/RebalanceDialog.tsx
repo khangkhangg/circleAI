@@ -22,7 +22,6 @@ const reasonText = (s: Suggestion) => {
 }
 
 const STUCK = {
-  due_soon: 'Nothing can move: the tasks of people over capacity are due within a day.',
   blocked: 'Nothing can move: the open tasks of people over capacity are blocked.',
   no_room: 'Nothing can move: nobody else has room for these tasks.',
 } as const
@@ -56,8 +55,9 @@ export function RebalanceDialog({ query, members, only, onEdit, onClose }: {
   const undo = async (done: Applied[]) => {
     try {
       let restored = 0, skipped = 0, failed = 0
-      for (const one of done) if (one.apply_id) {
-        const result = await rebalanceUndo(workspaceId, one.apply_id)
+      // one call per move, all at once: they touch different tasks, so none waits for another
+      const results = await Promise.all(done.flatMap((one) => (one.apply_id ? [rebalanceUndo(workspaceId, one.apply_id)] : [])))
+      for (const result of results) {
         restored += result.restored?.length ?? 0
         skipped += result.skipped?.length ?? 0
         failed += result.failed?.length ?? 0
@@ -74,7 +74,11 @@ export function RebalanceDialog({ query, members, only, onEdit, onClose }: {
     setBusy(true)
     const done: Applied[] = []
     try {
-      for (const s of picked) done.push(await rebalanceApply(workspaceId, { from_user: s.from_user, to_user: s.to_user, task_ids: s.task_ids }))
+      // all moves at once; a failed one does not hide the others, so Undo still covers the ones that went through
+      const results = await Promise.allSettled(picked.map((s) => rebalanceApply(workspaceId, { from_user: s.from_user, to_user: s.to_user, task_ids: s.task_ids })))
+      for (const r of results) if (r.status === 'fulfilled') done.push(r.value)
+      const bad = results.find((r) => r.status === 'rejected')
+      if (bad && bad.status === 'rejected') throw bad.reason
     } catch (error) {
       toast.error(plainFailure(error as Error), { duration: Infinity, closeButton: true })
     }

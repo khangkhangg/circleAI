@@ -178,3 +178,12 @@ test('a member sees the off message without the settings link', async () => {
   expect(await screen.findByText('Release tracking is off for this project.')).toBeTruthy()
   expect(screen.queryByText('Open project settings')).toBeNull()
 })
+
+test('UD08: Open coverage opens the matrix doc, and is hidden when the project has no matrix doc', async () => {
+  show(requirement('fail', '1 of 3 covered'), { tests: { found: true, matrix_id: 'mx1' } })
+  expect((await screen.findByText('Open coverage')).closest('a')?.getAttribute('href')).toBe('/docs/mx1')
+  cleanup()
+  show(requirement('fail', '1 of 3 covered'), { tests: { found: true, matrix_id: null } })
+  expect(await screen.findByText('Every requirement has a test')).toBeTruthy()
+  expect(screen.queryByText('Open coverage')).toBeNull()
+})

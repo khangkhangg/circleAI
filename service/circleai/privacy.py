@@ -33,7 +33,7 @@ WORDS = {
     "objective.restore": "Restored an objective",
     "key_result.move": "Moved a key result", "key_result.check_in": "Set the value of a key result",
     "key_result.undo": "Undid a key result value", "project.rank": "Changed the rank of a project",
-    "project.value": "Changed the value of a project", "project.serves": "Changed what a project serves", "project.archive": "Archived a project", "project.unarchive": "Brought back an archived project",
+    "project.value": "Changed the value of a project", "project.serves": "Changed what a project serves", "project.archive": "Archived a project", "project.team": "Moved a project to a team", "project.unarchive": "Brought back an archived project", "project.complete": "Completed a project", "project.reopen": "Reopened a completed project",
     "intake.add": "Made an intake form", "intake.change": "Changed an intake form",
     "intake.close": "Closed an intake form", "intake.reopen": "Opened an intake form again",
     "intake.submit": "Sent an intake ticket", "intake.accept": "Accepted an intake ticket as a task",

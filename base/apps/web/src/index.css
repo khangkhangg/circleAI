@@ -1099,7 +1099,7 @@ html[lang='vi'] .rank-col { width: 3.5rem; }
    !important because the Textarea's `touch:text-lg` (16px) is a later utility and won on phones. */
 @utility doc-title {
   font-size: 28px !important;
-  line-height: 1.25;
+  line-height: 1.25 !important;
   @media (width < 900px) {
     font-size: 24px !important;
   }
@@ -1113,5 +1113,12 @@ html[lang='vi'] .rank-col { width: 3.5rem; }
 @utility phone-menu {
   @media (width < 640px) {
     width: calc(100vw - 2rem) !important;
+  }
+}
+
+/* A dialog that is a tall sheet on the phone (RJ18). */
+@utility phone-sheet {
+  @media (width < 640px) {
+    height: calc(100dvh - 2.5rem);
   }
 }

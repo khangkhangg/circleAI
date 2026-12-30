@@ -229,3 +229,10 @@ class Routes(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_the_limit_counts_the_last_forwarded_address_not_a_spoofed_first_one(self):
+        def post(number):
+            body = {"title": "T", "description": "D", "email": "m@x.example", "answers": {"severity": "Low"}, "altcha": solve(self.db)}
+            return self.call(self.slug, "POST", body, f"7.7.7.{number}, 5.5.5.5")[0]
+        self.assertEqual([post(n) for n in range(5)], [200] * 5)
+        self.assertEqual(post(9), 429)

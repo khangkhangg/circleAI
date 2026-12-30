@@ -43,3 +43,9 @@ test('UC07: a new objective shows its row before the save answers', async () => 
   await user.type(screen.getByRole('textbox', { name: /Objective name/ }), 'Ship it{Enter}')
   expect(await screen.findByText('Ship it')).toBeTruthy()
 })
+
+test('C44: an objective with no key results says so in its row', async () => {
+  answer([[/\/insights/, { problems: [], improvements: [], due: [] }], [/\/objectives\?/, { ...period, objectives: [{ ...period.objectives[0], key_results: [] }] }]])
+  renderWithWorkspace(<ShortcutProvider><ObjectivesPage /></ShortcutProvider>, { path: '/objectives?period=2026-Q4' })
+  expect((await screen.findAllByText('No key results yet')).length).toBeGreaterThan(0)
+})

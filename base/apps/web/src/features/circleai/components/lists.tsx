@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { focusRing } from '../shell/Sidebar'
 import { BlockedIcon, ChevronDownIcon, ChevronRightIcon, DocIcon, TrashIcon, DoneIcon, MoreIcon, PlusIcon, ProgressIcon, TodoIcon } from '../shell/icons'
+import { TypeIcon } from './TypeIcon'
 import { AiBadge, Avatar, ProgressBar, StatusBadge, type BadgeKind } from './labels'
 import { shortName } from '../work/LoadStrip'
 import { t } from '@/features/circleai/i18n'
@@ -64,6 +65,7 @@ export interface TaskRowData {
   title: string
   status: TaskStatus
   severity?: string
+  type?: string
   owner?: string
   due?: string
   overdue?: string
@@ -115,7 +117,8 @@ export function TaskRow({ cursor, task, onOpen, onStatus, selected, ticked, onTi
           {task.ai ? <AiBadge /> : null}
           {task.unread ? <StatusBadge kind="new" /> : null}
           {task.badge ? <StatusBadge kind={task.badge} /> : null}
-          {task.severity ? <span className="rounded-full bg-warn-tint px-2 text-xs font-medium text-warn">{task.severity}</span> : null}
+          {task.type ? <TypeIcon type={task.type} /> : null}
+            {task.severity ? <span className="rounded-full bg-warn-tint px-2 text-xs font-medium text-warn">{task.severity}</span> : null}
           {task.subtasks ? <span className="text-sm whitespace-nowrap text-muted-foreground">{task.subtasks}</span> : null}
           {task.parent ? <span title={task.parent} className="truncate text-sm text-muted-foreground">{task.parent}</span> : null}
           {task.note ? <span title={task.note} className="truncate text-sm text-muted-foreground">{task.note}</span> : null}

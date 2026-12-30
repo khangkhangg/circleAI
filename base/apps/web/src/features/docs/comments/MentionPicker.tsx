@@ -26,8 +26,10 @@ export function MentionPicker({ items, selectedIndex, onItemClick }: SuggestionM
           onClick={() => onItemClick?.(item)}
         >
           {item.icon}
-          <span className="min-w-0 flex-1 truncate">{item.title}</span>
-          {item.subtext ? <span className="truncate text-xs text-muted-foreground">{item.subtext}</span> : null}
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate">{item.title}</span>
+            {item.subtext ? <span className="truncate text-xs text-muted-foreground">{item.subtext}</span> : null}
+          </span>
         </div>
       ))}
     </div>

@@ -216,6 +216,7 @@ test('General settings offer Archive project, which hides the project', async ()
     return base(input, init)
   }) as typeof fetch
   fireEvent.click(await view.findByRole('button', { name: 'Archive project' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Archive' }))
   await waitFor(() => expect(sent).toEqual(['{"archived":true}']))
 })
 

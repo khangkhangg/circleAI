@@ -44,7 +44,7 @@ import { useRevealNew } from './useRevealNew'
 
 const PRESETS: [string, string][] = lazy(() => ([['deliver', t('Deliver on time')], ['income', t('Grow income')], ['hire', t('Hire')], ['ship', t('Ship a release')], ['keep', t('Keep clients')]]))
 
-const unsourced = (result: KeyResult) => (result.how === 'project' || result.how === 'milestone' || result.how === 'on_time') && !result.project_id
+const unsourced = (result: KeyResult) => (result.how === 'project' || result.how === 'milestone' || result.how === 'on_time' || result.how === 'bugs') && !result.project_id
 const setBy = (result: KeyResult) => result.source ?? (result.history[0] ? t('Typed {n1}', { n1: day(result.history[0].at) }) : t('Typed'))
 
 function More({ name, items }: { name: string; items: [string, () => void, boolean?, string?][] }) {
@@ -366,7 +366,7 @@ export function ObjectivesPage() {
           {selected ? <ResultPanel key={selected.id} fresh={picked.fresh} result={selected} data={data} onClose={closePanel} onCheckIn={checkIn} onDelete={() => del('key-results', selected)} />
             : <ObjectivePanel key={objective?.id} objective={objective!} data={data} onClose={closePanel} onDelete={() => del('objectives', objective!)}
           onOpenResult={(id) => setPicked({ result: id })}
-          onAdd={(name) => save.mutate({ path: `objectives/${objective?.id}/key-results`, body: { name } }, { onSuccess: () => void found.refetch() })} />}
+          onAdd={(name, target) => save.mutate({ path: `objectives/${objective?.id}/key-results`, body: { name, target } }, { onSuccess: () => void found.refetch() })} />}
         </div>
       ) : null}
       <Dialog open={newKr} onOpenChange={(open) => { if (!open) closeKr() }}>
@@ -375,12 +375,14 @@ export function ObjectivesPage() {
           <form className="flex flex-col gap-3" onSubmit={(event) => {
             event.preventDefault()
             const name = String(new FormData(event.currentTarget).get('name')).trim()
-            const target = krObjective ?? data.objectives.find((item) => item.key_results.some((row) => row.id === cursor))?.id ?? data.objectives[0]?.id
-            if (!name || !target) return
-            save.mutate({ path: `objectives/${target}/key-results`, body: { name } }, { onSuccess: () => { void found.refetch(); closeKr() } })
+            const objectiveId = krObjective ?? data.objectives.find((item) => item.key_results.some((row) => row.id === cursor))?.id ?? data.objectives[0]?.id
+            const target = String(new FormData(event.currentTarget).get('target')).trim()
+            if (!name || !target || !objectiveId) return
+            save.mutate({ path: `objectives/${objectiveId}/key-results`, body: { name, target } }, { onSuccess: () => { void found.refetch(); closeKr() } })
           }}>
             <Choose label={t('Objective')} value={krObjective ?? data.objectives.find((item) => item.key_results.some((row) => row.id === cursor))?.id ?? data.objectives[0]?.id ?? ''} onChange={setKrObjective} options={data.objectives.map((item): [string, string] => [item.id, item.name])} />
             <Input aria-label={t('Name')} name="name" required autoFocus placeholder={t('Name')} />
+            <Input aria-label={t('Target')} name="target" inputMode="decimal" required placeholder={t('Target')} />
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={closeKr}>{t('Cancel')}</Button>
               <Button type="submit" disabled={save.isPending}>{t('Add')}</Button>

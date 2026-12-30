@@ -88,7 +88,7 @@ def renew(base, ids, head):
     threading.Thread(target=run, daemon=True).start()
 
 
-def project_rows(base, period, today, only=None, archived=False, meta=None):
+def project_rows(base, period, today, only=None, archived=False, meta=None, cursor=0):
     db, reader = base.db, base.reader
     start, end = period_range(period)
     kept, objectives = stored(base), goals(base, period, today, only)
@@ -100,11 +100,11 @@ def project_rows(base, period, today, only=None, archived=False, meta=None):
     total = len(shown)
     everyone = shown
     if not only and total > MAX_PROJECTS:
-        newest = sorted(shown, key=lambda p: p.get("updated_at") or p.get("created_at") or "", reverse=True)[:MAX_PROJECTS]
+        newest = sorted(shown, key=lambda p: p.get("updated_at") or p.get("created_at") or "", reverse=True)[cursor:cursor + MAX_PROJECTS]
         keep = {p["id"] for p in newest}
         shown = [p for p in shown if p["id"] in keep]
     if meta is not None:
-        meta.update(total_projects=len(order) if only else total, truncated=len(shown) < total)
+        meta.update(total_projects=len(order) if only else total, truncated=len(shown) < total, next_cursor=str(cursor + MAX_PROJECTS) if cursor + MAX_PROJECTS < total else None)
     ids = [p["id"] for p in (everyone if meta is not None else shown)]
     now = time.monotonic()
     who = (base.orbit, reader.workspace_id, reader.user_id)
@@ -150,6 +150,9 @@ def project_rows(base, period, today, only=None, archived=False, meta=None):
         if not looked[project["id"]]:
             continue
         tasks, milestones, own, due, done, finished, reason, late_out, days = looked[project["id"]]
+        completed = bool(kept.get(project["id"], {}).get("completed_at"))
+        if completed:  # the owner closed it, so open work no longer marks it late
+            finished, reason = True, None
         serves = [o for o in objectives if project["id"] in o["project_ids"]]
         linked = db.execute("SELECT 1 FROM serves_links s JOIN objectives o ON o.id = s.objective_id "
                             "WHERE s.project_id = ? AND o.period = ? AND o.deleted_at IS NULL", (project["id"], period)).fetchone()
@@ -167,7 +170,7 @@ def project_rows(base, period, today, only=None, archived=False, meta=None):
         moves = db.execute("SELECT COUNT(*) FROM proposals p JOIN notes n ON n.id = p.note_id WHERE n.workspace_id = ? AND n.project_id = ? AND p.kind = 'date_change' AND p.state IN ('applied', 'accepted')", (base.reader.workspace_id, project["id"])).fetchone()[0]
         link_blocked, late_links = base.links(project["id"], today)
         other_waiting = db.execute("SELECT COUNT(*) FROM proposals p JOIN notes n ON n.id = p.note_id WHERE n.workspace_id = ? AND n.project_id = ? AND p.kind != 'date_change' AND p.state = 'proposed'", (base.reader.workspace_id, project["id"])).fetchone()[0]
-        row = {"id": project["id"], "name": project["name"], "archived": bool(kept.get(project["id"], {}).get("archived_at")), "rank": places.get(project["id"], 1), "done": done, "total": len(tasks),
+        row = {"id": project["id"], "name": project["name"], "archived": bool(kept.get(project["id"], {}).get("archived_at")), "completed": completed, "team_id": kept.get(project["id"], {}).get("team_id"), "rank": places.get(project["id"], 1), "done": done, "total": len(tasks),
                "finished": finished, "state": "done" if finished else "at_risk" if reason else "on_track", "reason": reason,
                "due": due, "days": days, "lead": base.person(lead_id) if lead_id else None,
                "serves": [{"id": o["id"], "name": o["name"], "state": "at_risk" if any(k["state"] == "at_risk" for k in o["key_results"]) else "on_track", "key_results": [{"id": k["id"], "name": k["name"], "state": k["state"], "percent": k["percent"],
@@ -188,13 +191,13 @@ def project_rows(base, period, today, only=None, archived=False, meta=None):
     return found, objectives
 
 
-def portfolio(base, period, today=None, only=None, archived=False):
+def portfolio(base, period, today=None, only=None, archived=False, cursor=None):
     today = today or date.today()
     if base.reader.role == "guest":
         raise Refused(403, "You cannot see this page.")
     start, end = period_range(period)
     more = {}
-    found, objectives = project_rows(base, period, today, only, archived, more)
+    found, objectives = project_rows(base, period, today, only, archived, more, int(cursor) if str(cursor).isdigit() else 0)
     if only:  # one project asked for (the panel): the other projects are not read, the counts are for it alone
         more = {"total_projects": more.get("total_projects", len(found)), "truncated": False, "counts": {"total": len(found), **{k: sum(r["state"] == k for r in found) for k in ("on_track", "at_risk", "done")}}}
     passed, total = gone(period, today)
@@ -285,12 +288,53 @@ def set_serves(base, project_id, body):
     audit(base.db, base.reader.workspace_id, base.reader.user_id, "project.serves", project_id)
 
 
+def set_team(base, project_id, body):
+    """A project belongs to one team, or to none."""
+    editable_project(base, project_id)
+    team = body.get("team_id") or None
+    if team and not base.db.execute("SELECT 1 FROM teams WHERE id = ? AND workspace_id = ? AND deleted_at IS NULL", (team, base.reader.workspace_id)).fetchone():
+        raise Refused(404, "Team not found")
+    keep(base, project_id, team_id=team)
+    audit(base.db, base.reader.workspace_id, base.reader.user_id, "project.team", project_id)
+
+
+def channel_projects(db, reader):
+    return {r[0]: r[1] for r in db.execute("SELECT channel_id, project_id FROM channel_projects WHERE workspace_id = ?", (reader.workspace_id,))}
+
+
+def set_channel_project(base, channel_id, body):
+    """Links a chat channel to a project it may read, or clears the link."""
+    project = body.get("project_id") or None
+    if project and project not in base.projects:
+        raise Refused(404, "Not found")
+    ws = base.reader.workspace_id
+    base.db.execute("DELETE FROM channel_projects WHERE workspace_id = ? AND channel_id = ?", (ws, channel_id))
+    if project:
+        base.db.execute("INSERT INTO channel_projects VALUES (?, ?, ?)", (ws, channel_id, project))
+
+
 def set_archived(base, project_id, body):
     """Archive hides a project from Projects and Insights and deletes nothing. The lead and admins can undo it."""
     editable_project(base, project_id)
     archived = bool(body.get("archived"))
     keep(base, project_id, archived_at=now() if archived else None)
     audit(base.db, base.reader.workspace_id, base.reader.user_id, "project.archive" if archived else "project.unarchive", project_id)
+
+
+def set_completed(base, project_id, body):
+    """Complete closes a project that is still wanted. Open work needs `anyway`. Reopen undoes it."""
+    editable_project(base, project_id)
+    done = bool(body.get("completed"))
+    if done and not body.get("anyway"):
+        today = date.today()
+        period = body.get("period") or f"{today.year}-Q{(today.month - 1) // 3 + 1}"
+        row = project_rows(base, period, today, only=project_id)[0][0]
+        tasks = row["total"] - row["done"]
+        objectives = sum(1 for o in row["serves"] if any(k["state"] != "done" for k in o["key_results"]))
+        if tasks or objectives:
+            raise Refused(409, f"{plural(tasks, 'task')} and {plural(objectives, 'objective')} still open")
+    keep(base, project_id, completed_at=now() if done else None)
+    audit(base.db, base.reader.workspace_id, base.reader.user_id, "project.complete" if done else "project.reopen", project_id)
 
 
 def insights(base, period, today=None):

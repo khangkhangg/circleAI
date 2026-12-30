@@ -17,7 +17,7 @@ export function Avatar({ name, size = 24, guest, tint }: { name: string; size?: 
 const plain = 'bg-hover text-muted-foreground'
 // C12: an icon and a word, the colour is extra
 const BADGES = lazy(() => ({
-  todo: [t('To do'), TodoIcon, plain], 'in-progress': [t('In progress'), ProgressIcon, plain], done: [t('Done'), DoneIcon, 'text-ok'],
+  todo: [t('To do'), TodoIcon, plain], 'in-progress': [t('In progress'), ProgressIcon, plain], done: [t('Done'), DoneIcon, 'text-ok'], completed: [t('Completed'), DoneIcon, 'text-ok'],
   blocked: [t('Blocked'), BlockedIcon, 'text-destructive'], overdue: [t('Overdue'), WarnIcon, 'text-destructive'],
   'at-risk': [t('At risk'), WarnIcon, 'bg-warn-tint text-warn'], 'on-track': [t('On track'), DoneIcon, 'text-ok'],
   started: [t('Started'), ProgressIcon, plain], 'not-started': [t('Not started'), TodoIcon, plain],

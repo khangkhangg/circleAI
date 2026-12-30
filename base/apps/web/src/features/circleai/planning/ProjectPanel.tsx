@@ -15,6 +15,7 @@ import { PRESS } from '@/components/ui/press'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { useIsPhone } from '@/features/chat/pages/useChatViewport'
 import { LeadRow } from './LeadRow'
+import { ChoiceRow } from '@/components/ui/ChoiceRow'
 import { ItemMenu, copyLink } from '../components/ItemMenu'
 import { PANEL_HEADING } from '../components/SectionTitle'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
@@ -23,8 +24,9 @@ import { FinalFinding } from './FinalFinding'
 import { ObjectivePicker, objectiveOptions } from './ObjectivePicker'
 import { attribution, flagDetail, moveLine } from './panelText'
 import { Avatar, ProgressBar, StatusBadge } from '../components/labels'
-import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, CopyIcon, ExternalIcon, InboxIcon, LockIcon, SettingsIcon } from '../shell/icons'
-import { useSave, type Portfolio, type ProjectFacts } from './api'
+import { ArchiveConfirm, useCompleteProject } from './ProjectConfirms'
+import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, CopyIcon, DoneIcon, ExternalIcon, InboxIcon, LockIcon, SettingsIcon } from '../shell/icons'
+import { usePlanning, useSave, type Portfolio, type ProjectFacts, type Team } from './api'
 import { Comments } from './Comments'
 import { Banner, ListSkeleton, LoadFailure, MissingProject } from '../components/states'
 import { amount, count, day } from './words'
@@ -43,6 +45,8 @@ export function ProjectPanel({ row, data, period, hidden, admin, ids = [], onClo
   onClose: () => void
 }) {
   const { workspace } = useWorkspace()
+  const complete = useCompleteProject(workspace.id, period)
+  const [confirmArchive, setConfirmArchive] = useState(false)
   const save = useSave(workspace.id)
   const me = useCurrentUser().data?.id
   const queryClient = useQueryClient()
@@ -61,6 +65,7 @@ export function ProjectPanel({ row, data, period, hidden, admin, ids = [], onClo
   const servedIds = row.serves.map((item) => item.id)
   const served = pendingServes && pendingServes.from === servedIds.join() ? pendingServes.ids : servedIds
   const leadId = pendingLead && pendingLead.from === row.lead?.id ? pendingLead.id : (row.lead?.id ?? '')
+  const teams = usePlanning<{ teams: Team[] }>(workspace.id, 'teams').data?.teams ?? []
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['circleai'] })
   const openLink = (to: string) => () => void navigate(to)
   const link = copyLink(`/projects?project=${row.id}`)
@@ -73,7 +78,8 @@ export function ProjectPanel({ row, data, period, hidden, admin, ids = [], onClo
     { label: t('Open project'), icon: <ExternalIcon />, hint: 'O', onSelect: openLink(`/projects/${row.id}/home`) },
     ...(admin ? [{ label: t('Project settings'), icon: <SettingsIcon />, hint: 'S', onSelect: openLink(`/tasks/projects/${row.id}/settings`) }] : []),
     { label: t('Copy link'), icon: <CopyIcon />, hint: 'C', onSelect: copy },
-    ...(row.can_value ? [{ label: row.archived ? t('Restore') : t('Archive'), icon: <InboxIcon />, hint: 'A', onSelect: () => { onArchive?.(row, !row.archived); onClose() } }] : []),
+    ...(row.can_value && !row.archived ? [{ label: row.completed ? t('Reopen') : t('Complete'), icon: <DoneIcon />, onSelect: () => void complete.run(row.id, row.name, !row.completed) }] : []),
+    ...(row.can_value ? [{ label: row.archived ? t('Restore') : t('Archive'), icon: <InboxIcon />, hint: 'A', onSelect: () => { if (row.archived) { onArchive?.(row, false); onClose() } else setConfirmArchive(true) } }] : []),
     ...(admin ? [{ label: t('Delete'), onSelect: () => setConfirmDelete(true), danger: true }] : []),
   ]
   // J and K on the page step through these rows, so the header says where this one is
@@ -124,7 +130,7 @@ export function ProjectPanel({ row, data, period, hidden, admin, ids = [], onClo
         {row.total ? (
           <div className="flex shrink-0 flex-col gap-2">
             <p className="flex flex-wrap items-center gap-2 text-sm">
-              <StatusBadge kind={BADGE[row.state]} />{row.reason}
+              <StatusBadge kind={row.completed ? 'completed' : BADGE[row.state]} />{row.reason}
             </p>
             {projectFlags(row, ['late', 'links']).length ? <p className="flex flex-wrap gap-x-3">{projectFlags(row, ['late', 'links'])}</p> : null}
             <ProgressBar done={row.done} total={row.total} />
@@ -135,6 +141,7 @@ export function ProjectPanel({ row, data, period, hidden, admin, ids = [], onClo
               setPendingLead({ from: row.lead?.id, id })
               save.mutate({ path: `projects/${row.id}/value`, method: 'PATCH', body: { lead_id: id || null } }, { onError: () => setPendingLead(undefined) })
             }} />
+          {teams.length || row.team_id ? <ChoiceRow label={t('Team')} value={row.team_id ?? ''} readOnly={!admin} options={[['', t('No team')], ...teams.map((x) => [x.id, x.name] as [string, string])]} onChange={(id) => save.mutate({ path: `projects/${row.id}/team`, method: 'PATCH', body: { team_id: id || null } }, { onSuccess: refresh })} /> : null}
           <PropertyRow className="min-h-control!" label={t('Dates')} readOnly renderEditor={() => null}>
             <span className="inline-flex items-center gap-2" title={t('Dates follow the milestones')}>
               {row.due ? t('Due {n1}', { n1: day(row.due, true) }) : t('No due date')}<LockIcon className="size-3.5" />
@@ -227,6 +234,8 @@ export function ProjectPanel({ row, data, period, hidden, admin, ids = [], onClo
         ) : null}
         <Comments key={row.id} kind="project" id={row.id} part="list" />
       </div>
+      {complete.dialog}
+      <ArchiveConfirm name={row.name} open={confirmArchive} onOpenChange={setConfirmArchive} onConfirm={() => { onArchive?.(row, true); onClose() }} />
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogContent>
           <AlertDialogHeader>

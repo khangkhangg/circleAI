@@ -6,8 +6,8 @@ import { useSave } from './api'
 export function useArchiveProject(workspaceId: string) {
   const save = useSave(workspaceId)
   const send = (id: string, archived: boolean) => save.mutate({ path: `projects/${id}/archive`, method: 'PATCH', body: { archived } })
-  return (id: string) => {
+  return (id: string, name: string) => {
     send(id, true)
-    undoToast(t('Archived'), () => send(id, false))
+    undoToast(t('Archived {name}', { name }), () => send(id, false))
   }
 }

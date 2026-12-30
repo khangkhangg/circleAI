@@ -1,5 +1,7 @@
 import { t, tn } from '@/features/circleai/i18n'
 import { useDisabledFeatures } from '@/lib/features'
+import { useChannelProjects } from '@/features/circleai/planning/api'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useState, type ComponentType, type PointerEvent } from 'react'
 import { toast } from 'sonner'
 import { Add, Brush, ChevronDown, ChevronRight, DirectInbox, Edit, Hashtag, Layer, MoreH, Trash } from 'reicon-react'
@@ -226,9 +228,12 @@ export function ChatSidebar() {
     const badge = conversationBadge(conversation, stateById.get(id))
     return badge.bold || badge.count > 0
   }
+  const { links, projects: linked } = useChannelProjects(workspaceId)
+  const [project, setProject] = useState('all')
+  const shown = project === 'all' ? conversations.data : conversations.data?.filter((c) => c.kind === 'dm' || links[c.id] === project)
   const unjoined = unjoinedChannelCount(conversations.data ?? [])
   const disabled = useDisabledFeatures()
-  const built = conversations.data && currentUserId ? buildSidebarSections(conversations.data, categories ?? [], states ?? []) : []
+  const built = shown && currentUserId ? buildSidebarSections(shown, categories ?? [], states ?? []) : []
 
   // Channel order and categories are shared, so only a chat admin drags them.
   const placeChannel = usePlaceChannel()
@@ -369,6 +374,15 @@ export function ChatSidebar() {
       </div>
 
       <nav aria-label={t('Conversations')} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-2 pt-3">
+        {linked.length ? (
+          <Select items={[{ value: 'all', label: t('All projects') }, ...linked.map((p) => ({ value: p.id, label: p.name }))]} value={project} onValueChange={(value) => setProject(value as string)}>
+            <SelectTrigger aria-label={t('Project')} className="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t('All projects')}</SelectItem>
+              {linked.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        ) : null}
         {conversations.isError ? (
           <div className="flex flex-col items-start gap-2 px-2 text-[0.8125rem] text-muted-foreground" role="alert">
             {t('Could not load your conversations.')}

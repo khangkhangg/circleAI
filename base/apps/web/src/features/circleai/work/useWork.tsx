@@ -12,7 +12,7 @@ import { useTeamMembers } from '@/features/workspaces/api'
 import { useProjectAudience, useProjectMembers, useProjects, useProjectStatuses } from '@/features/tasks/api/projects'
 import { useMilestones } from '@/features/tasks/api/milestones'
 import { isTaskVersionConflict } from '@/features/tasks/api/conflicts'
-import { useCreateTask, useDeleteTask, useTasks, useUpdateTask } from '@/features/tasks/api/tasks'
+import { taskDetailQueries, useCreateTask, useDeleteTask, useTasks, useUpdateTask } from '@/features/tasks/api/tasks'
 import { BlockedIcon } from '../shell/icons'
 import { statusIcon } from '../shell/statusIcon'
 import { focusRing } from '../shell/Sidebar'
@@ -22,10 +22,12 @@ import { refreshLoad } from '../workload/api'
 import { templateFields, type Template } from '../templates/builtin'
 import { apiClient } from '@/api/client'
 import { useProjectTaskFields } from '@/features/tasks/api/fields'
+import { typeFromField } from '@/features/tasks/taskType'
 import { chipSeverity } from '@/features/tasks/severity'
 import { useLabels } from '@/features/tasks/api/labels'
 import { setTaskFieldValue } from '@orbit/api/generated/sdk.gen'
 import { createItem, createSubtasks, reason, statusOf } from './work'
+import { openBlockerTitles } from './links'
 import { t } from '@/features/circleai/i18n'
 import { failToast } from '../components/failure'
 
@@ -74,7 +76,18 @@ export function useWork(projectId: string, { board = true }: { board?: boolean }
 
   // saves of one task go one after another, so a quick second edit carries the version the first one made
   const saving = useRef(new Map<string, Promise<number>>())
+  // Done is allowed with an open blocker; say so and name it (the relations load only for this task).
+  const warnOpenBlocker = (task: TaskRecord, body: Omit<TaskUpdateBody, 'expected_version'>) => {
+    if (!task.blocked || statusList.find((item) => item.id === body.status_id)?.category !== 'completed') return
+    const id = `open-blocker-${task.id}`
+    void queryClient
+      .fetchQuery({ ...taskDetailQueries(workspace.id, task.id).relations, staleTime: 30_000 })
+      .then((relations) => openBlockerTitles(relations, statusList).join(', '))
+      .catch(() => '')
+      .then((names) => toast.warning(names ? t('Done, but "{names}" blocks it and is not done.', { names }) : t('Done, but a task that blocks it is not done.'), { id }))
+  }
   const patch = (task: TaskRecord, body: Omit<TaskUpdateBody, 'expected_version'>, silent = false) => {
+    warnOpenBlocker(task, body)
     const before = saving.current.get(task.id)?.catch(() => 0) ?? Promise.resolve(0)
     const save = before.then((version) => update.mutateAsync({ taskId: task.id, body: { ...body, expected_version: Math.max(task.version, version) } }))
     saving.current.set(task.id, save.then((record) => record.version))
@@ -94,7 +107,7 @@ export function useWork(projectId: string, { board = true }: { board?: boolean }
     return result
   }
 
-  async function addNow(title: string, extra: { parent_task_id?: string; milestone_id?: string | null; status_id?: string }, feature = false, template?: Template) {
+  async function addNow(title: string, extra: { parent_task_id?: string; milestone_id?: string | null; status_id?: string }, feature = false, template?: Template, type = 'Task') {
     // the server needs a status: the first not-started one, else the first there is
     const pick = (list: readonly TaskStatusDef[]) => list.find((item) => item.category === 'unstarted') ?? list[0]
     let status = pick(statusList)
@@ -108,7 +121,7 @@ export function useWork(projectId: string, { board = true }: { board?: boolean }
     if (!status) {
       const message = t('"{title}" was not added. The statuses did not load.', { title })
       setAddError(message)
-      toast.error(message, { action: { label: t('Retry'), onClick: () => void add(title, extra, feature, template) } })
+      toast.error(message, { action: { label: t('Retry'), onClick: () => void add(title, extra, feature, template, type) } })
       return
     }
     setAddError(undefined)
@@ -118,8 +131,8 @@ export function useWork(projectId: string, { board = true }: { board?: boolean }
         mark: (taskId) => mark.mutateAsync({ taskId, on: true }),
         remove: (record) => remove.mutateAsync({ taskId: record.id, version: record.version }),
       }, feature)
-      if (template?.values) {
-        await setValues(made.id, template.values)
+      if (template?.values || type) {
+        await setValues(made.id, { ...template?.values, ...(type ? { Type: type } : {}) })
         void tasks.refetch() // the list copy was made before the Severity value was saved
       }
       const missed = await createSubtasks(title, template?.tasks ?? [], (child) => create.mutateAsync({ title: child, project_id: projectId, status_id: status.id, parent_task_id: made.id }))
@@ -175,7 +188,9 @@ export function useWork(projectId: string, { board = true }: { board?: boolean }
     featureError: features.error?.message,
     nameOf,
     // the board card chip: the Severity field first, the Sev label when the field is empty
-    severityOf: (task: TaskRecord) => chipSeverity(projectFields.data, task.field_values, labels.data ?? [], task.label_ids ?? []),
+    typeOptions: (projectFields.data ?? []).find((field) => field.name.toLowerCase() === 'type')?.options ?? [],
+    typeOf: (task: TaskRecord) => typeFromField(projectFields.data, task.field_values),
+  severityOf: (task: TaskRecord) => chipSeverity(projectFields.data, task.field_values, labels.data ?? [], task.label_ids ?? []),
     patch,
     add,
     addError,

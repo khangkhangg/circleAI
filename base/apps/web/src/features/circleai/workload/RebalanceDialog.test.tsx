@@ -11,7 +11,6 @@ afterEach(() => {
 })
 
 test.each([
-  ['due_soon', 'due within a day'],
   ['blocked', 'are blocked'],
   ['no_room', 'nobody else has room'],
   [null, 'Nobody is over capacity'],
@@ -84,4 +83,24 @@ test.each([
   expect(success).toHaveBeenCalledTimes(1)
   success.mockRestore()
   warning.mockRestore()
+})
+
+test('Accept sends every move at once, not one after the other', async () => {
+  let started = 0
+  let open: () => void = () => undefined
+  const gate = new Promise<void>((resolve) => { open = resolve })
+  const move = (to: string, task: string) => ({ from_user: 'a', to_user: to, task_ids: [task], points: 4, from_before: 12, from_after: 8, to_before: 2, to_after: 6, reason: 'x' })
+  globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method === 'POST') {
+      started += 1
+      await gate
+      return Response.json({ apply_id: 'z', moved: ['t'], failed: [] })
+    }
+    return Response.json({ unit: 'points', suggestions: [move('b', 't1'), move('c', 't2')] })
+  }) as unknown as typeof fetch
+  const members = [{ user: { id: 'a', name: 'Ana' }, capacity: 10, load: 12 }, { user: { id: 'b', name: 'Ben' }, capacity: 10, load: 2 }, { user: { id: 'c', name: 'Cy' }, capacity: 10, load: 2 }]
+  renderWithWorkspace(<RebalanceDialog query={{ period: 'week', from: '', team: '' }} members={members as never} onEdit={() => {}} onClose={() => {}} />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Accept' }))
+  await waitFor(() => expect(started).toBe(2))
+  open()
 })

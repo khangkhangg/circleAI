@@ -46,7 +46,7 @@ function CheckInCard({ result, added, onAdded, onUndone }: {
         event.preventDefault()
         const form = event.currentTarget
         const text = value.trim()
-        if (!text) return
+        if (!text || result.target === null) return
         save.mutate(
           { path: `key-results/${result.id}/check-ins`, body: { value: plain(text), date: todayIso(), confidence: confidence || undefined } },
           { onSuccess: (made) => { setValue(''); setConfidence(''); onAdded(made?.id == null ? '' : String(made.id), form) } },
@@ -73,6 +73,8 @@ function CheckInCard({ result, added, onAdded, onUndone }: {
             >{t('Undo')}</Button>
           ) : null}
         </>
+      ) : result.target === null ? (
+        <span className="text-sm text-muted-foreground">{t('Set a target first')}</span>
       ) : (
         <>
           <Input

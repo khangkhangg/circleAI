@@ -126,3 +126,10 @@ test('the loading skeleton is 4 cards with the real card shape', () => {
   expect(cards.length).toBe(4)
   expect(cards[0]?.className).toContain('min-h-16')
 })
+
+test('a key result with no target says Set a target first and has no value box', async () => {
+  serve([result('a', 'u', { target: null })], [])
+  renderWithWorkspace(<CheckInPage />, { path: '/check-in' })
+  expect(await screen.findByText('Set a target first')).not.toBeNull()
+  expect(screen.queryAllByLabelText('New value').length).toBe(0)
+})

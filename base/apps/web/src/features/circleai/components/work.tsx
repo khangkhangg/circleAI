@@ -8,6 +8,7 @@ import { Switch } from '@/components/ui/switch'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { focusRing } from '../shell/Sidebar'
 import { CalendarIcon, CheckIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon, DocIcon, DoneIcon, MoreIcon, PlusIcon, UndoIcon } from '../shell/icons'
+import { TypeIcon } from './TypeIcon'
 import { AiBadge, Avatar, MenuButton, ProgressBar, StatusBadge, moveInBar, type BadgeKind } from './labels'
 import { rowState, StatusButton, type TaskStatus } from './lists'
 import { PANEL_HEADING } from './SectionTitle'
@@ -248,7 +249,7 @@ export function ConditionChip({ field, value, onRemove, valueClass }: { field: s
   )
 }
 
-export interface CardData { title: string; severity?: string; status: TaskStatus; ai?: boolean; owner?: string; feature?: string; due?: string; points?: string; subtasks?: string; overdue?: string; priority?: string; waitsOn?: number; blocks?: number; waiting?: string; idle?: number }
+export interface CardData { title: string; severity?: string; type?: string; status: TaskStatus; ai?: boolean; owner?: string; feature?: string; due?: string; points?: string; subtasks?: string; overdue?: string; priority?: string; waitsOn?: number; blocks?: number; waiting?: string; idle?: number }
 
 /** C52: status and avatar, then the title, then the feature and date. */
 export function BoardItem({ card, onOpen, onStatus, selected, className, titleClass, statusSlot, ownerSlot }: { card: CardData; onOpen?: () => void; onStatus?: () => void; selected?: boolean; className?: string; titleClass?: string; statusSlot?: ReactNode; ownerSlot?: ReactNode }) {
@@ -262,7 +263,8 @@ export function BoardItem({ card, onOpen, onStatus, selected, className, titleCl
       {card.waiting ? <p className="text-sm text-muted-foreground">{card.waiting}</p> : null}
       {card.idle ? <span className="w-fit rounded-full bg-warn-tint px-2 text-xs font-medium text-warn">{t('No updates in {n} days', { n: card.idle })}</span> : null}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-        {card.severity ? <span className="rounded-full bg-warn-tint px-2 text-xs font-medium text-warn">{card.severity}</span> : null}
+        {card.type ? <TypeIcon type={card.type} /> : null}
+          {card.severity ? <span className="rounded-full bg-warn-tint px-2 text-xs font-medium text-warn">{card.severity}</span> : null}
         {card.feature ? <span className="min-w-0 truncate">{card.feature}</span> : null}
         {card.due ? <span className="inline-flex items-center gap-1 whitespace-nowrap"><CalendarIcon className="size-3" />{card.due}</span> : null}
         {card.points ? <span className="whitespace-nowrap tabular-nums">{card.points}</span> : null}

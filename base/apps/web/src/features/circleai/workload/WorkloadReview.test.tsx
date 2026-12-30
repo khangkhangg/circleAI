@@ -149,7 +149,7 @@ test('member panel: Delivery shows month names, and no chart when nothing shippe
 })
 
 test('rebalance with nothing to move shows only Close', async () => {
-  globalThis.fetch = (async () => Response.json({ unit: 'points', suggestions: [], blocked_reason: 'due_soon' })) as unknown as typeof fetch
+  globalThis.fetch = (async () => Response.json({ unit: 'points', suggestions: [], blocked_reason: 'no_room' })) as unknown as typeof fetch
   renderWithWorkspace(<RebalanceDialog query={{ period: 'week', from: '', team: '' }} members={[]} onEdit={() => {}} onClose={() => {}} />)
   expect(await screen.findByText(/Nothing can move/)).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull()

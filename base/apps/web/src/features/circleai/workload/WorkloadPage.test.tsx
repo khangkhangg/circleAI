@@ -197,3 +197,12 @@ test('UF20: rows the week strip already loaded show at once while the page read 
   renderWithWorkspace(<WorkloadPage />, { path: '/workload', client })
   expect(await screen.findByText('Maya Okafor')).toBeTruthy()
 })
+
+test('rows that stand in for a read still running are marked as loading', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  client.setQueryData(['circleai', 'workload', 'workspace-1', 'week', '', ''], { unit: 'points', period: 'week', from: '2026-12-01', to: '2026-12-07', members: [member('maya', 'Maya Okafor', 4)] })
+  globalThis.fetch = (() => new Promise(() => {})) as unknown as typeof fetch
+  renderWithWorkspace(<WorkloadPage />, { path: '/workload', client })
+  expect(await screen.findByText('Loading this team')).toBeTruthy()
+  expect(screen.getByLabelText('Team load').getAttribute('aria-busy')).toBe('true')
+})

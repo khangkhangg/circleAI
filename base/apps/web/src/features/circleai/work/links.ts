@@ -1,4 +1,5 @@
-import type { TaskRecord } from '@orbit/api/generated/types.gen'
+import type { TaskRecord, TaskRelationRecord } from '@orbit/api/generated/types.gen'
+import { relationGroupOf } from '@/features/tasks/relationsLib'
 import { statusOf } from './work'
 
 /** D236: a new "blocker blocks blocked" link closes a loop when `blocked` already leads to `blocker`. */
@@ -36,3 +37,9 @@ export const linkChips = (links: readonly Link[], id: string) => ({
 /** Open blockers read on a page: one request each, so only the first 20 (shortcut: the rest show no link, replace with one project-links call). */
 export const LINK_FETCH_CAP = 20
 export const waitingTasks = (tasks: readonly TaskRecord[]) => tasks.filter((task) => task.blocked).slice(0, LINK_FETCH_CAP)
+
+/** Titles of the tasks that block this one and are not done yet. */
+export const openBlockerTitles = (relations: readonly TaskRelationRecord[], statuses: Parameters<typeof statusOf>[1]) =>
+  relations
+    .filter((relation) => relationGroupOf(relation) === 'blocked_by' && statuses.find((status) => status.id === relation.task.status_id)?.category !== 'completed')
+    .map((relation) => relation.task.title)

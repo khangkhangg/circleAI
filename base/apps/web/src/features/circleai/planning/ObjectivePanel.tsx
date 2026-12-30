@@ -67,8 +67,9 @@ function TextRow({ label, value, placeholder, onSave }: { label: string; value: 
 }
 
 /** The pill collapses to one line; it opens to a name field. Enter adds, Esc folds it. */
-function AddKeyResult({ open, setOpen, onAdd }: { open: boolean; setOpen: (next: boolean) => void; onAdd: (name: string) => void }) {
+function AddKeyResult({ open, setOpen, onAdd }: { open: boolean; setOpen: (next: boolean) => void; onAdd: (name: string, target: string) => void }) {
   const [name, setName] = useState('')
+  const [target, setTarget] = useState('')
   const input = useRef<HTMLInputElement>(null)
   if (!open) {
     return (
@@ -89,9 +90,9 @@ function AddKeyResult({ open, setOpen, onAdd }: { open: boolean; setOpen: (next:
       className="animate-appear flex flex-col gap-2 rounded-xl border border-border bg-surface p-3 ring-2 ring-primary"
       onSubmit={(event) => {
         event.preventDefault()
-        if (!name.trim()) return
-        onAdd(name.trim())
-        setName('') // stays open for the next one: Enter three times adds three
+        if (!name.trim() || !target.trim()) return
+        onAdd(name.trim(), target.trim())
+        setName(''); setTarget('') // stays open for the next one: Enter three times adds three
         input.current?.focus()
       }}
       onKeyDown={(event) => {
@@ -107,10 +108,18 @@ function AddKeyResult({ open, setOpen, onAdd }: { open: boolean; setOpen: (next:
         onChange={(event) => setName(event.target.value)}
         className="h-control w-full rounded-md bg-transparent px-1 text-sm outline-none"
       />
-      <div className="flex items-center gap-2">
+      <input
+          aria-label={t('Target')}
+          inputMode="decimal"
+          placeholder={t('Target')}
+          value={target}
+          onChange={(event) => setTarget(event.target.value)}
+          className="h-control w-full rounded-md bg-transparent px-1 text-sm outline-none"
+        />
+        <div className="flex items-center gap-2">
         <span className="mr-auto text-xs text-muted-foreground">{t('Enter to add')}</span>
         <Button type="button" variant="ghost" onClick={close}>{t('Cancel')}</Button>
-        <Button type="submit" disabled={!name.trim()}>{t('Add')}</Button>
+        <Button type="submit" disabled={!name.trim() || !target.trim()}>{t('Add')}</Button>
       </div>
     </form>
   )
@@ -122,7 +131,7 @@ export function ObjectivePanel({ objective, data, onClose, onDelete, onOpenResul
   onClose: () => void
   onDelete: () => void
   onOpenResult: (id: string) => void
-  onAdd: (name: string) => void
+  onAdd: (name: string, target: string) => void
 }) {
   const { workspace } = useWorkspace()
   const save = useSave(workspace.id)

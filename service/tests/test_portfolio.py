@@ -241,6 +241,16 @@ class Portfolio(unittest.TestCase):
         self.assertEqual(found["projects"][0]["rank"], 2)
         self.assertEqual(found["total_projects"], len(self.rows()))
 
+    def test_complete_asks_about_open_work_and_reopen_undoes_it(self):
+        with self.assertRaises(Refused) as e:
+            portfolio.set_completed(self.base(), "p1", {"completed": True, "period": "2026-Q4"})
+        self.assertEqual(e.exception.status, 409)
+        portfolio.set_completed(self.base(), "p1", {"completed": True, "anyway": True})
+        row = [r for r in self.rows() if r["id"] == "p1"][0]
+        self.assertEqual((row["completed"], row["state"]), (True, "done"))
+        portfolio.set_completed(self.base(), "p1", {"completed": False})
+        self.assertFalse([r for r in self.rows() if r["id"] == "p1"][0]["completed"])
+
     def test_archive_hides_a_project_and_only_its_lead_or_an_admin_can_undo_it(self):
         portfolio.set_archived(self.base(), "p1", {"archived": True})
         self.assertEqual([r["id"] for r in self.rows()], ["p2"])
@@ -269,3 +279,19 @@ class Portfolio(unittest.TestCase):
         with mock.patch.object(portfolio.quality, "counts", return_value=found):
             rows = portfolio.insights(self.base(HANA), "2026-Q4", DEC3)["problems"]
         self.assertEqual(next(r["detail"] for r in rows if r["key"] == "quality:drop:p1"), "From 90% to 50%.")
+
+    def test_a_project_joins_a_team_and_a_channel_links_to_a_project(self):
+        from circleai import teams
+        made = teams.add(self.db, HANA, {"hana": "Hana"}, {"name": "Product"})["id"]
+        portfolio.set_team(self.base(), "p1", {"team_id": made})
+        self.assertEqual({r["id"]: r["team_id"] for r in self.rows()}, {"p1": made, "p2": None})
+        with self.assertRaises(Refused):
+            portfolio.set_team(self.base(), "p1", {"team_id": "nope"})
+        portfolio.set_channel_project(self.base(), "c1", {"project_id": "p2"})
+        self.assertEqual(portfolio.channel_projects(self.db, HANA), {"c1": "p2"})
+        with self.assertRaises(Refused):
+            portfolio.set_channel_project(self.base(), "c1", {"project_id": "zz"})
+        portfolio.set_channel_project(self.base(), "c1", {})
+        self.assertEqual(portfolio.channel_projects(self.db, HANA), {})
+        teams.remove(self.db, HANA, made)
+        self.assertEqual({r["team_id"] for r in self.rows()}, {None})

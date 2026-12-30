@@ -18,3 +18,27 @@ test('phone and touch targets are 44 px and the Work toolbar collapses to one Fi
   expect(src('features/docs/templates/TemplatePicker.tsx')).toContain('max-sm:min-w-0')
   expect(src('components/common/SearchPicker.tsx')).toContain('max-sm:w-full max-sm:max-w-full')
 })
+
+test('UD05 and UD18: Home links and buttons take the touch height, the Home action is full width on a phone', () => {
+  const home = src('features/circleai/home/HomePage.tsx')
+  expect(home).toContain('touch:min-h-control touch:items-center')
+  expect(home).toContain('touch:size-11')
+  expect(home).toContain('max-sm:w-full')
+})
+
+test('UF32: the Release Build input is the shared 44 px input and its label wraps on a phone', () => {
+  expect(src('components/ui/input.tsx')).toContain('h-control')
+  const page = src('features/circleai/release/ReleasePage.tsx')
+  expect(page).toContain('<Input className="w-30"')
+  expect(page).toContain('flex flex-wrap items-center gap-2')
+})
+
+test('NF48: the check-in is a full-screen sheet on a phone', () => {
+  expect(src('features/circleai/planning/CheckInPage.tsx')).toContain('max-sm:fixed max-sm:inset-0')
+})
+
+test('327-346: a check-in card stacks to a column on a phone and its fields take the full width', () => {
+  const page = src('features/circleai/planning/CheckInPage.tsx')
+  expect(page).toContain('max-sm:flex-col max-sm:items-stretch')
+  expect(page).toContain('max-sm:w-full')
+})

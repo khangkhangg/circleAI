@@ -189,7 +189,7 @@ class WorkloadTest(unittest.TestCase):
         base = self._busy()
         found = workload.rebalance(self.db, base, base.reader, {"period": "week"}, TODAY)["suggestions"]
         self.assertEqual([(f["from_user"], f["to_user"], f["task_ids"], f["from_before"], f["from_after"], f["to_after"])
-                          for f in found], [("maya", "priya", ["b"], 14, 10, 4)])
+                          for f in found], [("maya", "priya", ["c", "b"], 14, 9, 5)])
         self.assertEqual(found[0]["reason_key"], "over_capacity_move_small")
         self.assertEqual(found[0]["reason_args"]["from_load"], 14)
         self.assertIn("over capacity", found[0]["reason"])
@@ -199,7 +199,7 @@ class WorkloadTest(unittest.TestCase):
             base = self.base(tasks=list(tasks))
             return workload.rebalance(self.db, base, base.reader, {"period": "week"}, TODAY)["blocked_reason"]
 
-        self.assertEqual(reason(task("a", "maya", "2026-12-04", 14)), "due_soon")
+        self.assertEqual(reason(task("a", "maya", "2026-12-04", 14)), "no_room")
         self.assertEqual(reason(task("a", "maya", "2026-12-05", 14, blocked=True)), "blocked")
         self.assertEqual(reason(task("a", "maya", "2026-12-05", 14), task("b", "priya", "2026-12-05", 8)), "no_room")
         self.assertIsNone(reason(task("a", "maya", "2026-12-05", 8), task("b", "maya", "2026-12-05", 4)))
@@ -407,6 +407,22 @@ class WorkloadTest(unittest.TestCase):
                 self.team(base, **query)
                 self.team(base, **query)
             self.assertEqual(read.call_count, calls)
+
+
+class Scope(unittest.TestCase):
+    def setUp(self):
+        self.db = connect(":memory:")
+
+    def test_more_than_the_cap_of_projects_keeps_the_busiest_and_says_what_was_left_out(self):
+        class Many(FakeBase):
+            def work(self, project_id):
+                return [t for t in self.tasks if t["project_id"] == project_id], []
+        tasks = [{**task(f"t{n}-{i}", "maya", None, estimate=3), "project_id": f"p{n}"} for n in range(60) for i in range(3 if n == 0 else 1)]
+        base = Many(self.db, Reader("maya", "w1", "admin"), tasks)
+        base.projects = {f"p{n}": {"id": f"p{n}", "name": f"P{n}", "updated_at": f"2026-01-{n + 1:02d}"} for n in range(60)}
+        ids, _, info = workload._scope(base, ["maya"])
+        self.assertEqual((len(ids), "p0" in ids), (workload.MAX_PROJECTS, True))
+        self.assertEqual((info["truncated"], info["total_projects"], len(info["left_out"])), (True, 60, 10))
 
 
 if __name__ == "__main__":

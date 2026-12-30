@@ -16,17 +16,18 @@ export function docTree(pages: (TreePage & { title: string })[], teamspaceId: st
 
 /** The sidebar's Inbox and My tasks counts and each project's doc tree. A guest gets none of them. */
 export function useSidebarData(workspaceId: string, userId: string, projectIds: string[], guest: boolean) {
-  const waiting = useInbox(workspaceId, false, !guest).data
-  const unread = useLatestNotifications(workspaceId, { unread: true, limit: 100 }).data?.items.length
-  // The task list, its statuses and the page tree wait 1 s so the page's own data is asked for first
+  // the page's own data is asked for first: the sidebar's side calls start 1 s later
   const [settled, setSettled] = useState(false)
   useEffect(() => {
     const timer = setTimeout(() => setSettled(true), 1000)
     return () => clearTimeout(timer)
   }, [])
+  const waiting = useInbox(workspaceId, false, !guest && settled).data
+  const unread = useLatestNotifications(workspaceId, { unread: true, limit: 100 }, settled).data?.items.length
+  // The task list, its statuses and the page tree wait 1 s so the page's own data is asked for first
   // the My tasks page runs this same query, so the badge and the page header cannot differ
   const mine = useTaskQuery(workspaceId, PRESET_FILTERS.mine, pageViewState('preset:mine').display, !guest && userId !== '' && settled)
-  const teamspaces = useTeamspaces(workspaceId, !guest).data ?? []
+  const teamspaces = useTeamspaces(workspaceId, !guest && settled).data ?? []
   const pages = usePageTree(workspaceId, !guest && settled).data ?? []
   const docs = Object.fromEntries(projectIds.map((id) => {
     const teamspace = teamspaces.find((item) => item.project_id === id)

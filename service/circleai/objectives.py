@@ -17,7 +17,7 @@ from .notes import Refused, rows
 from .readers import Item, can_read
 from .work import audit, features, under_features
 
-UNITS, HOWS = ("number", "percent", "money", "done"), ("typed", "project", "milestone", "on_time", "sum")
+UNITS, HOWS = ("number", "percent", "money", "done"), ("typed", "project", "milestone", "on_time", "bugs", "sum")
 REOPEN_DAYS, QUIET_DAYS = 14, 14
 NUDGE_DAYS = 7  # the weekly check-in: a typed key result with none for this long is quiet
 CONFIDENCE = ("on_track", "at_risk", "off_track")
@@ -25,7 +25,7 @@ PRESETS = {  # D188: name, unit, how, target
     "deliver": [("Tasks done in a milestone", "number", "milestone", None), ("Tasks done in a project", "number", "project", None)],
     "income": [("Invoiced", "money", "typed", None), ("New clients signed", "number", "typed", None)],
     "hire": [("People hired", "number", "typed", None), ("Interviews held", "number", "typed", None)],
-    "ship": [("Milestones done by their date", "number", "on_time", None), ("Open bugs at release", "number", "typed", 0)],
+    "ship": [("Milestones done by their date", "number", "on_time", None), ("Open bugs at release", "number", "bugs", 0)],
     "keep": [("Clients on a retainer", "number", "typed", None), ("Projects delivered on the promised date", "number", "typed", None)],
 }
 
@@ -80,7 +80,7 @@ def forget(reader, project_id=None):
         project_id is None or f"/projects/{project_id}/" in k[2] or k[2].split("project_id=")[-1].split("&")[0] == project_id)
     with LOADING_LOCK:
         # statuses and milestones are shared by everyone, so a write drops every person's copy of them
-        for key in [k for k in FETCHED if mine(k) or (project_id and k[0] == reader.workspace_id and f"/projects/{project_id}/" in k[2] and k[2].endswith(("/statuses", "/milestones")))]:
+        for key in [k for k in FETCHED if mine(k) or (project_id and k[0] == reader.workspace_id and f"/projects/{project_id}/" in k[2] and k[2].endswith(("/statuses", "/milestones")) or (project_id and k[0] == reader.workspace_id and "/projects/" not in k[2] and k[2].endswith("/statuses")))]:
             FETCHED.pop(key, None)
         # a read still running began before the write, so nobody may share or keep its answer
         for key in [k for k in LOADING if mine(k)]:
@@ -170,10 +170,19 @@ class Base:
         path = f"{self.base}/projects/{project_id}"
         with ThreadPoolExecutor(2) as pool:
             # statuses and milestones do not depend on the task pages
-            statuses = pool.submit(self.read, f"{path}/statuses", True, KEEP_SECONDS)
+            statuses = pool.submit(self.statuses_of, project_id)
             milestones = pool.submit(self.read, f"{path}/milestones", True, KEEP_SECONDS) if self.milestones else None
             found = self.read(f"{self.base}/tasks?project_id={project_id}")
             return found, {s["id"]: s for s in statuses.result()}, milestones.result() if milestones else []
+
+    def statuses_of(self, project_id):
+        """The workspace's statuses come in one cached read, not one read per project."""
+        try:
+            found = [x for x in self.read(f"{self.base}/statuses", False, KEEP_SECONDS) if x.get("project_id") == project_id]
+        except (OSError, Refused):
+            found = []
+        # shortcut: a base app without the route is read per project, drop this once every base app has it
+        return found or self.read(f"{self.base}/projects/{project_id}/statuses", True, KEEP_SECONDS)
 
     def prefetch(self, project_ids):
         """Reads the projects' work from the base app side by side, so the page waits for the slowest one and not for all of them."""
@@ -332,6 +341,11 @@ def measure(base, objective, kr, today, history=None):
         return None, None, "Not shown to you", None
     tasks, milestones = base.work(project_id)
     name = base.projects[project_id]["name"]
+    if how == "bugs":
+        from .quality import _labels
+        bug = _labels(base, project_id).get("bug")
+        open_bugs = sum(1 for t in tasks if not t["done"] and bug in (t.get("label_ids") or []))
+        return open_bugs, kr["target"], f"Open bugs in {name}", base.risk(project_id, today)
     if how == "on_time":
         done = 0
         for m in milestones:
@@ -572,7 +586,7 @@ def scored(found):
         if o["id"] in done:
             return done[o["id"]]
         below = [walk(k) for k in kids.get(o["id"], [])]
-        own = [min(r["percent"], 100) if r["percent"] is not None else 0 for r in o["key_results"] if r["state"] != "no_target"]
+        own = [min(r["percent"], 100) if r["percent"] is not None else 0 for r in o["key_results"] if r["state"] not in ("no_target", "no_value")]
         parts = [b[0] for b in below if b[0] is not None] if below else own
         score = round(sum(parts) / len(parts)) if parts else None
         risk = any(r["state"] == "at_risk" for r in o["key_results"]) or (not o["risk_reason"] and any(b[1] == "at_risk" for b in below))
@@ -700,6 +714,8 @@ def add_key_result(base, objective_id, body):
     empty = {"name": None, "unit": "number", "how": "typed", "project_id": None, "milestone_id": None,
              "start": 0.0, "target": None, "owner_id": reader.user_id, "due": None, "tag": None}
     kr = fields(base, empty, body)
+    if kr["how"] == "typed" and kr["unit"] != "done" and kr["target"] is None:
+        raise Refused(400, "Enter a target.")
     made = str(uuid.uuid4())
     db.execute(f"INSERT INTO key_results (id, objective_id, position, {', '.join(COLUMNS)}) VALUES (?, ?, "
                f"(SELECT COALESCE(MAX(position), 0) + 1 FROM key_results), {', '.join('?' * len(COLUMNS))})",

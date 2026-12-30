@@ -768,6 +768,8 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
     pickResolver.current?.(picked)
     pickResolver.current = null
     setLinkKind(null)
+    // The dialog returns focus to the body on close; hotkeys would fire on the next key.
+    requestAnimationFrame(() => editorRef.current?.focus())
   }
 
   // A row is not in the tree: its path is its database's path, then the database.

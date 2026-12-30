@@ -123,7 +123,7 @@ export function ReleaseScope({ workspaceId, projectId, gate, manager, onSelect }
           })()}
           {act.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(act.error)}</p> : null}
           <Dialog open={scopeOpen} onOpenChange={(open) => { if (!open) closeScope() }}>
-            <DialogContent>
+            <DialogContent className="phone-sheet">
               <DialogHeader><DialogTitle>{t('Release scope')}</DialogTitle></DialogHeader>
               <p className="text-sm text-muted-foreground">{t('Pick one or more milestones. A task counts when its milestone is picked.')}</p>
               <ul className="flex flex-col">
@@ -151,7 +151,7 @@ export function ReleaseScope({ workspaceId, projectId, gate, manager, onSelect }
               {signed.length && changed ? <p className="text-sm text-warn">{t('{names} signed. Saving a new scope clears these sign-offs and they have to sign again.', { names: signed.map((s) => s.name).join(', ') })}</p> : null}
               <DialogFooter>
                 <Button variant="ghost" onClick={closeScope}>{t('Cancel')}</Button>
-                <Button disabled={!changed || act.isPending} onClick={() => (signed.length ? setConfirm(true) : save(false))}>{t('Save scope')}</Button>
+                <Button className="max-sm:w-full" disabled={!changed || act.isPending} onClick={() => (signed.length ? setConfirm(true) : save(false))}>{t('Save scope')}</Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>

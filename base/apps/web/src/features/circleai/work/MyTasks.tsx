@@ -78,7 +78,7 @@ export function MyTasks({ records, loading = false, statuses, projects, mileston
                     
                   <StatusMenu task={task} statuses={statuses} onPick={(statusId, status) => pick(task, statusId, status)} />
                     <span className="flex min-w-0 flex-1 flex-col justify-center py-1 pl-3"><span className="flex min-w-0 items-center gap-2">
-                      <button type="button" className={`truncate rounded-sm text-left max-md:whitespace-normal ${focusRing}`}>{task.title}</button>
+                      <button type="button" className={`truncate rounded-sm text-left max-md:whitespace-normal touch:min-h-11 ${focusRing}`}>{task.title}</button>
                       {state === 'blocked' ? <StatusBadge kind="blocked" /> : null}</span><span className="flex items-center gap-1.5 text-sm text-muted-foreground"><ProjectSquare id={task.project_id} /><span className="truncate">{projects.find((project) => project.id === task.project_id)?.name}</span></span>
                     </span>
                     <span className="w-36 shrink-0 tabular-nums">{task.due_at ? <span {...(views.overdue(task) ? { 'data-due-late': '' } : {})} className={views.overdue(task) ? 'rounded-full bg-danger-tint px-2 py-0.5 text-xs font-medium text-danger' : ''}>{day(task.due_at)}</span> : ''}</span>

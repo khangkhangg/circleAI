@@ -6,6 +6,7 @@ import { t } from '@/features/circleai/i18n';
 import { answersOf, type Values } from '../intake/answers';
 import type { Form } from '../intake/api';
 import { FormFields } from '../intake/FormFields';
+import { PublicGone } from '../intake/PublicGone';
 import { useUploads } from '../intake/uploads';
 import { EmptyState, Skeleton } from '../components/states';
 
@@ -28,7 +29,7 @@ export function GuestIntakePage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (found.isError) return <EmptyState locked title={t('This form does not exist')} sentence={t('The link may be wrong, or the form was taken down.')} />;
+  if (found.isError) return <PublicGone title={t('This form does not exist')} sentence={t('The link may be wrong, or the form was taken down.')} />;
   if (!found.data) return <Skeleton rows={4} />;
   const form = found.data;
   if (form.closed_at) return <EmptyState locked title={t('This form is closed')} sentence={t('It is not taking reports right now.')} />;

@@ -37,8 +37,9 @@ export function useNotifications(workspaceId: string, unread = false) {
 
 /** The newest notifications (or the newest unread ones), for the bell's popover: one page, not the whole list. */
 /** `more` is true when the server has more after this page. */
-export function useLatestNotifications(workspaceId: string, { unread = false, limit }: { unread?: boolean; limit: number }) {
+export function useLatestNotifications(workspaceId: string, { unread = false, limit }: { unread?: boolean; limit: number }, enabled = true) {
   return useQuery({
+    enabled,
     // under the list's key, so what refreshes the inbox refreshes this
     queryKey: [...queryKeys.notifications(workspaceId, unread), 'latest', limit] as const,
     queryFn: async () => {

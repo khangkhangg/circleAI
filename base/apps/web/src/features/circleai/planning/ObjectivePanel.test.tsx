@@ -55,7 +55,8 @@ test('the add pill sends the typed name', async () => {
   const calls = show()
   const user = userEvent.setup()
   await user.click(await screen.findByRole('button', { name: /Add a key result/ }))
-  await user.type(screen.getByLabelText('Key result name'), 'Rooms sold{Enter}')
+  await user.type(screen.getByLabelText('Key result name'), 'Rooms sold')
+  await user.type(screen.getByLabelText('Target'), '10{Enter}')
   await waitFor(() => expect(calls.some((call) => call.startsWith('POST /ai/workspaces/workspace-1/objectives/o/key-results') && call.includes('Rooms sold'))).toBe(true))
 })
 
@@ -64,7 +65,10 @@ test('Enter keeps the add box open, empty and focused, so three go in a row', as
   const user = userEvent.setup()
   await user.click(await screen.findByRole('button', { name: /Add a key result/ }))
   const box = screen.getByLabelText('Key result name') as HTMLInputElement
-  await user.type(box, 'One{Enter}Two{Enter}Three{Enter}')
+  for (const name of ['One', 'Two', 'Three']) {
+    await user.type(box, name)
+    await user.type(screen.getByLabelText('Target'), '1{Enter}')
+  }
   await waitFor(() => expect(calls.filter((call) => call.startsWith('POST') && call.includes('key-results')).length).toBe(3))
   expect(box.value).toBe('')
   expect(document.activeElement).toBe(box)

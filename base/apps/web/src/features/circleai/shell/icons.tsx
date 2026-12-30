@@ -65,3 +65,10 @@ export const ArrowRightIcon = icon(<path d="M5 12h14M13 6l6 6-6 6" />)
 
 // a pin: head, then the needle
 export const PinIcon = icon(<path d="M9 4h6l-1 6 3 3H7l3-3-1-6zM12 13v7" />)
+
+// one icon per task type; Task reuses the open circle
+export const BugIcon = icon(<><rect x="8" y="8" width="8" height="11" rx="4" /><path d="M9 8a3 3 0 016 0M4 12h4M16 12h4M5 6l3 3M19 6l-3 3M5 19l3-3M19 19l-3-3" /></>)
+export const StoryIcon = icon(<path d="M6 4h12v16l-6-4-6 4z" />)
+export const TestIcon = icon(<path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3M8 15h8" />)
+export const EpicIcon = icon(<path d="M13 3L5 14h6l-1 7 8-11h-6z" />)
+export const DecisionIcon = icon(<path d="M12 3v6M12 9L6 15v6M12 9l6 6v6" />)

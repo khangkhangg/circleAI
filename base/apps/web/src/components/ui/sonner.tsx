@@ -1,12 +1,15 @@
 "use client"
 
-import { Toaster as Sonner, type ToasterProps } from "sonner"
+import { Toaster as Sonner, toast, type ToasterProps } from "sonner"
 // Sonner injects this CSS as a runtime <style> tag, which the production CSP (`style-src 'self'`) blocks (vite.config.ts turns that off).
 // Importing the file bundles it into our stylesheet so toasts are styled in production too.
 import "sonner/dist/styles.css"
 import { TickCircle as CircleCheckIcon, InfoCircle as InfoIcon, Danger as TriangleAlertIcon, Danger as OctagonXIcon } from 'reicon-react'
 import { Spinner } from "@/components/ui/spinner"
+import { dedupeErrorToasts } from "@/lib/toast"
 import { useTheme } from "@/lib/themeContext"
+
+dedupeErrorToasts(toast)
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme } = useTheme()
@@ -14,7 +17,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       theme={theme as ToasterProps["theme"]}
-      position="bottom-right"
+      position="bottom-left"
       offset={{ bottom: "max(1.5rem, env(safe-area-inset-bottom))" }}
       mobileOffset={{ bottom: "calc(4.5rem + env(safe-area-inset-bottom))" }}
       className="toaster group"

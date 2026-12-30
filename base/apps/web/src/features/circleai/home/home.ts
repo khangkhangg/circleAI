@@ -1,4 +1,4 @@
-import type { TaskMilestone, TaskRecord } from '@orbit/api/generated/types.gen'
+import type { TaskRecord } from '@orbit/api/generated/types.gen'
 import type { BadgeKind } from '../components/labels'
 import { overdueDays, planState, statusOf, type Group } from '../work/work'
 import { t, tn } from '@/features/circleai/i18n'
@@ -29,12 +29,11 @@ export function slipping(tasks: readonly TaskRecord[], statuses: Statuses, today
   return { rows: [...late, ...blocked].sort((a, b) => (a.due_at ?? '9').localeCompare(b.due_at ?? '9')), late: late.length, blocked: tasks.filter((task) => statusOf(task, statuses) === 'blocked').length }
 }
 
-/** The launch is the last milestone date. */
-export function launch(milestones: readonly TaskMilestone[], today: string) {
-  const date = milestones.map((milestone) => milestone.target_at?.slice(0, 10)).filter(Boolean).sort().at(-1)
+/** The launch is the earliest planned release date, so Home and the Release page show the same one. */
+export function launch(releases: readonly { launch_date: string | null; status: string }[], today: string) {
+  const date = releases.filter((r) => r.status === 'planned' && r.launch_date).map((r) => r.launch_date!.slice(0, 10)).sort()[0]
   return date ? { date, days: Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000) } : undefined
 }
-
 /** D89: an overdue task puts any milestone at risk. `currentAtRisk` carries blocked tasks and date changes, which count only for the current one. */
 export const milestoneBadge = (group: Group, statuses: Statuses, today: string, currentAtRisk: boolean): BadgeKind =>
   planState(group.done, group.total, tasksOf(group).some((task) => ['in-progress', 'done'].includes(statusOf(task, statuses))), false, currentAtRisk || tasksOf(group).some((task) => overdueDays(task, statuses, today) > 0))

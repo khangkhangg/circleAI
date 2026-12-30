@@ -43,7 +43,7 @@ const CONFIDENCES: { id: Confidence; dot: string }[] = [
   { id: 'at_risk', dot: 'bg-warn' },
   { id: 'off_track', dot: 'bg-danger' },
 ]
-const COUNTED = ['project', 'milestone', 'on_time']
+const COUNTED = ['project', 'milestone', 'on_time', 'bugs']
 const SHOWN = 3
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.matches('input,textarea,select,[contenteditable]') || Boolean(target.closest('[contenteditable]')))

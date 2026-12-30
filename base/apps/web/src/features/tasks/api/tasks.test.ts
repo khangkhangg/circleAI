@@ -57,6 +57,11 @@ test('the optimistic patch applies cleared due dates and source at once', () => 
     .toEqual({ due_start_at: null, due_at: null, source_url: null })
 })
 
+test('the optimistic patch moves a task under a parent and back to the top level at once', () => {
+  expect(optimisticTaskPatch({ parent_task_id: 'task-2' })).toEqual({ parent_task_id: 'task-2' })
+  expect(optimisticTaskPatch({ parent_task_id: null })).toEqual({ parent_task_id: null })
+})
+
 test('duplicate calls go through the task PATCH and the atomic bulk endpoint', async () => {
   const requests: Array<{ method: string; path: string; body: unknown }> = []
   const client = createApiClient({

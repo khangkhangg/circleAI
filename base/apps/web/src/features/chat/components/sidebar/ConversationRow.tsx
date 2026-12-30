@@ -4,6 +4,7 @@ import { Edit, MoreH } from 'reicon-react'
 import { Button } from '@/components/ui/button'
 import { Tip } from '@/components/common/Tip'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { useChannelProjects } from '@/features/circleai/planning/api'
 import { useChatContext } from '@/features/chat/api/chatContext'
 import type { Conversation } from '@/features/chat/api/types'
 import { conversationPath } from '@/features/chat/chatRoutes'
@@ -46,6 +47,7 @@ export function ConversationRow({
   const actions = useConversationActions(conversation)
   const hasDraft = useHasDraft(workspaceId, conversation.id)
   const [menuOpen, setMenuOpen] = useState(false)
+  const projectName = useChannelProjects(workspaceId).name(conversation.id)
   const badge = conversationBadge(conversation, actions.state)
   const title = conversationTitle(conversation, people, currentUserId ?? '')
   // the open conversation shows its draft in the composer
@@ -104,7 +106,8 @@ export function ConversationRow({
             <ConversationMenuItems actions={actions} placement="row" onEdit={() => onEdit(conversation.id)} />
           </DropdownMenuContent>
         </DropdownMenu>
-        {badge.count > 0 ? <CountBadge count={badge.count} /> : badge.marker ? <UnreadMarker /> : null}
+        {projectName ? <span className="max-w-20 truncate rounded-sm bg-hover px-1 text-xs text-muted-foreground" title={projectName}>{projectName}</span> : null}
+            {badge.count > 0 ? <CountBadge count={badge.count} /> : badge.marker ? <UnreadMarker /> : null}
       </ChatRowEnd>
     </ChatRow>
   )

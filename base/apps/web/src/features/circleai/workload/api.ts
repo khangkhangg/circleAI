@@ -79,7 +79,7 @@ export const useWorkloadObjectives = (workspaceId: string, params: { period: Ran
   useQuery({ queryKey: key(workspaceId, 'objectives', params), enabled, retry: false, queryFn: () => ai<{ objectives: ObjectiveRow[] }>(`${workspaceId}/workload/objectives?${query(params)}`) })
 
 export const useRebalance = (workspaceId: string, params: { period: Range; from: string; team: string }, enabled = true) =>
-  useQuery({ queryKey: key(workspaceId, 'rebalance', params), enabled, retry: false, queryFn: () => ai<{ suggestions: Suggestion[]; blocked?: { user_id: string; reason: 'due_soon' | 'blocked' | 'no_room' }[]; blocked_reason?: 'due_soon' | 'blocked' | 'no_room' | null }>(`${workspaceId}/workload/rebalance?${query(params)}`) })
+  useQuery({ queryKey: key(workspaceId, 'rebalance', params), enabled, retry: false, queryFn: () => ai<{ suggestions: Suggestion[]; blocked?: { user_id: string; reason: 'blocked' | 'no_room' }[]; blocked_reason?: 'blocked' | 'no_room' | null }>(`${workspaceId}/workload/rebalance?${query(params)}`) })
 
 export const rebalanceApply = (workspaceId: string, body: { from_user: string; to_user: string; task_ids: string[] }) =>
   ai<Applied>(`${workspaceId}/workload/rebalance/apply`, 'POST', body)

@@ -32,7 +32,8 @@ export function assignOptions({ members, loads, points, unit, numbers, me, curre
       const after = numeric ? numeric.load + (member.id === current ? 0 : points) : 0
       const over = numeric && after > numeric.capacity
       const hint = !known ? undefined : !numeric ? standingWord(band) : numbers || member.id === me ? (over ? t('Over by {n} {unit}', { n: after - numeric.capacity, unit: unitLabel(unit) }) : t('{load} to {after} of {cap} {unit}', { load: numeric.load, after, cap: numeric.capacity, unit: unitLabel(unit) })) : standingWord(standing(after, numeric.capacity))
-      return { value: member.id, label: member.name, icon: index < 9 ? <span className="w-3 text-center text-xs tabular-nums text-muted-foreground">{index + 1}</span> : undefined, hint }
+      const pick = people.findIndex((one) => { const l = loads.get(one.member.id); return one.member.id !== current && !!l && 'load' in l && l.load + points <= l.capacity })
+      return { value: member.id, group: pick < 0 ? undefined : index === pick ? t('Suggested') : t('Everyone else'), label: member.name, icon: index < 9 ? <span className="w-3 text-center text-xs tabular-nums text-muted-foreground">{index + 1}</span> : undefined, hint }
     }),
     { value: 'none', label: t('No owner') },
   ]

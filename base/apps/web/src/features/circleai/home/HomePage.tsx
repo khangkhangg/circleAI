@@ -43,6 +43,7 @@ import { useNotes } from '../notes/api'
 import { rememberProject } from '../palette/lastProject'
 import { FinalFinding } from '../planning/FinalFinding'
 import { usePlanning, useSave, type Portfolio } from '../planning/api'
+import { ArchiveConfirm, useCompleteProject } from '../planning/ProjectConfirms'
 import { useArchiveProject } from '../planning/useArchiveProject'
 import { BAR_WIDTH, MILESTONE_BAR_CELL, MILESTONE_CHIP_CELL, MILESTONE_DATE_CELL } from '../components/lists'
 import { DATE_CELL, ROW_BLEED, ROW_GRID, SECTION_HEAD, SECTION_NOTE, SLOT } from './layout'
@@ -57,6 +58,7 @@ import { InviteDialog } from '../setup/InviteDialog'
 import { ValuePanel, ValueSection } from '../planning/ValueSection'
 import { useRailWhile } from '../shell/panelRail'
 import { useWork } from '../work/useWork'
+import { useReleases } from '../release/api'
 import { buildWork, dateFromInput, overdueDays, PANEL, shortDate, statusOf, type Group } from '../work/work'
 import { useHome, useHomeAction } from './api'
 import { health, launch, milestoneBadge, slipping, tasksOf, withProjectRisk } from './home'
@@ -127,8 +129,11 @@ export function HomePage() {
   // the same read as the milestones list (one request); the scope waits for it, so it never shows "0 in, 0 out" first
   const milestonesRead = useMilestones(work.workspace.id, projectId || undefined)
   const planning = usePlanning<Portfolio>(work.workspace.id, `portfolio?period=${period}&project=${projectId}`)
+  const releases = useReleases(work.workspace.id, projectId)
   const save = useSave(work.workspace.id)
   const archive = useArchiveProject(work.workspace.id)
+  const complete = useCompleteProject(work.workspace.id, period)
+  const [confirmArchive, setConfirmArchive] = useState(false)
   const me = useCurrentUser().data?.id
   const facts = planning.data?.projects.find((item) => item.id === projectId)
   useEffect(() => { if (projectId) rememberProject(projectId) }, [projectId])
@@ -153,10 +158,13 @@ export function HomePage() {
               <DropdownMenuItem render={<Link to={`/projects/${projectId}/work`} />}>{t('Open work')}</DropdownMenuItem>
           <DropdownMenuItem render={<Link to={`/projects/${projectId}/scope`} />}>{t('Scope')}</DropdownMenuItem>
               <DropdownMenuItem render={<Link to={`/tasks/projects/${projectId}/settings`} />}>{t('Project settings')}</DropdownMenuItem>
-              {facts?.can_value ? <DropdownMenuItem onClick={() => archive(projectId)}>{t('Archive')}</DropdownMenuItem> : null}
+              {facts?.can_value ? <DropdownMenuItem onClick={() => void complete.run(projectId, facts.name, !facts.completed)}>{facts.completed ? t('Reopen') : t('Complete')}</DropdownMenuItem> : null}
+              {facts?.can_value ? <DropdownMenuItem onClick={() => setConfirmArchive(true)}>{t('Archive')}</DropdownMenuItem> : null}
 <DropdownMenuItem onClick={() => { void navigator.clipboard?.writeText(window.location.href); toast(t('Link copied')) }}>{t('Copy link')}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      {complete.dialog}
+      {facts ? <ArchiveConfirm name={facts.name} open={confirmArchive} onOpenChange={setConfirmArchive} onConfirm={() => archive(projectId, facts.name)} /> : null}
     </>
   )
   const today = new Date().toLocaleDateString('en-CA')
@@ -165,11 +173,13 @@ export function HomePage() {
   const allMilestones = [...work.milestones, ...undone]
   const groups = buildWork(work.all, work.featureIds, allMilestones, work.statuses, today)
   const tasks = groups.flatMap(tasksOf)
+  // The same count the roadmap says: top-level tasks of each milestone group, sub-tasks not added.
+  const counted = { done: groups.reduce((sum, group) => sum + group.done, 0), total: groups.reduce((sum, group) => sum + group.total, 0) }
   const done = tasks.filter((task) => statusOf(task, work.statuses) === 'done')
   const waiting = inbox?.waiting.filter((item) => item.project_id === projectId) ?? []
   const state = withProjectRisk(health(groups, work.statuses, today, waiting.some((item) => item.kind === 'date_change')), facts)
   const late = slipping(tasks, work.statuses, today)
-  const end = launch(work.milestones, today)
+  const end = launch(releases.data?.releases ?? [], today)
   const milestones = groups.filter((group) => group.milestone && (!removeMilestone.hidden.has(group.milestone.id) || removeMilestone.ghosts.has(group.milestone.id)))
   const closed = milestones.filter((group) => group.total && group.done === group.total)
   const first = waiting.find((item) => item.can_decide)
@@ -304,13 +314,13 @@ export function HomePage() {
               
             </div>
 <div className="flex flex-wrap items-center gap-x-6 gap-y-1"><div className="flex w-full items-baseline justify-between gap-4">
-<span className="min-w-0 max-sm:w-full">{loading ? <Bar className="h-5 w-60" /> : null}{tasks.length ? <p className="text-lg leading-6 font-semibold tabular-nums"><Link to={`/projects/${projectId}/work`} className="hover:underline">{done.length} {t('of')} {tasks.length} {t('tasks done')}{tasks.length ? ` (${Math.round((done.length / tasks.length) * 100)}%)` : ''}</Link></p> : null}</span>
-{end ? <p className="shrink-0 text-lg leading-6 font-semibold"><Link to={`/projects/${projectId}/roadmap`} className="hover:underline">{t('Launch')} {longDate(end.date)}, {end.days >= 0 ? t('in {days}', { days: tn(end.days, '{count} day', '{count} days') }) : t('{days} ago', { days: tn(-end.days, '{count} day', '{count} days') })}</Link></p> : null}
+<span className="min-w-0 max-sm:w-full">{loading ? <Bar className="h-5 w-60" /> : null}{counted.total ? <p className="text-lg leading-6 font-semibold tabular-nums"><Link to={`/projects/${projectId}/work`} className="hover:underline">{counted.done} {t('of')} {counted.total} {t('tasks done')}{counted.total ? ` (${Math.round((counted.done / counted.total) * 100)}%)` : ''}</Link></p> : null}</span>
+{end ? <p className="shrink-0 text-lg leading-6 font-semibold"><Link to={`/projects/${projectId}/roadmap`} className="hover:underline">{t('Launch')} {longDate(end.date)}, {end.days >= 0 ? t('in {days}', { days: tn(end.days, '{count} day', '{count} days') }) : t('{days} ago', { days: tn(-end.days, '{count} day', '{count} days') })}</Link></p> : <p className="shrink-0 text-lg leading-6 font-semibold text-muted-foreground">{t('No launch date')}</p>}
 </div>{guest ? null : <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">{state.atRisk ? <StatusBadge kind="at-risk" /> : null}{state.reason ? <Link to={`/projects/${projectId}/work?show=${late.late ? 'overdue' : 'blocked'}`} className={link}>{state.reason}</Link> : null}</p>}<p className="flex flex-wrap items-center gap-x-4">
               {lines.length ? <Link to={`/projects/${projectId}/scope`} className={link}>{t('Scope:')} {scopeCounts(lines)}</Link> : null}
 {facts ? projectFlags(facts, ['late', 'links']) : null}
               {facts?.needs_check_in ? <Link to="/objectives" className={link}>{tn(facts.needs_check_in, '{count} key result needs a check-in', '{count} key results need a check-in')}</Link> : facts?.serves.length ? <span className="text-muted-foreground">{t('No check-ins due')}</span> : null}
-            </p></div>{tasks.length ? <ProgressBar done={done.length} total={tasks.length} count={false} fill plain className="w-full" /> : null}
+            </p></div>{counted.total ? <ProgressBar done={counted.done} total={counted.total} count={false} fill plain className="w-full" /> : null}
             
             
             

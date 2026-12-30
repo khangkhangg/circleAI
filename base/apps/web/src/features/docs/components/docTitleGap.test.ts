@@ -19,3 +19,13 @@ test('a teamspace name keeps room on a narrow tree while its Default badge shrin
   expect(source).toContain('<span className="min-w-20 truncate">{teamspace.name}</span>')
   expect(source).not.toContain('className="shrink-0 rounded-sm bg-muted px-1 text-xs leading-4')
 })
+
+test('the page title keeps a line height of 1.25 over the Textarea text-base line height', async () => {
+  const css = await Bun.file(new URL('../../../index.css', import.meta.url)).text()
+  expect(css).toMatch(/@utility doc-title \{[^}]*line-height: 1.25 !important;/)
+})
+
+test('closing the page link dialog puts the caret back in the editor', async () => {
+  const source = await Bun.file(new URL('./DocEditor.tsx', import.meta.url)).text()
+  expect(source).toMatch(/setLinkKind\(null\)\r?\n\s*\/\/[^\r\n]*\r?\n\s*requestAnimationFrame\(\(\) => editorRef\.current\?\.focus\(\)\)/)
+})

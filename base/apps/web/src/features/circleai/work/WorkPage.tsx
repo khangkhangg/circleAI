@@ -1,5 +1,5 @@
 import { displayKitName } from '@/features/circleai/components/kitNames'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { confirmAction } from '@/components/common/confirmAction'
 import { useLabels } from '@/features/tasks/api/labels'
 import { useProjectTaskFields } from '@/features/tasks/api/fields'
@@ -22,6 +22,7 @@ import { Input } from '@/components/ui/input'
 import { Avatar, ViewSwitch } from '../components/labels'
 import { ConditionChip, DisplayPanel, FeatureRow } from '../components/work'
 import { GroupHeader, TableHeader, TaskRow, type RowAction } from '../components/lists'
+import { TypeIcon } from '../components/TypeIcon'
 import { PageTitle } from '../components/PageTitle'
 import { LoadingText } from '@/components/ui/spinner'
 import { Banner, EmptyState, ListSkeleton, LoadFailure } from '../components/states'
@@ -67,26 +68,28 @@ import type { CommandId } from '@/shortcuts/commands'
 
 const WORK_GRID = 'grid-cols-(--work-columns)'
 const COMPLETED: [Completed, string][] = lazy(() => ([['all', 'All'], ['week', t('Past week')], ['month', 'Past month'], ['none', t('None')]]))
-const FIELDS = lazy(() => ({ status: 'Status', owner: t('Owner'), due: t('Due'), milestone: t('Milestone'), feature: t('Feature'), source: t('Source'), priority: t('Priority') } as const))
+const FIELDS = lazy(() => ({ status: 'Status', owner: t('Owner'), due: t('Due'), milestone: t('Milestone'), feature: t('Feature'), source: t('Source'), priority: t('Priority'), type: t('Type') } as const))
 type Field = keyof typeof FIELDS
 
 const count = (n: number, word: string) => tn(n, `{count} ${word}`, `{count} ${word}s`)
 
-export function AddRow({ label, onAdd, start = false, onClose }: { label: string; onAdd: (title: string, template?: Template) => void; start?: boolean; onClose?: () => void }) {
+export function AddRow({ label, onAdd, start = false, onClose }: { label: string; onAdd: (title: string, template?: Template, type?: string) => void; start?: boolean; onClose?: () => void }) {
   const [open, setOpen] = useState(start)
   const [template, setTemplate] = useState('')
   const [severity, setSeverity] = useState('')
+  const [type, setType] = useState('Task')
   const projectId = useParams().projectId ?? ''
   const choices = useTemplateChoices(label === 'New feature' ? 'feature' : 'task', projectId)
   const { workspace } = useWorkspace()
   const fields = useProjectTaskFields(workspace.id, projectId)
   const picked = choices.find((choice) => choice.name === template)
   // a Bug template carries a Severity value; a project without the field skips it
+  const typeField = (fields.data ?? []).find((field) => field.name.toLowerCase() === 'type')
   const severityField = picked?.values?.Severity ? (fields.data ?? []).find((field) => field.name.toLowerCase() === 'severity') : undefined
   const severityValue = severityField ? severity || picked?.values?.Severity : undefined
   if (!open) return <Button variant="ghost" className="ml-12 min-h-row text-muted-foreground" onClick={() => setOpen(true)}><PlusIcon />{t(label)}</Button>
   return (
-    <form className="flex min-h-row flex-wrap items-center gap-2 border-b border-border pl-12" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('title') as HTMLInputElement; if (field.value.trim()) onAdd(field.value.trim(), picked && severity && severityField ? { ...picked, values: { ...picked.values, Severity: severity } } : picked); setTemplate(''); setSeverity(''); field.value = ''; field.focus() }}>
+    <form className="flex min-h-row flex-wrap items-center gap-2 border-b border-border pl-12" onSubmit={(event) => { event.preventDefault(); const field = event.currentTarget.elements.namedItem('title') as HTMLInputElement; if (field.value.trim()) onAdd(field.value.trim(), picked && severity && severityField ? { ...picked, values: { ...picked.values, Severity: severity } } : picked, typeField ? type : undefined); setTemplate(''); setSeverity(''); field.value = ''; field.focus() }}>
       <Input name="title" className="min-w-40 flex-1" aria-label={t(label)} placeholder={t(label)} autoFocus onKeyDown={(event) => event.key === 'Escape' && (setOpen(false), onClose?.())} />
       {label === 'Add line' ? null : (
         <DropdownMenu>
@@ -103,6 +106,22 @@ export function AddRow({ label, onAdd, start = false, onClose }: { label: string
           </DropdownMenuContent>
         </DropdownMenu>
       )}
+      {typeField ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button type="button" variant="outline" size="sm" className="font-normal" aria-label={t('Type: {n1}', { n1: type })} />}>
+            <TypeIcon type={type} />
+            {type}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="w-auto min-w-40">
+            {(typeField.options ?? []).map((option) => (
+              <DropdownMenuItem key={option.id} data-selected={option.name === type || undefined} className="data-selected:bg-accent" onClick={() => setType(option.name)}>
+                <TypeIcon type={option.name} />
+                {option.name}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
       {severityField && severityValue ? (
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button type="button" variant="outline" size="sm" className="font-normal" aria-label={t('Severity: {n1}', { n1: severityValue })} />}>
@@ -245,6 +264,7 @@ export function WorkPage() {
     feature: [['none', t('No feature')], ...work.all.filter((task) => work.featureIds.has(task.id)).map((task): [string, string] => [task.id, task.title])],
     source: SOURCE,
     priority: PRIORITY,
+    type: work.typeOptions.map((option): [string, string] => [option.name, option.name]),
   }
   const me = useCurrentUser().data?.id ?? ''
   // The Who filter is in the URL (?who=id,id) so a link shares the view; kept holds cards just re-assigned.
@@ -264,10 +284,25 @@ export function WorkPage() {
   useCommand('list.clearSelection', selecting || ticked.size ? () => { setSelecting(false); setTicked(new Set()) } : null)
   const bulk = useBulkTasks(work.workspace.id)
   const filtered = Object.keys(filter).length > 0 || preset !== 'all' || who.size > 0
-  const matches = (task: TaskRecord) => kept.has(task.id) || (matchesWho(task, who) && matchesFilter(task, filter, work.aiIds, work.statuses, today) && inView(task, preset, me, work.statuses, today))
+  const matches = (task: TaskRecord) => kept.has(task.id) || (matchesWho(task, who) && matchesFilter(task, filter, work.aiIds, work.statuses, today, work.typeOf(task)) && inView(task, preset, me, work.statuses, today))
   const hiddenCount = work.all.filter((task) => matches(task) && !shownRow(task, completed, work.statuses, today)).length
   const hiddenLine = countLine(work.all.filter((task) => matches(task) && shownRow(task, completed, work.statuses, today)).length, hiddenCount)
   const listed = (task: TaskRecord) => shownRow(task, completed, work.statuses, today) && matches(task)
+  // A group whose last task was just completed stays 2 s so the rows below do not jump under the pointer.
+  const groupFinished = (group: (typeof groups)[number]) =>
+    group.total > 0 && group.done === group.total && !group.tasks.filter(listed).length && !group.features.some((feature) => feature.children.some(listed))
+  const finishedKey = groups.filter(groupFinished).map((group) => group.milestone?.id ?? 'none').join()
+  const [hold, setHold] = useState<ReadonlySet<string>>(new Set())
+  const prevFinished = useRef<string[] | null>(null)
+  useEffect(() => {
+    if (work.loading) return
+    const now = finishedKey ? finishedKey.split(',') : []
+    const fresh = prevFinished.current ? now.filter((id) => !prevFinished.current?.includes(id)) : []
+    prevFinished.current = now
+    if (!fresh.length) return
+    setHold((old) => new Set([...old, ...fresh]))
+    window.setTimeout(() => setHold((old) => new Set([...old].filter((id) => !fresh.includes(id)))), 2000)
+  }, [finishedKey, work.loading])
   const shows = (name: string) => !hidden.includes(name)
   const guest = work.workspace.role === 'guest'
 
@@ -282,7 +317,7 @@ export function WorkPage() {
           [t('Delete'), () => void deleteTasks([task]), undefined, true]]} selected={picked === task.id} grid={WORK_GRID} indent={indent} onOpen={() => (selecting ? tick(task.id) : openTask(task))}
         ticked={selecting ? ticked.has(task.id) : undefined} onTick={() => tick(task.id)}
         leading={guest ? undefined : <StatusMenu task={task} statuses={work.statuses} onPick={(id) => void work.patch(task, { status_id: id })} />}
-        task={{ ...linkChips(links, task.id), title: task.title, severity: work.severityOf(task), note: work.private[task.id], ai: work.aiIds.has(task.id), status, owner: shows(t('Owner')) ? work.nameOf(task) : undefined, due: shows(t('Due')) ? shortDate(task.due_at) : '', overdue: late ? t('Overdue {late}d', { late }) : undefined, badge: status === 'blocked' ? 'blocked' : undefined, subtasks: shows(t('Sub-tasks')) ? subtaskText(task) : undefined, parent: parent ? `${taskIdentifier(parent.id, work.project, parent.number)} ${parent.title}` : undefined }} />
+        task={{ ...linkChips(links, task.id), title: task.title, type: work.typeOf(task) ?? undefined, severity: work.severityOf(task), note: work.private[task.id], ai: work.aiIds.has(task.id), status, owner: shows(t('Owner')) ? work.nameOf(task) : undefined, due: shows(t('Due')) ? shortDate(task.due_at) : '', overdue: late ? t('Overdue {late}d', { late }) : undefined, badge: status === 'blocked' ? 'blocked' : undefined, subtasks: shows(t('Sub-tasks')) ? subtaskText(task) : undefined, parent: parent ? `${taskIdentifier(parent.id, work.project, parent.number)} ${parent.title}` : undefined }} />
     )
   }
 
@@ -391,7 +426,7 @@ export function WorkPage() {
   // the header's "New task" button (AppShell) opens this row at the top of the current milestone
   const fromHeader = !guest && params.get('new') === 'task'
   const inGroup = view === 'list' && work.all.length > 0 && current !== undefined
-  const headerRow = <AddRow start label="New task" onClose={() => setParams((old) => { old.delete('new'); return old })} onAdd={(title, template) => void work.add(title, { milestone_id: current?.milestone?.id }, false, template)} />
+  const headerRow = <AddRow start label="New task" onClose={() => setParams((old) => { old.delete('new'); return old })} onAdd={(title, template, type) => void work.add(title, { milestone_id: current?.milestone?.id }, false, template, type)} />
 
   const missing = (work.error as { status?: number } | null)?.status === 404
   const body = () => {
@@ -419,19 +454,19 @@ export function WorkPage() {
         <BoardView lanes={lanes} laneOf={lanes ? laneFor : undefined} dropNote={(task, id) => dropCaption({ task, toId: id, members: work.members, loads: numeric, unit, numbers: manager, me })} onToggle={guest ? undefined : tick} ticked={selecting ? ticked : undefined} onTick={selecting ? tick : undefined} statuses={work.statuses} tasks={leaves} ownerSlot={guest || !shows(t('Owner')) ? undefined : (task) => <AssignPicker task={task} members={work.members.filter((member) => work.assignable.some((one) => one.id === member.id) || task.assignee_ids?.includes(member.id))} loads={loads} unit={unit} numbers={manager} me={me} onAssign={(id) => assign(task, id)} open={assigning === task.id} onOpenChange={(open) => setAssigning(open ? task.id : undefined)} trigger={<OwnerButton name={work.nameOf(task)} />} />} onAssign={guest ? undefined : (task) => setAssigning(task.id)} older={every.filter((task) => matches(task) && !shownRow(task, completed, work.statuses, today)).length} onOlder={() => setCompleted('all')} emptyColumns={emptyGroups} onOpen={openTask}
           card={(task) => {
             const feature = work.all.find((item) => item.id === task.parent_task_id)?.title ?? work.milestones.find((item) => item.id === task.milestone_id)?.name
-            return { ...linkChips(links, task.id), title: task.title, severity: work.severityOf(task), ai: work.aiIds.has(task.id), ...conditions(task), waiting: conditions(task).status === 'blocked' ? waitingFor(task.description) : undefined, owner: shows(t('Owner')) ? work.nameOf(task) : undefined, feature, due: shows(t('Due')) ? shortDate(task.due_at) : undefined, points: task.estimate == null ? undefined : estimateShortLabel(task.estimate), subtasks: shows(t('Sub-tasks')) ? subtaskText(task) : undefined,  }
+            return { ...linkChips(links, task.id), title: task.title, type: work.typeOf(task) ?? undefined, severity: work.severityOf(task), ai: work.aiIds.has(task.id), ...conditions(task), waiting: conditions(task).status === 'blocked' ? waitingFor(task.description) : undefined, owner: shows(t('Owner')) ? work.nameOf(task) : undefined, feature, due: shows(t('Due')) ? shortDate(task.due_at) : undefined, points: task.estimate == null ? undefined : estimateShortLabel(task.estimate), subtasks: shows(t('Sub-tasks')) ? subtaskText(task) : undefined,  }
           }}
           onMove={guest ? undefined : (task, id, laneId) => {
           if (laneId !== undefined && laneId !== (lanes ? laneFor(task) : undefined)) assign(task, laneId === NO_OWNER ? null : laneId, id !== task.status_id ? id : undefined)
           else void work.patch(task, { status_id: id })
         }}
           onAdd={guest ? undefined : (id) => setAdding(t('status {id}', { id }))}
-          adding={(id) => adding === t('status {id}', { id }) ? <AddRow start label="New task" onClose={() => setAdding(undefined)} onAdd={(title, template) => void work.add(title, { status_id: id }, false, template)} /> : null} />
+          adding={(id) => adding === t('status {id}', { id }) ? <AddRow start label="New task" onClose={() => setAdding(undefined)} onAdd={(title, template, type) => void work.add(title, { status_id: id }, false, template, type)} /> : null} />
       )
     }
     if (view === 'timeline') return <TimelineView groups={byOwner ? ownerGroups(leaves, work.members, work.statuses) : groups} only={who.size ? new Set(every.filter(matches).map((task) => task.id)) : undefined} today={today} zoom={zoom} jump={jump} proposed={proposed} onOpen={openTask} links={showLinks ? links : []} ticked={selecting ? ticked : undefined} onTick={tick}
       info={(task) => ({ status: statusOf(task, work.statuses), late: overdueDays(task, work.statuses, today), owner: work.nameOf(task), ai: work.aiIds.has(task.id) })} />
-    if (!work.all.length) return <AddRow start label="New task" onAdd={(title, template) => void work.add(title, {}, false, template)} />
+    if (!work.all.length) return <AddRow start label="New task" onAdd={(title, template, type) => void work.add(title, {}, false, template, type)} />
     return (
       <div role="table" aria-label={t('Work')} onKeyDown={(event) => {
             // Right opens and Left closes the focused row, as in Linear
@@ -457,9 +492,8 @@ export function WorkPage() {
           const empty = !features.length && !alone.length
           if (filtered && (empty || (filter.milestone && group.milestone?.id !== filter.milestone))) return null
           // a finished milestone is folded away until the Completed setting asks for done work
-          const finished = group.total > 0 && group.done === group.total && !alone.length && !features.some((feature) => feature.children.some(listed))
-          if ((empty && !emptyGroups) || finished) return null
           const id = group.milestone?.id ?? 'none'
+          if (((empty && !emptyGroups) || groupFinished(group)) && !hold.has(id)) return null
           const groupOpen = filtered || open(id, group === current)
           const parts = [group.features.length ? count(group.features.length, 'feature') : '', group.tasks.length ? count(group.tasks.length, 'task') : '', group.blocked ? t('{blocked} blocked', { blocked: group.blocked }) : ''].filter(Boolean).join(', ')
           return (
@@ -477,7 +511,7 @@ export function WorkPage() {
                           onAdd={guest ? undefined : () => { setAdding(feature.task.id); if (!isOpen) toggle(feature.task.id) }}
                           feature={{ name: feature.task.title, owner: shows(t('Owner')) ? work.nameOf(feature.task) : undefined, done: feature.done, total: feature.total, badge: feature.badge === 'not-started' || feature.badge === 'started' ? undefined : feature.badge, reason: feature.reason }} />
                         {isOpen ? nestRows(feature.children.filter(listed), work.all, folded, feature.task.id).map((item) => row(item, true)) : null}
-                        {adding === feature.task.id ? <AddRow start label="New task" onClose={() => setAdding(undefined)} onAdd={(title, template) => void work.add(title, { parent_task_id: feature.task.id }, false, template)} /> : null}
+                        {adding === feature.task.id ? <AddRow start label="New task" onClose={() => setAdding(undefined)} onAdd={(title, template, type) => void work.add(title, { parent_task_id: feature.task.id }, false, template, type)} /> : null}
                       </div>
                     )
                   })}
@@ -489,8 +523,8 @@ export function WorkPage() {
                   {guest ? null : <Button variant="ghost" onClick={() => setAdding(id)}><PlusIcon />{t('Add task')}</Button>}
                 </div>
               ) : null}
-              {adding === id ? <AddRow start label="New task" onClose={() => setAdding(undefined)} onAdd={(title, template) => void work.add(title, { milestone_id: group.milestone?.id }, false, template)} /> : null}
-                  {guest ? null : <div><AddRow label="New feature" onAdd={(title, template) => void work.add(title, { milestone_id: group.milestone?.id }, true, template)} /></div>}
+              {adding === id ? <AddRow start label="New task" onClose={() => setAdding(undefined)} onAdd={(title, template, type) => void work.add(title, { milestone_id: group.milestone?.id }, false, template, type)} /> : null}
+                  {guest ? null : <div><AddRow label="New feature" onAdd={(title, template, type) => void work.add(title, { milestone_id: group.milestone?.id }, true, template, type)} /></div>}
                 </>
               ) : null}
             </div>

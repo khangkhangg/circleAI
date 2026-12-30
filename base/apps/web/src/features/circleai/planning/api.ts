@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { ai } from '../work/api'
+import { useProjects } from '@/features/tasks/api/projects'
 import { canRetry, plainFailure } from '../components/failure'
 import { t } from '@/features/circleai/i18n'
 
@@ -9,7 +10,7 @@ export interface CheckIn { confidence?: 'on_track' | 'at_risk' | 'off_track' | n
 export interface Move { kind: 'project' | 'milestone' | 'feature'; ref_id: string; project_id: string; name: string; done: number; total: number; tasks?: { id: string; title: string | null; due: string | null; done: boolean; assignee_ids: string[] }[] }
 
 export interface KeyResult {
-  id: string; name: string; unit: 'number' | 'percent' | 'money' | 'done'; how: 'typed' | 'project' | 'milestone' | 'on_time' | 'sum'
+  id: string; name: string; unit: 'number' | 'percent' | 'money' | 'done'; how: 'typed' | 'project' | 'milestone' | 'on_time' | 'bugs' | 'sum'
   project_id: string | null; milestone_id: string | null; start: number; due?: string | null; direction?: 'up' | 'down'; target: number | null; actual: number | null; percent: number | null; expected: number | null
   state: 'not_started' | 'no_value' | 'done' | 'on_track' | 'at_risk' | 'achieved' | 'missed' | 'no_target'; reason: string | null; source: string | null; owner: Named; can_type: boolean; tag?: 'committed' | 'stretch' | null; suggestion?: { value: number; by: string; at: string; quote: string } | null; history: CheckIn[]; moves: Move[]; confidence?: CheckIn['confidence']; gap?: boolean; quiet_days?: number | null
 }
@@ -30,14 +31,14 @@ export interface FindingResult { checked_at?: string | null; objective: string; 
 export interface Finding { final: boolean; results: FindingResult[] }
 
 export interface ProjectFacts {
-  other_late?: number; link_blocked?: number; late_links?: number; feeds_at_risk?: number; proposals_waiting?: number; archived?: boolean
+  other_late?: number; link_blocked?: number; late_links?: number; feeds_at_risk?: number; proposals_waiting?: number; archived?: boolean; completed?: boolean; team_id?: string | null
   id: string; name: string; rank: number; done: number; total: number; finished: boolean; state: 'done' | 'at_risk' | 'on_track'; reason: string | null
   due: string | null; days: number | null; lead: Named | null; serves: { id: string; name: string; state?: 'at_risk' | 'on_track'; key_results: { id: string; name: string; state: KeyResult['state']; percent: number | null; actual: number | null; due: string | null }[] }[]; hidden_objective: boolean; feeds: string[]
   money: boolean; value: number | null; cost: number | null; why: string | null; roi: number | null; typed_by: string | null; typed_at: string | null
   can_value: boolean; mine: boolean; start: string | null; people: Named[]; meeting: { id: string; title: string; at: string } | null; proposal: { id: string; quote: string | null; milestone: string; was: string | null; due: string | null; speaker: string | null; meeting: string; at: string } | null; flags_total: number; needs_check_in?: number; finding?: Finding; flags_late: number; flags: { task_id: string; title: string | null; kind: 'late' | 'blocked'; days: number | null; waits_on?: string | null; due?: string | null; owner?: string | null }[]; milestones: { name: string; due: string | null; done: number; total: number; state: string; proposed: string | null }[]
 }
 export interface Portfolio {
-  period: string; days_left: number; starts_in: number; can_rank: boolean; projects: ProjectFacts[]; truncated?: boolean; total_projects?: number; counts: { total: number; on_track: number; at_risk: number; done: number }
+  period: string; days_left: number; starts_in: number; can_rank: boolean; projects: ProjectFacts[]; truncated?: boolean; next_cursor?: string | null; total_projects?: number; counts: { total: number; on_track: number; at_risk: number; done: number }
   objectives: { id: string; name: string; project_ids: string[]; on_track: number; results: number }[]
   on_track: number; results: number; members: Named[]; sum: { projects: number; value: number; cost: number; roi: number | null } | null
 }
@@ -72,4 +73,17 @@ export function useSave(workspaceId: string) {
       }),
   })
   return save
+}
+
+const NO_LINKS: Record<string, string> = {}
+
+/** Which project each chat channel is linked to: the map, the linked projects, and a name for one channel. */
+export function useChannelProjects(workspaceId: string) {
+  const links = usePlanning<{ channels: Record<string, string> }>(workspaceId, 'channel-projects').data?.channels ?? NO_LINKS
+  const projects = useProjects(workspaceId).data
+  return {
+    links,
+    projects: [...new Set(Object.values(links))].flatMap((id) => projects?.find((p) => p.id === id) ?? []),
+    name: (channelId: string) => projects?.find((p) => p.id === links[channelId])?.name,
+  }
 }

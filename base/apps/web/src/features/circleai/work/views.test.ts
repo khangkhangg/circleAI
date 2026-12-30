@@ -19,5 +19,7 @@ test('the filter matches due, feature, source and priority', () => {
   expect(matchesFilter(one, { due: 'week', feature: 'f1', source: 'meeting', priority: 'high' }, ai, statuses, today)).toBe(true)
   expect(matchesFilter(one, { due: 'overdue' }, ai, statuses, today)).toBe(false)
   expect(matchesFilter(one, { source: 'typed' }, ai, statuses, today)).toBe(false)
+  expect(matchesFilter(one, { type: 'Bug' }, ai, statuses, today, 'Bug')).toBe(true)
+  expect(matchesFilter(one, { type: 'Bug' }, ai, statuses, today, 'Task')).toBe(false)
   expect(matchesFilter(task({}), { due: 'none', feature: 'none' }, ai, statuses, today)).toBe(true)
 })

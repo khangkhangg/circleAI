@@ -25,10 +25,13 @@ def orbit(path, method="GET", body=None):
         "/b/members": [{"user_id": "hana", "display_name": "Hana Kimura", "role": "owner"},
                        {"user_id": "daniel", "display_name": "Daniel Reyes", "role": "member"}],
         "/b/projects/p1/statuses": [{"id": "open", "category": "unstarted"}, {"id": "done", "category": "completed"}, {"id": "stuck", "name": "Blocked", "category": "started"}],
+        "/b/labels": [{"id": "lb", "name": "Bug"}],
+        "/b/projects/p1/labels": [],
         "/b/projects/p1/milestones": [{"id": "m3", "name": "M3 Booking flow", "target_at": "2026-12-18"}],
-        "tasks": [task(1, "done"), task(2, "done"), task(3, due_at="2026-12-01"), task(4, status_id="stuck"),
+        "tasks": [task(1, "done", label_ids=["lb"]), task(2, "done"), task(3, due_at="2026-12-01", label_ids=["lb"]), task(4, status_id="stuck"),
                   task(5, "done", parent_task_id="t1")],
     }
+    pages["/b/statuses"] = [{**x, "project_id": "p1"} for x in pages["/b/projects/p1/statuses"]]
     return {"items": pages[path], "next_cursor": None}
 
 
@@ -77,8 +80,19 @@ class Objectives(unittest.TestCase):
         objectives.undo_check_in(self.db, HANA, made)
         self.assertEqual(self.view()["objectives"][0]["key_results"][0]["actual"], None)
 
+    def test_a_key_result_with_no_value_is_left_out_of_the_score(self):
+        _, kr = self.make()
+        self.assertIsNone(self.view()["objectives"][0]["score"])
+        objectives.check_in(self.db, HANA, kr, {"value": 61224}, "Hana Kimura")
+        self.assertGreater(self.view()["objectives"][0]["score"], 0)
+
+    def test_a_new_typed_key_result_needs_a_target(self):
+        with self.assertRaises(Refused):
+            self.make(unit="number", target=None)
+
     def test_a_typed_value_with_no_target_is_not_on_track(self):
-        _, kr = self.make(unit="number", target=None)
+        _, kr = self.make(unit="number", target=1)
+        self.db.execute("UPDATE key_results SET target = NULL WHERE id = ?", (kr,))  # old data
         objectives.check_in(self.db, HANA, kr, {"value": 5}, "Hana Kimura")
         found = self.view()["objectives"][0]
         self.assertEqual((found["key_results"][0]["state"], found["on_track"]), ("no_target", 0))
@@ -111,7 +125,8 @@ class Objectives(unittest.TestCase):
         self.assertEqual((found["actual"], len(found["history"])), (181000, 2))
 
     def test_closing_leaves_a_result_with_no_target_open(self):
-        _, kr = self.make(unit="number", target=None)
+        _, kr = self.make(unit="number", target=1)
+        self.db.execute("UPDATE key_results SET target = NULL WHERE id = ?", (kr,))  # old data
         objectives.check_in(self.db, HANA, kr, {"value": 5}, "Hana Kimura")
         objectives.close(self.base(), "2026-Q4", {}, "Hana Kimura", date(2027, 1, 4))
         found = self.view(today=date(2027, 1, 4))["objectives"][0]["key_results"][0]
@@ -294,6 +309,12 @@ class Objectives(unittest.TestCase):
             objectives.my_year(self.base(GUEST), "2026", DEC3)
 
 
+class BugsTest(Objectives):
+    def test_bugs_counts_open_tasks_with_the_bug_label(self):
+        kr = {"how": "bugs", "project_id": "p1", "target": 0, "unit": "number"}
+        self.assertEqual(objectives.measure(self.base(), HANA, kr, DEC3)[0], 1)
+
+
 class PeriodTest(unittest.TestCase):
     def test_a_month_is_a_period(self):
         from datetime import date
@@ -332,6 +353,8 @@ class PageCost(unittest.TestCase):
             return {"items": [{"id": p, "name": p} for p in self.PROJECTS + self.later], "next_cursor": None}
         if base_path == "/b/members":
             return {"items": [{"user_id": "hana", "display_name": "Hana", "role": "owner"}, {"user_id": "daniel", "display_name": "Daniel", "role": "member"}], "next_cursor": None}
+        if base_path == "/b/statuses":
+            return {"items": [{"id": f"{p}-open", "project_id": p, "category": "unstarted"} for p in self.PROJECTS], "next_cursor": None}
         if base_path.endswith("/statuses"):
             return {"items": [{"id": "open", "category": "unstarted"}, {"id": "done", "category": "completed"}], "next_cursor": None}
         if base_path.endswith("/milestones"):
@@ -347,9 +370,10 @@ class PageCost(unittest.TestCase):
         return [c for c in self.calls if kind in c]
 
     def test_each_project_is_read_once_with_its_pages_and_the_payload_stays_small(self):
-        found = objectives.view(self.base(), "2026-Q4", DEC3)
+        objectives.FETCHED.clear()
+        found = objectives.view(self.base(ttl=60), "2026-Q4", DEC3)
         self.assertEqual(len(self.asked("/tasks?")), 4 * len(self.PROJECTS))
-        self.assertEqual(len(self.asked("/statuses")), len(self.PROJECTS))
+        self.assertEqual(len(self.asked("/statuses")), 1)
         moves = [m for o in found["objectives"] for kr in o["key_results"] for m in kr["moves"]]
         self.assertTrue(moves and all("tasks" not in m for m in moves), "the list page does not need the task list of each link")
         with_tasks = objectives.view(self.base(), "2026-Q4", DEC3, with_tasks=True)
@@ -429,3 +453,24 @@ class PageCost(unittest.TestCase):
         with self.assertRaises(Refused):
             objectives.history(self.db, GUEST, kr)
 
+
+
+class FollowUp(unittest.TestCase):
+    objective = {"period": "2026-Q4"}
+    kr = {"how": "typed", "target": 100, "created_at": "2026-10-01"}
+
+    def up(self, history=(), state="on_track", closed=False, today=DEC3, kr=None):
+        return objectives.follow_up(self.objective, kr or self.kr, list(history), state, closed, today)
+
+    def test_a_quiet_open_typed_key_result_reports_its_quiet_days(self):
+        self.assertEqual(self.up()["quiet_days"], 63)
+
+    def test_a_recent_check_in_clears_the_quiet_days(self):
+        self.assertIsNone(self.up([{"at": "2026-12-01", "confidence": "on_track"}])["quiet_days"])
+
+    def test_a_closed_key_result_or_a_closed_period_is_never_quiet(self):
+        self.assertIsNone(self.up(closed=True)["quiet_days"])
+        self.assertIsNone(self.up(today=date(2027, 1, 5))["quiet_days"])
+
+    def test_the_owner_saying_at_risk_against_an_on_track_rule_is_a_gap(self):
+        self.assertTrue(self.up([{"at": "2026-12-01", "confidence": "at_risk"}])["gap"])

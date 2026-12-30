@@ -491,7 +491,6 @@ def rebalance(db, base, reader, query, today=None):
     found = team(db, base, reader, query, today)
     tasks = _scope(base, [m["user"]["id"] for m in found["members"]], query.get("project_id"))[1]
     s, e, t0 = found["from"], found["to"], today.isoformat()
-    soon = (today + timedelta(days=1)).isoformat()
     load = {m["user"]["id"]: m["load"] for m in found["members"]}
     cap = {m["user"]["id"]: m["capacity"] for m in found["members"]}
     names = {m["user"]["id"]: m["user"]["name"] for m in found["members"]}
@@ -506,8 +505,8 @@ def rebalance(db, base, reader, query, today=None):
             if load[src] <= cap[src]:
                 break
             room = [u for u in load if u != src and load[u] + t["points"] <= cap[u] * 0.9]
-            if t["due"] <= soon or not room:
-                by[src] = "due_soon" if t["due"] <= soon else "no_room"
+            if not room:
+                by[src] = "no_room"
                 why.add(by[src])
                 continue
             to = min(room, key=lambda u: (load[u] - cap[u], u))
@@ -525,7 +524,7 @@ def rebalance(db, base, reader, query, today=None):
                                  "unit": found["unit"], "to_load": before[to], "to_cap": cap[to]})
     return {"unit": found["unit"], "period": found["period"], "from": s, "to": e, "suggestions": list(plan.values()),
             "blocked": [{"user_id": u, "reason": r} for u, r in by.items() if u not in {k[0] for k in plan}],
-            "blocked_reason": None if plan else next((r for r in ("due_soon", "no_room", "blocked") if r in why), None)}
+            "blocked_reason": None if plan else next((r for r in ("no_room", "blocked") if r in why), None)}
 
 
 def _admin(reader):

@@ -7887,3 +7887,201 @@ Build 31eda0b on the Pi, one browser, owner login. Spec `e2e/playwright/zz-measu
 | N5-09 | PARTIAL | Members 40 px at 1440, 48 at 390 (PASS). Notes 40 and 48 (PASS). Inbox To decide: speakers rows 32 px, nudge rows 40 px at 1440; 44 and 48 at 390 (PASS). Tickets with panel at 1440: 40 px (PASS). Tickets at 390: about 85 px, 3 lines (FAIL). Assigned cards with panel at 1440: 65 px, 2 lines, no wrap (FAIL against 40, by design of the card). The proposal row that opens `/inbox/:proposalId` could not be reached: speakers rows open a note and nudge rows open an objective | Tickets phone: `intake/TicketsTab.tsx:48` `phone && 'flex-wrap py-2'` and `:51` title `order-first w-full` |
 
 Not done: UK12 scroll border and error and offline pictures need a long thread; N5-09 proposal-panel rows need a proposal in the data.
+
+## Neo firm workflow (30 Dec)
+
+Build e06e043 (bundle index-Dy0O1nJe.js). Neo task `ux-firm-1230`, 1440 wide. Data prefix `UX test 2026-12-30`.
+
+### Start (reuse of the earlier run)
+- Pi load was 10 to 20 (1 min) for the first ~8 min, so the first screens were slow: /projects showed skeleton rows for about 10 s on a cold load, My tasks for the same. Waited, then load fell to 1.9.
+- The died run left 3 projects (Atlas Platform API, Beacon Customer Portal, Compass Growth Launch), 3 Atlas docs (brief, kickoff meeting notes, decision record versioning), 8 tasks, objectives for Atlas and Beacon, 4 to 5 milestones each. Reused, nothing deleted.
+- Compass home (empty of milestones, no objective, no launch date) is only partly built; Beacon has 1 Blocked-by link.
+- Project home "Team load": the "Most loaded" column is empty while "Most room" lists all 3 members at 0 / 10 pts (low, UI copy).
+
+### Phase 1-2 (state check) and 4-5 (partial), 30 Dec 07:5x
+| # | Sev | Where | Finding | Fix |
+|---|---|---|---|---|
+| F1 | P1 | task panel | There is no ticket type field. Panel rows are Status, Owner, Due, Start, Priority, Points, Labels, Feature, Milestone. The earlier run faked types with a title prefix (Task, Story, Bug, Test, Decision). "Template" in quick-add offers Bug, Review, Client request, Evidence request, which are description templates, not types. Labels start empty (`This project has no labels yet`). | Add a Type field (Task, Story, Bug, Test, Epic, Decision) with an icon in the row; seed 3 labels |
+| F2 | P2 | Compass created from the research preset | A "Growth Launch" project got research milestones and tasks (Plan, Recruit, Sessions, Report; "Write the consent form", "Recruit participants"). Home showed no milestones at first and no launch date. | Name the preset on the create dialog and show its milestones before create |
+| F3 | P2 | task panel counter | Panel said "9 of 11" while the project home said "0 of 12 tasks". After adding one sub-task the panel said "9 of 12" and the Report group went from 3 to 4 tasks, so sub-tasks count as tasks in group totals but also nest under the parent. | One definition for task counts |
+| F4 | P2 | Chat | Opening /chat lands on an old test channel (roles-team-12-17-07-22), not `general`. 34 channels in one flat list, no project grouping, so my 3 projects have no channel. New channel dialog has no project field. Sidebar Projects list and chat were blank 6 to 9 s on a cold load. | Open on the last channel I used or general; add Project to New channel |
+| F5 | P2 | Chat Add people | Selecting people pushes the list down (chips above) so a second click lands on the wrong row (Role Guest got ticked by my click; the guest is a Guest-role account). Handle and name are cut: "Role Member T... @circleai.membe..." although there is room. | Fixed-height chip row; no truncation at 330 px |
+| F6 | P2 | Chat composer | After inserting an @mention and typing fast, the second message came out as "@Role Member Two take the token bug? can you" (words reordered). First message with a mention was fine. | Keep caret after the mention chip |
+| F7 | P3 | task owner and Workload | Owner picker marks Admin, Member One and Member Two "Over" while the same people show 0 / 10 pts in this project's load bar and Home Team load. "Most loaded" column on Home is empty while the 3 people sit under "Most room". | Say "Over across all projects" or show the sum |
+| F8 | P3 | Priority picker | Order is Medium, High, Urgent, Low, None under a "Recent" heading, not Urgent to Low. Names "Role O." for Role Member One and "Role T." for Role Member Two in the owner column are not readable. | Sort by rank; use first name + last initial |
+
+## Playwright verify e06e043 (30 Dec)
+
+Spec e2e/playwright/zz-verify-e06e043.spec.js. Many selectors were guesses, so most FAIL lines are UNVERIFIED, not confirmed bugs.
+
+1. PASS at 1440 and 1024 (scrollWidth 1440/1440, 1024/1024, panel open too). FAIL at 390 no panel: page 390/390 but a list column had 247 px extra scroll (may be a wide inner scroller). Row x and chip not measured, no row selector matched.
+2. FAIL unverified: no panel element matched (pl null).
+3. FAIL unverified: Pi page crashed (Page crashed) before the hint text was read.
+4. FAIL unverified: no ticket rows matched at 390.
+5. FAIL unverified: Pi page crashed.
+6. FAIL unverified: no menu found at 640.
+7. FAIL unverified: no panel or "Last due" text found at 390.
+8. NOT RUN: docs create API returned 404, so Saved/Saving was not tested.
+9. INFO: only a "Trash" row matched, no Untitled rows to compare.
+10. FAIL unverified: no task panel textarea found (null).
+11. PASS: tab title on /workload is "Workload · CircleAI". Doc title not tested (docs API 404).
+12. PASS: "Try again" appeared at 11.2 s while loading took 11.3 s (within about 12 s).
+13. NOT RUN: project create API returned 400, so Undo was not tested. No PW test project was made.
+
+### Phase 3 and 5 (docs, chat), 30 Dec ~08:00
+Done: Beacon project brief from template, title renamed, 2 bullets, link to Atlas brief, anchored comment with @mention of Member One. Private chat `ux-test-2026-12-30-atlas-beacon-sync` with Admin, Member One, Member Two (Guest left out), 2 messages with mentions. Atlas already had brief, kickoff notes, decision record from the died run. Not done: runbook, tables and checklists in Beacon/Compass docs (time), Compass docs.
+| # | Sev | Where | Finding | Fix |
+|---|---|---|---|---|
+| F9 | P1 | doc editor, after "Link a page" | After a page link block is inserted the caret leaves the editor. My next keys ("/table") fired app hotkeys: the New task dialog opened, pre-set to project Compass while I was in a Beacon doc. Typing "@Role Member One can you..." over a selection replaced the selected bullet (Ctrl+Z restored it). | Return focus to the editor after block insert; do not fire single-key hotkeys unless focus is on the body |
+| F10 | P2 | doc title | A long title wraps to 2 lines with line height under 1: line 2 overlaps line 1 and the "j" of "project" loses its dot and tail (reads "proiect"). | Title line-height 1.2 or more |
+| F11 | P2 | doc comment picker | @ picker row shows "R." and `circleai.member1@example.test`: truncated name and an e-mail address in the list. Comment button greys, then 3 to 5 s pass with no change before the card appears. Ctrl+Alt+M is not delivered by Neo, so the shortcut is not tested; the toolbar bubble works. | Show full name + role, no e-mail; show the comment at once with a sending state |
+| F12 | P3 | Notes tab empty state | "No notes yet. Upload a recording and read what was said." although the tab also holds docs (Docs 1 appears after the first doc). The doc from the template opens in /docs with a different sidebar (Documents tree of 380 projects, the Beacon doc is 40 rows from the top). | Copy: "Meeting notes and docs for this project"; scroll the tree to the open doc |
+| F13 | P3 | New task dialog | Fields offered: Backlog, Priority, Assignee, Template, Labels, Milestone, Estimate, Due date, Parent, Source. No Type. | See F1 |
+
+## Playwright verify e06e043 layout, redo (30 Dec)
+
+| Check | Result | Numbers |
+|---|---|---|
+| 1 | FAIL | {"side390":["NAV.flex min-w-0 items-stretch gap-4 self-st 607/342"],"doc390":390,"n1440":75,"panel1440":null,"colsNoPanel1440":[1],"colsPanel1440":[1],"maxRight1440":888,"n1024":75,"panel1024":null,"colsNoPanel1024":[1],"colsPanel1024":[1],"maxRight1024":888} |
+
+### Phase 6-7 (Beacon), 30 Dec ~08:20
+Done in Beacon: board view, status Backlog to In Progress to Done in the panel (card moved at once), bulk Select > Status > Done on 8 tasks ("Updated 8 tasks", Undo toast), home shows 12 of 12 done (100%), milestones 4 of 5 (Design has 0 tasks so it stays "Not started"), KR check-in 100 then Target 100 gives Done 100%.
+| # | Sev | Where | Finding | Fix |
+|---|---|---|---|---|
+| F14 | P2 | Beacon Home | 12 of 12 tasks done (100%) but the project cannot read as complete: empty milestone "Design" shows Not started, KR "Tasks done in Beacon" shows "No value yet / Not started" (name says tasks, value is typed, nothing links it to the project), and the project header offers no "Mark complete". | Auto-fill the KR from linked tasks; hide empty milestones or ask to delete; add Complete project to the "..." menu |
+| F15 | P2 | KR panel | KR made with no Target: check-in 100 shows an empty state chip (just an "x" glyph, no word) and no percent. Setting Target 100 afterwards flips it to Done 100% at once. The note I typed in the check-in box was not kept (check-in lists only "Maya Okafor: 100, On track"). "Work that moves this: Nothing linked yet" although the KR belongs to Beacon. | Require Target when typing a check-in; link the project at creation; keep the note |
+| F16 | P2 | Work list | Completing the last task of a milestone collapses that group, so the rows below jump up 80 to 120 px; my 7-click sequence hit other rows (Hand over, Discovery tasks done by accident). Single-circle click opens a 6-item menu instead of toggling, 2 clicks and 5 s per task. Done tasks board: the Done column card is cut at the right edge at 1440 (columns Cancelled and Duplicate are hidden). | Keep the group open for 2 s; Space toggles done; fit 5 columns or scroll hint |
+| F17 | P3 | slow screens (1 min load 1.3 to 19) | Cold load of /projects 10 s; Work list 6 s; Objectives panel 2.5 s after click; status change 3 to 5 s to settle. | See perf rows from Playwright |
+| 2 | PASS | Due header right 624 <= panel left 640; Progress column hidden (right 0); the 736 Due is the panel field. {"pl":640,"hs":[{"t":"Due","right":624},{"t":"Progress","right":0},{"t":"Due","right":736}]} |
+| 3 | PASS | Enter to create more |
+| 4 | PASS | [48,48,48,48,48,48,48,48,48,48,48,48] |
+| 5 | PASS | {"bar":"BackProjects / PW test 2026-12-28 c1e panel krProject 1 of 50","w":390} |
+| 6 | NOT TESTED | Created and deleted one PW test release on Meridian, but no button named Release was found at 640 px, so the picker menu was not measured. |
+| 7 | PARTIAL | Task panel title textarea is 24px (PASS). Last due label not on a task panel, NOT TESTED. {"lab":null,"f":"24px"} |
+
+### Phase 6-7 (all 3 projects), 30 Dec ~08:45
+Done: Atlas bulk Done on 14 tasks, Compass 12 (all with "Updated N tasks" and Undo), Compass home 12 of 12 and 4 of 4 milestones, all 6 key results at 100 percent and every objective reads "2 of 2 on track". Atlas Epic "API v2 migration" has no tasks, so its progress says "No tasks yet" and stays unfinishable.
+| # | Sev | Where | Finding | Fix |
+|---|---|---|---|---|
+| F18 | P1 | KR creation, Home "Add a check-in" | A KR made with no Target takes the first check-in. Typed 1000 for "Signups reach 1000" on the Home link, the home row then showed a red "Missed" for the value 1,000 (and 12 for the second KR). Typing a value in the panel's Start row (the layout shifts 28 px once a value exists, so my second click hit Start) put 1,000 in Start. Target equal to Start is refused with the toast "The target must differ from the start." | Ask for Target when the KR is created; refuse a check-in with no Target; never show Missed with no target |
+| F19 | P2 | toasts | Three copies of that error toast stayed on screen over the check-in composer (Add check-in button and note box) for more than 1 minute and blocked my click; the x worked only for the top one. Ctrl+Enter submitted. | 5 s auto-dismiss, one toast per message, never over the composer |
+| F20 | P2 | KR panel inline edit | Click on Target opens an empty box that eats the first typed digits (needs a 1.5 s wait); Enter saves with no confirmation until 3 s later. A 100 percent check-in marked On track shows "On track" in the list, then "Done" after a refresh. | Focus the box on open; show saving state; derive Done from value |
+13. PASS: created project "PW test 2026-12-30 del" through /ai/workspaces/{id}/projects (200), deleted it from the project panel menu, toast read Deleted ... with Undo, Undo sent a restore POST (200) and the project was back in the portfolio about 5 s later. On two earlier runs it was not back after 2.5 s, so the restore can take over 2.5 s on the Pi.
+12b. PASS: Insights took about 10.3 to 10.8 s to load on the Pi. In 1 of 2 timed runs the skeleton was replaced by "Try again" at 10.8 s (the 10 s timer); in the other the data arrived at 10.3 s first. The first attempt read 0.1 s because it checked before the skeleton rendered, so ignore it.
+Cleanup: 6 leftover "PW test 2026-12-30 del" projects archived, 0 docs left. Spec: e2e/playwright/zz-verify-e06e043b.spec.js (ONLY=8, 9, 11, 13, 12b, clean). Shots: docs/build/shots-pi/2026-12-30-verify12/.
+
+### Phase 8 cross-check and cleanup, 30 Dec ~09:05
+Numbers checked: Atlas Home 14 of 14 and Activity 14 "moved to Done" lines match; Roadmap says "12 of 12 tasks are done" (milestone rows 4+1+3+4 = 12). Compass 12 of 12, Beacon 12 of 12, all 6 KRs 100 percent, objectives "2 of 2 on track" each. Insights: no 12-30 item as a problem (correct, all met). Workload (Dec 28 to Jan 3): Maya 114 of 10 pts, Admin 43, Member One 34, Member Two 27, all "Over"; my done tasks no longer count and none of mine is overdue (due 2027), so the counts match. My tasks 327 open did not change because my tasks belong to the Role accounts. Timeline tab not opened (not tested). Inbox for the Role accounts not read (Maya cannot see them): `task_assigned`, mention notices to Member One and Two are not tested.
+| # | Sev | Where | Finding | Fix |
+|---|---|---|---|---|
+| F21 | P1 | Project "..." menu and settings | No way to mark a project complete. Menu: Open roadmap, Open work, Scope, Project settings, Archive, Copy link. Settings has only "Archive project". At 100 percent tasks, milestones and KRs the project still reads as running (Launch in 84 days). Archive is one click, toast just "Archived" (no name) with Undo, no confirm. | Add Complete project (state, date, retro prompt) and say which project was archived |
+| F22 | P2 | Home vs Roadmap | Atlas Home "14 of 14 tasks done" but Roadmap "12 of 12 tasks are done" (2 sub-tasks counted on one screen only). Roadmap draws hatched bars (legend: Overdue) on milestones that are Done and due in the future. "Nothing is blocking anything here" while Beacon carried "Blocked by links: 1" before; I never saw which task it was and Home dropped the line after completion. | One count rule; hatch only open and late; show blocker names on Home |
+| F23 | P2 | cross-team coordination | A Beacon task blocked by an open Atlas task could be set Done (bulk and panel) with no warning; Compass, Beacon, Atlas share no team filter ("All teams" only, no Teams exist as groups, I could not create a team in the UI, so Phase 1 "teams" was done with projects and members only). Work list has no Team column. | Warn on Done when a blocker is open; show Team |
+| F24 | P3 | Activity | A bulk Done of 14 tasks writes 14 lines at the same minute; no line for KR check-ins, KR target change, channel creation or project archive. | Group bulk actions; log check-ins |
+| F25 | P3 | Insights | Same alert repeated 9 to 10 times ("Second measure missed is behind") and "3 of 50 projects serve an objective" while the workspace has 385 projects; skeleton showed for 8 s after text was already in the DOM. | De-duplicate; use the real total |
+| F26 | P3 | Archived chat channel | After archive the pane is blank (header only, no read-only banner, messages gone) although the dialog says "messages stay searchable". | Show history read-only with a banner |
+
+Cleanup: archived the 3 projects (Atlas, Beacon, Compass; docs and tasks go with them) and the chat channel `ux-test-2026-12-30-atlas-beacon-sync`; nothing else touched. Nothing deleted. Not invited anyone, no e-mail. The 3 older Atlas docs, objectives and KRs stay with the archived projects. Pictures: docs/build/shots-pi/2026-12-30-firm/ (45 new `NN-neo.png`, in order; the folder also holds earlier files).
+
+Phases: 1 partial (projects and leads done by the died run; no Teams feature found), 2 done (objectives, KRs, milestones, timeline dates), 3 partial (briefs, meeting notes, decision record on Atlas; Beacon brief with link and comment; no runbook, no table or checklist, none for Compass), 4 partial (types faked by title prefix, no type field; assignees, due dates, priorities, sub-tasks done; cross-team "blocked by" only in Beacon), 5 done with the guest left out, 6 done (board, bulk, check-ins; dependency block not resolved by me), 7 done except "complete project" which the product lacks, 8 done except Timeline and Inbox of other roles.
+
+## Playwright verify (30 Dec, agent v13)
+
+Spec `e2e/playwright/zz-verify-rows-30dec.spec.js`, one case per run, Pi build e06e043 at `http://localhost:5275`. Pictures in `docs/build/shots-pi/2026-12-30-verify13/`. Test projects are named `PW test 2026-12-30 v13 <case>` and were archived at the end of each case. 11 cases PASS, 2 FAIL, 12 NOT TESTED.
+
+| Row | Result | Numbers | Cause or reason |
+| --- | --- | --- | --- |
+| N5-07 `?` opens the key list | PASS | dialog "Keyboard shortcuts" | |
+| 45 J and K step the open panel | PASS | J moved `?project=` to the next row, K came back to the first | |
+| 277 archive with Undo | PASS | toast "Archived" with Undo, project not archived after Undo | |
+| 327-346 Check-in page | PASS | 390: scrollWidth 390, fields 342 x 48. 1440: scrollWidth 1440 | |
+| NF48 check-in sheet at 390 | PASS | sheet 390 x 844 at x 0, y 0 | |
+| UA20 `@` in a comment lists members | PASS | list shows Maya Okafor, Role Admin | |
+| UG17 comment Delete with Undo | PASS | Undo button shown, comment back after Undo | |
+| RG04b no "build None" | PASS | 0 hits on /insights, /projects, release, / | Page text only |
+| UB04, UE23 doc header | PASS | no "Saving" at open or 8 s later | Untouched doc only |
+| C44, C49 | PASS | "No key results yet" shown on /objectives | |
+| C42 row menu key hints | NOT TESTED | menu has Details, Move up, Move down, Copy to Q1 2027, Delete objective, no key letters in the text | Hints may be drawn as a key badge; not read |
+| UD05, UD18 Home controls at 390 | FAIL | 660 controls, 8 or more are 98 x 40 (the "PW sim ..." buttons under 44) | Not located in code; the touch rule applies below 1200 px (`index.css:842`) so 40 px is a miss |
+| NF35 link on the gone page | FAIL | `/guest/<bad>/intake/<bad>` shows "This form does not exist" with 0 links | `guest/GuestIntakePage.tsx:31` uses `EmptyState`, only `intake/PublicGone.tsx` has the "Go to the CircleAI home page" link; PublicFormPage route not tried |
+| UA01 panel header | NOT TESTED | panel 407 px at 1440, 368 at 1024, no sideways overflow | Close button selector found nothing, the FAIL line is a bad probe |
+| 279 intake card title link | NOT TESTED | | No intake card on Meridian home or settings |
+| 319-325 public form at 390 | NOT TESTED | | No form link found |
+| 359 quality kit card width | NOT TESTED | | Card text not found on Meridian home |
+| 362 picker query clears | NOT TESTED | | No assignee button found in the task panel |
+| UD08 Open coverage | NOT TESTED | | No such control; hidden without a matrix doc by design |
+| UD23 one Undo toast per delete | NOT TESTED | | Task menu button not found, click timed out |
+| UF32 release Build input | NOT TESTED | | No Build input; release tracking is off |
+| PD12, PD13 phone project panel | NOT TESTED | | Panel not found at 390 for a new project |
+
+## Neo visual verify e06e043 (30 Dec)
+
+Build e06e043 confirmed in the /settings footer (bundle index-Dy0O1nJe.js). Pi load 2.21 before start. Neo at 1440x900 unless noted.
+
+- Docs page header Saved/Saving: Pass. "Saving..." shows beside the star at the right of the 56 px header while typing, and the area is empty at rest (no text, no layout shift). The short "Saved" step was not caught at 100 ms sampling, so it may be under 100 ms.
+- Docs tree Untitled row: Pass. Untitled rows are grey (rgb 92,92,86, 6.5:1 on the sunken ground) against titled rows in ink (27,27,24), same 13 px, aligned with their neighbours.
+- Objectives with the key result grid, no panel (1440): Pass. Columns line up with the header, State chips carry icon and word, rows are 35 px apart with one avatar per row. Picture objectives-1440.png.
+- Objectives with a key result panel open (1440): Pass with a note. The grid is a 730 px column beside the 440 px panel, the page does not scroll sideways (1440 of 1440), and the grid clips its last 8 px with overflow hidden so the Owner header and avatar stay whole. Key result names truncate to about 120 px ("Tasks done in a ..."), which is tight but has an ellipsis. Picture objectives-panel-1440.png.
+- Work list at 1024 with a task panel open: Pass for Due and Progress, with 2 cuts. The list column is 518 px (96 to 614) and the panel starts at 624, so Due (486 to 614) and the "15 of 28" progress and the + button end 10 px before the panel; the page does not scroll sideways (1024 of 1024). The Progress column is dropped at this width and the Owner column is hidden for an unowned row, as designed. Cut 1 (low): the milestone row name shrinks to "M" ("M  4...") because the chips and Fri 18 Dec take the room. Cut 2 (low): the panel breadcrumb is 99 px wide for 140 px of text, so the project name is cut and it reads "/ MER-98 / ME". Pictures work-1024.png, work-panel-1024.png.
+- Work quick-create row hint (1440): Pass. Click "Add task to <feature>" opens an input "New task" with Template and Add, and "Enter to create more" at the right (12 px, inside the 1406 px edge, no wrap). Picture work-quickcreate-1440.png.
+- Tickets list at 390 (Inbox, Tickets tab): Fail, medium. Rows are one line (48 px) and the page does not scroll sideways (390 of 390), but the ticket title is cut to one letter ("P..." and "U...") because the "low" chip, the owner name and the date take the width. The title is the main thing in the row. Fix: drop the owner name to an avatar below 440 px so the title gets 120 px or more. Picture inbox-tickets-390.png.
+- Phone task panel head and title at 390: Pass for the title, Fail for the head. The title is 24 px / 600 as the rule says, Close is 44 px. The head has no Back button (only Close) and its breadcrumb reads "/ MER-98 / M" (project name and milestone cut). The key result panel on a phone has a 64 x 44 "Back" and a breadcrumb "Objectives > Key res", so the two panels do not match. Picture task-panel-390.png.
+- Phone key result panel head (390): Fail, low. "Back" shows (44 px high) but the last crumb is cut to "Key res" and the middle crumb is gone. The panel title there is 20 px against 24 px in the task panel. Picture kr-panel-390.png.
+
+## Layout diagnosis (30 Dec)
+
+### R6-06 Roadmap bar labels cut with a panel open (Pi e06e043, project Meridian patient portal, M1 Discovery panel)
+
+Measured with `zz-diagnose-layout.spec.js` (ONLY=r606), pictures in `shots-pi/2026-12-30-diag/r606-roadmap-*.png`.
+
+- Without a panel at 1440 the chart scroller is 604-1416 (812 px) and 5 of 20 labels are already cut. With the M1 panel (464 px) it is 604-976 (372 px) and 8 of 19 are cut. At 1280 it is 416-816 (400 px).
+- The names column stays 320 px wide (`w-64 xl:w-80` on `NAME`), so the panel takes all its room from the chart.
+- Cut labels at 1440 with the panel (bar rect, label rect, text width vs box width): "At risk, 15 of 28, due F..." bar 681-846, label 864-976, 175 vs 112 px. "Build reschedule and can..." bar 741-816/820-902, label 826-976, 208 vs 150. "Send revised booking scr..." label 791-976, 223 vs 185. "Set up staging data for..." label 817-976, 215 vs 159. "At risk, 0 of 18, due Fr..." bar 760-1010, label 612-752, 169 vs 140. "Connect clinic calendar" inside its bar chip 732-835, label 740-827, 156 vs 64 px. "Fix the timezone bug in..." bar 765-783, label 773-775 (2.7 px wide), 194 vs 64.
+- Computed style on every cut label: `overflow: hidden`, `text-overflow: ellipsis`, `position: static`, `left: auto`, so the label is clipped by its own box and not by position.
+- Clipping ancestors, inner to outer: `foreignObject` (width `to - from`), `div.flex.h-full.overflow-hidden` inside it (class `Label` in `work/TimelineView.tsx` line 40), `svg.relative.z-1.overflow-hidden`, then the chart scroller `div.overflow-x-auto` (`ox=auto`, scrollLeft 0, right edge 976 with the panel).
+- Exact cause: `side()` in `work/timeline.ts` puts a label right of its bar if the room after the bar fits `text.length * 6.5`, else left of the bar, else on the larger side cut short. With a 372-400 px chart both sides are under 175-220 px (about 77 px before the bar, about 112-150 px after), so the larger side is cut and ends in an ellipsis. No label is clipped by the left edge at scrollLeft 0; the only left-side cut is the end-aligned label (`justify-end`) when the room before the bar is a few px under its text (1280: "Late, 0 of 2, due Fri 18" 145 vs 152 px).
+- Proposed fix: in `work/TimelineView.tsx`, make the `NAME` width shrink while a panel is open (`w-64 xl:w-80` to `w-40` under the panel, or `xl:w-56`), and add `title={text}` on the label span so a cut name is readable on hover.
+- Insights loading and Try again (390): Pass. A skeleton shows (about 6 s on the Pi), then "This is taking longer than usual." (20 px / 600) with a 88 x 44 "Try again" button, seen between 12 and 18 s after the start. No sideways scroll (390 of 390). Low: after a click on Try again the same message stayed on screen for the next 1.5 s with no pressed or loading look. Pictures insights-loading-390.png, insights-tryagain-390.png.
+- Project delete toast with Undo (1440): Pass. The menu has Archive, not Delete, and it shows an "Archived" toast with an Undo button at the bottom right, then it left the screen before I could click Undo (under about 10 s; not timed). Low: Home reflowed by 200 px when the Team load block arrived after the archive (Add milestone moved from y 340 to 540). Picture project-archive-undo-1440.png. The test project "UX test 2026-12-30 neo-v1 project" is left archived.
+- Workload tab title: Pass. The browser tab reads "Workload · CircleAI" and the page at 1440 shows the title, tab strip (Team load, Objectives) and filter chips aligned on one baseline, with a skeleton while loading. Picture workload-1440.png.
+- Doc tab title: Pass. "SMS reminder rules · CircleAI" for a titled doc and "Untitled · CircleAI" for the new doc, same pattern as Workload.
+
+Counts for e06e043: 13 screens judged, 10 Pass, 3 Fail (Tickets list 390 title cut to one letter, phone task panel head has no Back and a cut crumb, phone key result panel crumb cut), plus 3 low notes inside passes (milestone name cut to "M" and panel breadcrumb at 1024, Try again gives no feedback). Test data cleaned: my doc was moved to trash, my project is archived. The Pi was slow (6 to 18 s first paint), load stayed near 2.
+
+### UE13 Controls under 44 px at 390 (Pi e06e043)
+
+Measured with `zz-diagnose-layout.spec.js` (ONLY=ue13). Full lists with rects, classes and parent are in `shots-pi/2026-12-30-diag/ue13-objectives.json` and `ue13-project-work.json`; pictures `ue13-*.png`. Counted: visible buttons, links, inputs and role controls under 44 px wide or high.
+
+| Screen | Small / total | Groups (shared component) |
+|---|---|---|
+| `/objectives` | 43 of 397 | 42 are one component: the ghost `Button` for the Actual value and the Target in `KeyResultRow` (`components/okr.tsx` lines 63-66, classes `min-w-0 ... px-1 font-normal`). Sizes 19x44, 36x44, 37x44, 41x44, so only the width is short. The 43rd is the 1x1 sr-only "Skip to content" link, which is fine. |
+| `/work` (all projects) | 1 of 7 | Only the sr-only skip link. Nothing real. |
+| `/projects/:id/work` (Meridian) | 22 of 109 | 15 task title buttons 151-171 x 20-40 (`components/lists.tsx` line 116, `min-w-32 ... touch:my-3`), 4 feature title buttons 144 x 20 (`components/work.tsx` line 35, `min-w-36 truncate ... font-medium`), 2 fold chevrons 20 x 44 (`components/lists.tsx` line 115, `h-control w-5`), plus the skip link. |
+
+The same `h-control w-5` chevron is in `work/TimelineView.tsx` line 330 (Roadmap rows). Projects page toggles, rank boxes and `...` menus (UE13 in GAPS) are on `/projects` and were not part of this run.
+
+Causes and one-line fixes:
+- Objectives: the ghost value buttons have a 44 px high row but `min-w-0 px-1` and text-only width. Add `touch:min-w-11` to both `Button` classNames in `components/okr.tsx` (lines 63 and 66).
+- Work task and feature titles: only a margin (`touch:my-3`) is added on touch, so the button box stays 20 px high. Replace it with `touch:min-h-11 touch:py-3` in `components/lists.tsx` (line 116) and add the same to `components/work.tsx` (line 35).
+- Fold chevrons: width `w-5` has no touch size. Add `touch:w-11` in `components/lists.tsx` (line 115) and `work/TimelineView.tsx` (line 330).
+
+### UA02 Objectives list squeezed with a panel at 1024 (Pi e06e043)
+
+Measured with `zz-diagnose-layout.spec.js` (ONLY=ua02); pictures `shots-pi/2026-12-30-diag/ua02-1024-nopanel.png`, `ua02-1024-panel.png`, `ua02-1280-panel.png`.
+
+- 1024, no panel: the left rail is 260 px, main is 764 px, the key result row is 612 px wide with columns Name 192, Actual 184, State 120, Owner 64. Progress and Set by are hidden.
+- 1024, panel open: the rail folds to 72 px, main is 952 px, the panel is 400 px (x 624-1024), so the list column is 552 px and the row is 400 px wide (x 96-496). Name shrinks to 144, Actual stays 184, Progress appears (104), State 120, Owner 64. The row is wider than its 552 px column minus its padding, so `overflow-x-hidden` on `div[data-objectives-main]` cuts State ("At r..."), the `...` menu overlaps it, and Owner is off screen.
+- 1280, panel open: list 720 px, row 640 px, Progress 144 and State fit.
+- Exact cause: the container query root is the wrapper `<div class="@container flex min-h-0 min-w-0 flex-1">` (`planning/ObjectivesPage.tsx` line 222), which holds the list and the panel. It measures 952 px, so `@4xl` (896 px) in `KR_COLS` and `okr.tsx` (`hidden @4xl:block`, `@2xl:grid-cols-(--kr-columns)`) sees room for Progress, State and Owner, but the list only has 552 px.
+- Proposed fix: move `@container` from line 222 to the list column div on the next line (`flex min-h-0 min-w-0 flex-1 flex-col`) so the columns react to the list width, not the list plus panel.
+
+## Playwright verify member session (30 Dec)
+
+Spec `e2e/playwright/zz-verify-member.spec.js`, one case per run, Pi build e06e043 as Role Member One (member1). Pictures in `docs/build/shots-pi/2026-12-30-member/`. Test projects are named `PW test 2026-12-30 mem ...` and were archived after each case.
+
+| Row | Result | Numbers | Cause or reason |
+| --- | --- | --- | --- |
+| UF20 | PASS | My tasks idle after 11.3 s, Workload idle after 2.8 s, 3 skeleton nodes at load | Workload shows "You do not have access to Workload" for a member, so no cold-load jump. My tasks is slow (Pi load) |
+| UG21 | FAIL | Menu has 8 items, including Delete task | Task was added by the owner. A plain member still gets Delete task in the panel menu (`UG21-menu.png`) |
+| UH17 | PASS | Panel opens from `?project=` with Lead, Dates, Milestones, People | Seen at 1440 wide as a member (`UH17-a.png`) |
+| UI18 | NOT TESTED | 0 | Guest is the only read-only role and sees "This page is not available to guests" on Objectives, so no key result panel can open |

@@ -159,8 +159,9 @@ export function WorkloadPage() {
         <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-4">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-xl font-semibold">
-              {data && !found.isError ? `${tn(over, '{count} member over capacity', '{count} members over capacity')}, ${tn(roomCount(members), '{count} has room', '{count} have room')}` : t('Workload')}
+              {data && !found.isError && !found.isPlaceholderData ? `${tn(over, '{count} member over capacity', '{count} members over capacity')}, ${tn(roomCount(members), '{count} has room', '{count} have room')}` : t('Workload')}
             </h1>
+            {found.isPlaceholderData ? <span role="status" className="text-sm text-muted-foreground">{t('Loading this team')}</span> : null}
             <div className="ml-auto flex items-center gap-2">
               <Button variant="secondary" onClick={() => setCapacityOpen(true)}>{t('Set capacity')}</Button>
               <Button onClick={() => setRebalanceOpen(true)}>{t('Rebalance')}</Button>
@@ -213,7 +214,7 @@ export function WorkloadPage() {
                   <span className="hidden @7xl:block @7xl:w-15">{t('Trend')}</span>
                   <span className="w-9" />
                 </div>
-                <ul aria-label={t('Team load')} className="flex flex-col gap-2 @2xl:gap-0 @2xl:divide-y @2xl:divide-border">
+                <ul aria-label={t('Team load')} aria-busy={found.isPlaceholderData} className={`flex flex-col gap-2 @2xl:gap-0 @2xl:divide-y @2xl:divide-border ${found.isPlaceholderData ? 'opacity-60' : ''}`}>
                   {members.map((m) => (
                     <li key={m.user.id} className="relative flex flex-col gap-2 rounded-lg border border-border p-3 @max-2xl:grid @max-2xl:load-row-grid @max-2xl:items-center @max-2xl:gap-x-2 @max-2xl:gap-y-0.5 @max-2xl:py-1 @2xl:min-h-12 @2xl:flex-row @2xl:items-center @2xl:gap-3 @2xl:rounded-none @2xl:border-0 @2xl:px-3 @2xl:py-1">
                       <div className={`flex min-w-0 items-center gap-2 ${MEMBER_COL}`}>

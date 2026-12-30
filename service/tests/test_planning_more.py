@@ -51,7 +51,8 @@ class PlanningMore(unittest.TestCase):
         self.assertEqual(comments.listing(self.base(), "project", "p1"), [])
 
     def test_a_result_with_no_target_offers_admins_to_set_it(self):
-        objectives.add_key_result(self.base(), self.first, {"name": "Hired", "owner_id": "daniel"})
+        made = objectives.add_key_result(self.base(), self.first, {"name": "Hired", "owner_id": "daniel", "target": 5})["id"]
+        self.db.execute("UPDATE key_results SET target = NULL WHERE id = ?", (made,))  # older data may lack a target
         def found(reader):
             rows = portfolio.insights(self.base(reader), "2026-Q4", DEC3)["improvements"]
             return [(r["action"], r["waiting_for"]) for r in rows if r["key"].startswith("target:")]

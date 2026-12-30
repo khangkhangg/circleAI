@@ -59,6 +59,7 @@ test('Archive hides the row at once, with an Undo that sends it back', async () 
   const user = userEvent.setup()
   await user.click(await screen.findByRole('button', { name: /^Actions for / }))
   await user.click(await screen.findByRole('menuitem', { name: 'Archive' }))
+  await user.click(await screen.findByRole('button', { name: 'Archive' }))
   await waitFor(() => expect(!!screen.queryByText('Blocked by links: 3')).toBe(false))
   await waitFor(() => expect(calls.some((call) => call.endsWith('/projects/p1/archive {"archived":true}'))).toBe(true))
   await userEvent.setup().click(await screen.findByRole('button', { name: 'Undo' }))
@@ -99,6 +100,7 @@ test('a project archived from the list shows in the Archived view at once, and U
   await user.click((await screen.findAllByText('Meridian'))[0])
   await user.click(await screen.findByRole('button', { name: /^Actions for / }))
   await user.click(await screen.findByRole('menuitem', { name: 'Archive' }))
+  await user.click(await screen.findByRole('button', { name: 'Archive' }))
   await user.click(await screen.findByRole('button', { name: 'Archived' }))
   expect((await screen.findAllByText('Meridian')).length).toBeGreaterThan(0)
   expect(screen.queryByText('No archived projects')).toBeNull()
@@ -128,4 +130,23 @@ test('R4-09: the All projects badge counts every project, like the header', asyn
   show([], 378)
   expect(await screen.findByRole('combobox', { name: 'View' })).toBeTruthy()
   expect(screen.getByRole('combobox', { name: 'View' }).textContent).toContain('All projects 378')
+})
+
+test('J and K move the open panel to the next and the previous project', async () => {
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
+    if (/\/insights/.test(url.pathname)) return Response.json({ problems: [], improvements: [], due: [] })
+    if (/\/portfolio/.test(url.pathname)) {
+      const projects = [{ ...row, id: 'p1', name: 'Alpha site' }, { ...row, id: 'p2', name: 'Beta app', rank: 2 }]
+      return Response.json({ period: '2026-Q4', days_left: 10, starts_in: 0, can_rank: true, projects, counts: { total: 2, on_track: 2, at_risk: 0, done: 0 }, objectives: [], on_track: 1, results: 0, members: [], sum: { projects: 2, value: 0, cost: 0, roi: null } })
+    }
+    return Response.json({ items: [], next_cursor: null, comments: [] })
+  }) as unknown as typeof fetch
+  const user = userEvent.setup()
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects?project=p1' })
+  expect((await screen.findAllByText('Project 1 of 2')).length).toBeGreaterThan(0)
+  await user.keyboard('j')
+  expect((await screen.findAllByText('Project 2 of 2')).length).toBeGreaterThan(0)
+  await user.keyboard('k')
+  expect((await screen.findAllByText('Project 1 of 2')).length).toBeGreaterThan(0)
 })

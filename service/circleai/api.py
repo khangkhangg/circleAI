@@ -202,7 +202,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.workload_route(method, path, reader, user)
         if match := re.fullmatch(r"projects/([\w-]+)/import/(preview|run|[\w-]+)", path):
             return self.import_route(method, match, reader)
-        if re.match(r"(comments|objectives|key-results|check-ins|moves|teams|periods|portfolio|insights|my-year)(/|$)|projects/[\w-]+/(rank-move|value|serves|archive)$", path):
+        if re.match(r"(comments|objectives|key-results|check-ins|moves|teams|periods|portfolio|insights|my-year|channel-projects)(/|$)|projects/[\w-]+/(rank-move|value|serves|archive|complete|team)$", path):
             return self.planning_route(method, path, reader, user)
         if match := re.fullmatch(r"projects/([\w-]+)/releases(?:/([\w-]+)(/scope)?)?", path):
             return self.releases_route(method, match, reader, user)
@@ -630,7 +630,7 @@ class Handler(BaseHTTPRequestHandler):
             case ("POST", ["periods", period, "reopen"]):
                 objectives.reopen(db, reader, period)
             case ("GET", ["portfolio"]):
-                return portfolio.portfolio(base(), self.query.get("period"), only=self.query.get("project"), archived=self.query.get("archived") == "1")
+                return portfolio.portfolio(base(), self.query.get("period"), only=self.query.get("project"), archived=self.query.get("archived") == "1", cursor=self.query.get("cursor"))
             case ("GET", ["insights"]):
                 return portfolio.insights(base(), self.query.get("period"))
             case ("POST", ["insights", "hide"]):
@@ -641,8 +641,16 @@ class Handler(BaseHTTPRequestHandler):
                 portfolio.set_value(base(), found, body, name)
             case ("PATCH", ["projects", found, "serves"]):
                 portfolio.set_serves(base(), found, body)
+            case ("PATCH", ["projects", found, "team"]):
+                return portfolio.set_team(base(), found, body)
+            case ("GET", ["channel-projects"]):
+                return {"channels": portfolio.channel_projects(db, reader)}
+            case ("PATCH", ["channel-projects", channel_id]):
+                return portfolio.set_channel_project(base(), channel_id, body)
             case ("PATCH", ["projects", found, "archive"]):
                 portfolio.set_archived(base(), found, body)
+            case ("PATCH", ["projects", found, "complete"]):
+                portfolio.set_completed(base(), found, body)
             case _:
                 raise Refused(404, "Not found")
         return {"ok": True}

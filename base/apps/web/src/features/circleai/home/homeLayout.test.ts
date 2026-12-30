@@ -6,7 +6,7 @@ const scope = await read('./ScopeSection.tsx')
 const lists = await read('../components/lists.tsx')
 
 test('the progress bar fills the width under the count, with the launch date on the right of the count', () => {
-  expect(page).toMatch(/ProgressBar done=\{done\.length\}[^>]*fill plain className="w-full"/)
+  expect(page).toMatch(/ProgressBar done=\{counted\.done\}[^>]*fill plain className="w-full"/)
   expect(page).toContain('justify-between gap-4')
 })
 

@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Switch } from '@/components/ui/switch'
+import { ai } from '../work/api'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useCurrentUser } from '@/features/auth/api'
 import { ObjectiveChips } from './ObjectiveChips'
@@ -22,7 +23,7 @@ import { EmptyState, LoadFailure, PageLoading } from '../components/states'
 import { ChevronDownIcon, PlusIcon } from '../shell/icons'
 import { useRailWhile } from '../shell/panelRail'
 import { PANEL } from '../work/work'
-import { usePlanning, useSave, type InsightList, type Portfolio, type ProjectFacts } from './api'
+import { usePlanning, useSave, type InsightList, type Portfolio, type ProjectFacts, type Team } from './api'
 import { Choose, PageHeader } from './common'
 import { Timeline } from './PortfolioTimeline'
 import { fitZoom, periodStart, type Zoom } from './timeline'
@@ -44,6 +45,16 @@ export function ProjectsPage() {
   const [archived, setArchived] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const found = usePlanning<Portfolio>(workspace.id, `portfolio?period=${period}${archived ? '&archived=1' : ''}`)
+  const listKey = `${period}${archived ? '&archived=1' : ''}`
+  // rows past the first 50, read page by page and dropped when the period or the archive switch changes
+  const [more, setMore] = useState<{ key: string; rows: ProjectFacts[]; next: string | null }>({ key: '', rows: [], next: null })
+  const extra = more.key === listKey ? more.rows : []
+  const next = extra.length ? more.next : found.data?.next_cursor
+  const showMore = () =>
+    void ai<Portfolio>(`${workspace.id}/portfolio?period=${listKey}&cursor=${next}`).then(
+      (page) => setMore({ key: listKey, rows: [...extra, ...page.projects], next: page.next_cursor ?? null }),
+      () => toast.error(t('Try again')),
+    )
   const insights = usePlanning<InsightList>(workspace.id, `insights?period=${currentPeriod(new Date())}`).data
   const save = useSave(workspace.id)
   const archiveRemoval = useOptimisticRemove<ProjectFacts>()
@@ -52,11 +63,13 @@ export function ProjectsPage() {
   const archiveProject = (row: ProjectFacts, archived: boolean) => void archiveRemoval.remove({
     id: viewKey(row),
     item: row,
-    message: archived ? t('Archived') : t('Restored'),
+    message: archived ? t('Archived {name}', { name: row.name }) : t('Restored'),
     send: () => save.mutateAsync({ path: `projects/${row.id}/archive`, method: 'PATCH', body: { archived } }),
     restore: () => save.mutateAsync({ path: `projects/${row.id}/archive`, method: 'PATCH', body: { archived: !archived } }),
   })
   const [view, setView] = useState('all')
+  const [team, setTeam] = useState('all')
+  const teams = usePlanning<{ teams: Team[] }>(workspace.id, 'teams').data?.teams ?? []
   const [objectives, setObjectives] = useState<string[]>([])
   const [people, setPeople] = useState<string[]>([])
   const me = useCurrentUser().data?.id
@@ -111,7 +124,7 @@ export function ProjectsPage() {
     )
   }
   // Archive and Undo change the list at once; the server's list catches up after
-  const data = found.data && { ...found.data, projects: [...found.data.projects.filter((row) => !archiveRemoval.hidden.has(viewKey(row))), ...[...archiveRemoval.ghosts.values()].filter((row) => Boolean(row.archived) === archived)] }
+  const data = found.data && { ...found.data, projects: [...[...found.data.projects, ...extra].filter((row) => !archiveRemoval.hidden.has(viewKey(row))), ...[...archiveRemoval.ghosts.values()].filter((row) => Boolean(row.archived) === archived).filter((row) => team === 'all' || row.team_id === team)] }
   if (!data) {
     const early = single.data?.projects.find((row) => row.id === picked)
     return (
@@ -146,7 +159,7 @@ export function ProjectsPage() {
         </DropdownMenu>
       ) : undefined}
       project={{ id: row.id, rank: row.rank, name: row.name, serves: row.serves[0]?.name ?? (row.hidden_objective ? 'Not shown to you' : t('No objective')), more: Math.max(row.serves.length - 1, 0), done: row.done, total: row.total,
-        badge: BADGE[row.state], due: row.due ? due(row.due) : 'No due date', lead: row.lead?.name ?? '',
+        badge: row.completed ? 'completed' : BADGE[row.state], due: row.due ? due(row.due) : 'No due date', lead: row.lead?.name ?? '',
         value: money ? (row.value === null ? t('Not set') : amount(row.value, 'money')) : '', roi: money && row.roi !== null ? `${row.roi}%` : '', reason: row.reason ?? undefined }} />
   )
   const header = (key: SortKey, label: string, width: string) => <button type="button" className={`text-left ${width}`} onClick={() => setSort(sort === key ? 'rank' : key)}>{t(label)}{sort === key && key !== 'rank' ? <ChevronDownIcon className="inline size-3" /> : null}</button>
@@ -165,7 +178,12 @@ export function ProjectsPage() {
                 <Button variant="ghost" onClick={() => { setObjectives([]); setPeople([]) }}>{t('Clear filters')}</Button>
               </p>
             ) : null}
-            {data.truncated ? <p className="text-sm text-muted-foreground">{t('Showing {n1} of {n2} projects', { n1: data.projects.length, n2: data.total_projects })}</p> : null}
+            {data.truncated && data.projects.length < (data.total_projects ?? 0) ? (
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            {t('Showing {n1} of {n2} projects', { n1: data.projects.length, n2: data.total_projects })}
+            {next ? <Button variant="ghost" onClick={showMore}>{t('Show more')}</Button> : null}
+          </p>
+        ) : null}
           </section>
           <Button variant="outline" className="self-start sm:hidden" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>{t('Filters')}</Button>
           <div className={cn('flex-wrap items-center gap-2 sm:flex', filtersOpen ? 'flex' : 'hidden')}>
@@ -173,6 +191,7 @@ export function ProjectsPage() {
             <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={Boolean(me) && people.includes(me!)} onCheckedChange={(on) => me && setPeople(on ? [...people, me] : people.filter((id) => id !== me))} />{t('Mine')}</label>
                 <div className="flex min-h-control items-center gap-2 text-sm"><span>{t('Owner')}</span><PeopleFilter people={peopleOn(data.projects)} picked={people} onChange={setPeople} /></div>
             {data.objectives.length ? <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={grouped} onCheckedChange={setGrouped} />{t('By objective')}</label> : null}
+            {teams.length ? <Choose label={t('Team')} value={team} onChange={setTeam} options={[['all', t('All teams')], ...teams.map((x) => [x.id, x.name] as [string, string])]} /> : null}
             <Choose label={t('Period')} value={period} onChange={(next) => setParams({ period: next })} options={periods(new Date()).map((item) => [item, periodName(item)])} />
             <div className="ml-auto flex flex-wrap items-center gap-2">
               {layout === 'timeline' ? (

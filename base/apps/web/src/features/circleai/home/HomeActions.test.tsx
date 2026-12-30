@@ -20,6 +20,7 @@ function open() {
       calls.push({ method, path: url.pathname, body: text ? JSON.parse(text) : null })
       return Response.json({ ok: true, id: 'n1' })
     }
+    if (url.pathname.endsWith('/releases')) return Response.json({ releases: [{ id: 'r1', name: 'v1', launch_date: '2030-12-31', status: 'planned', label: null, milestone_ids: [] }], history: [] })
     if (url.pathname.endsWith('/milestones')) return Response.json({ items: [{ id: 'm1', name: 'Launch', target_at: '2030-12-31', project_id: 'p1', position: 1, version: 1 }], next_cursor: null })
     if (url.pathname.endsWith('/statuses')) return Response.json({ items: [{ id: 'open', name: 'Todo', category: 'unstarted' }] })
     if (url.pathname.endsWith('/tasks')) return Response.json({ items: [1, 2, 3, 4, 5, 6, 7, 8].map(task), next_cursor: null })
