@@ -1,80 +1,172 @@
-import { Button } from '@/components/ui/button'
+import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { toast } from 'sonner'
+import { cn } from 'cn'
+import { Button } from '@/components/ui/button'
+import { Switch } from '@/components/ui/switch'
+import { useCurrentUser } from '@/features/auth/api'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
-import { locale, t, tn } from '@/features/circleai/i18n'
-import { Avatar, StatusBadge, ViewSwitch } from '../components/labels'
+import { t, tn } from '@/features/circleai/i18n'
 import { CalendarIcon } from '../shell/icons'
-import { PaceBar } from '../components/okr'
 import { EmptyState, LoadFailure, PageLoading } from '../components/states'
 import { Choose, PageHeader } from './common'
-import { usePlanning, type Objective, type Objectives } from './api'
-import { BADGE } from './resultConstants'
-import { levelName } from './levels'
-import { LevelChip } from './LevelChip'
-import { type Scale, periodName, periodOf, periodsFor, scaleOf } from './words'
+import { usePlanning, useSave, type Lead, type Objective, type Objectives } from './api'
+import { AlignmentPanel } from './AlignmentPanel'
+import { AlignmentTree } from './AlignmentTree'
+import { buildTree, walk, type Scope, type TreeNode } from './alignmentNodes'
+import { CoverageCards } from './CoverageCards'
+import { LeadStack } from './LeadStack'
+import { NotAligned } from './NotAligned'
+import { periodName, periodOf, periods } from './words'
+import { usePanelEscape } from './panelEscape'
+import { usePanelMode } from './panelMode'
 
 const QUIET_DAYS = 14
 
-/** Alignment-1440: who contributes to which objective, as a tree from the company down. */
+type Over = { parent: Record<string, string>; link: Record<string, string[]> }
+const NONE: Over = { parent: {}, link: {} }
+
+/** Alignment: who contributes to which objective, from the company down. */
 export function AlignmentPage() {
   const { workspace } = useWorkspace()
-  const [params, setParams] = useSearchParams()
+  const [params] = useSearchParams()
   const period = params.get('period') ?? periodOf('quarter', new Date())
-  const scale = scaleOf(period)
-  const table = params.get('view') === 'table'
-  const go = (next: Record<string, string>) => setParams({ period, ...(table ? { view: 'table' } : {}), ...next })
   const found = usePlanning<Objectives>(workspace.id, `objectives?period=${period}`)
   if (found.isError) return <LoadFailure error={found.error as Error} onRetry={() => void found.refetch()} />
   if (!found.data) return <PageLoading title={t('Alignment')} />
-  const { objectives, teams, gone, within } = found.data
-  const ids = new Set(objectives.map((item) => item.id))
-  const below = (id: string | null) => objectives.filter((item) => (item.parent_id ?? null) === id)
-  const roots = objectives.filter((item) => item.level === 'company' && !item.parent_id)
-  const loose = objectives.filter((item) => item.level !== 'company' && !(item.parent_id && ids.has(item.parent_id)))
-  // Alignment-1440: what the children score, with the owner's reason when the parent is held off At risk
-  const childLine = (item: Objective) => {
-    const scores = below(item.id).flatMap((child) => (child.score === null ? [] : [(child.score / 100).toFixed(2)]))
-    if (scores.length === 0 && !item.risk_reason) return null
-    const reason = item.risk_reason ? ` ${(item.owner.name ?? '').split(' ')[0]}: "${item.risk_reason}"` : ''
-    return <span className="text-xs text-muted-foreground">{scores.length ? t('Children score {scores}.', { scores: new Intl.ListFormat(locale(), { type: 'conjunction' }).format(scores) }) : ''}{reason}</span>
+  return <Body data={found.data} period={period} />
+}
+
+function Body({ data, period }: { data: Objectives; period: string }) {
+  const { workspace } = useWorkspace()
+  const [, setParams] = useSearchParams()
+  const viewer = useCurrentUser().data?.id ?? ''
+  const save = useSave(workspace.id)
+  const mode = usePanelMode()
+  const [scope, setScope] = useState<Scope>('all')
+  const [leads, setLeads] = useState<string[]>([])
+  const [onlyLoose, setOnlyLoose] = useState(false)
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
+  const [picked, setPicked] = useState<{ key: string; id: string } | null>(null)
+  const [over, setOver] = useState<Over>(NONE)
+  const [seen, setSeen] = useState(data)
+  if (seen !== data) { setSeen(data); setOver(NONE) }
+  usePanelEscape(!!picked, () => setPicked(null))
+
+  // The changes the person made stay on screen until the server's answer arrives.
+  const objectives = useMemo(() => data.objectives.map((o) => ({
+    ...o,
+    parent_id: over.parent[o.id] ?? o.parent_id,
+    project_ids: [...o.project_ids, ...(over.link[o.id] ?? []).filter((id) => !o.project_ids.includes(id))],
+  })), [data.objectives, over])
+  const ids = new Set(objectives.map((o) => o.id))
+  const mine = scope === 'mine' ? [viewer] : leads
+  const roots = buildTree(data, objectives, scope, mine)
+  const loose = objectives.filter((o) => o.level !== 'company' && !(o.parent_id && ids.has(o.parent_id)) && (!mine.length || mine.includes(o.owner.id)))
+  const cov = data.coverage
+  const linked = Object.values(over.link).flat()
+  const looseProjects = mine.length ? [] : (cov?.not_aligned.projects ?? []).filter((p) => !linked.includes(p.id))
+  const coverage = cov && {
+    ...cov,
+    projects_serving: cov.projects_serving + cov.not_aligned.projects.filter((p) => linked.includes(p.id)).length,
+    team_with_parent: cov.team_with_parent + Object.keys(over.parent).filter((id) => data.objectives.find((o) => o.id === id)?.level === 'team' && !data.objectives.find((o) => o.id === id)?.parent_id).length,
   }
-  const quiet = objectives.filter((item) => item.key_results.some((result) => (result.quiet_days ?? 0) >= QUIET_DAYS)).length
-  // Alignment-1440: who the objective belongs to, as the board words it: Company, "Product team", or the owner's first name
-  const whose = (item: Objective) => item.level === 'person' ? (item.owner.name ?? '').split(' ')[0] : item.level === 'team' ? t('{name} team', { name: levelName(item, teams) }) : levelName(item, teams)
-  const row = (item: Objective, depth: number): React.ReactNode => (
-    <div key={item.id}>
-      <Link to={`/objectives?objective=${item.id}&period=${period}`} className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 border-b border-border py-2 hover:bg-hover" style={{ paddingLeft: `${depth * 2}rem` }}>
-        <span className="flex min-w-0 flex-1 basis-64 flex-col">
-          <span className="font-semibold wrap-break-word">{item.name}</span>
-          <span className="text-xs text-muted-foreground">{scale === 'year' && item.period ? `${periodName(item.period)}. ` : ''}{table && item.parent_id ? `${objectives.find((other) => other.id === item.parent_id)?.name}. ` : ''}{whose(item)}, {tn(item.key_results.length, '{count} key result', '{count} key results')}{item.project_ids?.length ? `, ${tn(item.project_ids.length, '{count} project', '{count} projects')}` : ''}</span>
-            {childLine(item)}
-        </span>
-        <span className="w-20 shrink-0"><LevelChip level={item.level} /></span>
-        {item.score === null ? <span className="w-28 text-xs text-muted-foreground">{t('No value yet')}</span> : <span className="w-28"><PaceBar percent={item.score} pace={gone} /></span>}
-        <span className="w-24">{item.state && BADGE[item.state] ? <StatusBadge kind={BADGE[item.state]![0]}>{BADGE[item.state]![1]}</StatusBadge> : null}</span>
-        <span className="w-20 text-right text-xs text-muted-foreground">{tn(item.people, '{count} person', '{count} people')}</span>
-        <Avatar name={item.owner.name ?? ''} />
-      </Link>
-      {table ? null : below(item.id).map((child) => row(child, depth + 1))}
-    </div>
-  )
+
+  const shown = { objectives: new Set<string>(), projects: new Set<string>() }
+  walk(roots, (n) => (n.kind === 'objective' ? shown.objectives.add(n.objective.id) : n.kind === 'project' ? shown.projects.add(n.name) : null))
+  loose.forEach((o) => shown.objectives.add(o.id))
+  looseProjects.forEach((p) => shown.projects.add(p.name))
+  const none = shown.objectives.size === 0 && shown.projects.size === 0
+
+  const leadList: Lead[] = useMemo(() => {
+    const byId = new Map<string, Lead>()
+    data.objectives.forEach((o) => {
+      const lead = byId.get(o.owner.id) ?? { id: o.owner.id, name: o.owner.name ?? '', projects: 0, objectives: 0 }
+      byId.set(o.owner.id, { ...lead, objectives: lead.objectives + 1, projects: lead.projects + o.project_ids.length })
+    })
+    return [...byId.values()]
+  }, [data.objectives])
+
+  const patch = (o: Objective, body: object, onFail: () => void) => save.mutate({ path: `objectives/${o.id}`, method: 'PATCH', body }, { onError: onFail })
+  const setParent = (o: Objective, parent: Objective) => {
+    setOver((prev) => ({ ...prev, parent: { ...prev.parent, [o.id]: parent.id } }))
+    patch(o, { parent_id: parent.id }, () => setOver(NONE))
+    toast(t('{name} now serves {parent}.', { name: o.name, parent: parent.name }), { action: { label: t('Undo'), onClick: () => {
+      setOver((prev) => ({ ...prev, parent: Object.fromEntries(Object.entries(prev.parent).filter(([id]) => id !== o.id)) }))
+      patch(o, { parent_id: o.parent_id ?? null }, () => undefined)
+    } } })
+  }
+  const link = (project: { id: string; name: string }, o: Objective) => {
+    setOver((prev) => ({ ...prev, link: { ...prev.link, [o.id]: [...(prev.link[o.id] ?? []), project.id] } }))
+    patch(o, { project_ids: [...o.project_ids, project.id] }, () => setOver(NONE))
+    const message = coverage
+      ? t('Linked {project} to {objective}. {n} of {total} projects serve an objective.', { project: project.name, objective: o.name, n: coverage.projects_serving + 1, total: coverage.projects_total })
+      : t('Linked {project} to {objective}.', { project: project.name, objective: o.name })
+    toast(message, { action: { label: t('Undo'), onClick: () => {
+      setOver((prev) => ({ ...prev, link: { ...prev.link, [o.id]: (prev.link[o.id] ?? []).filter((id) => id !== project.id) } }))
+      patch(o, { project_ids: o.project_ids }, () => undefined)
+    } } })
+  }
+
+  const clear = () => { setLeads([]); setScope('all'); setOnlyLoose(false) }
+  const quiet = data.objectives.filter((o) => o.key_results.some((kr) => (kr.quiet_days ?? 0) >= QUIET_DAYS)).length
+  const toggle = (key: string) => setCollapsed((prev) => { const next = new Set(prev); if (!next.delete(key)) next.add(key); return next })
+  const onPick = (n: TreeNode) => setPicked({ key: n.key, id: n.objective.id })
+  const periodOptions = [...new Set([period, ...periods(new Date()).filter((p) => /-Q/.test(p))])].map((p): [string, string] => [p, periodName(p)])
+  const count = (n: number, word: string) => tn(n, `{count} ${word}`, `{count} ${word}s`)
+  const panelObjective = picked ? objectives.find((o) => o.id === picked.id) : undefined
+  const targets = objectives.filter((o) => o.level !== 'person')
+  const empty = data.objectives.length === 0
+
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <PageHeader page="alignment" />
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-4">
-        <h1 className="text-xl font-semibold">{t('Alignment, {period}', { period: periodName(period) })}</h1>
-        <p className="text-sm text-muted-foreground">{t('Who contributes to which objective. A parent score is the average of its children. One child at risk makes the parent At risk unless the owner writes a reason.')}</p>
-        <div className="flex flex-wrap items-center gap-3">
-          <ViewSwitch label={t('Period length')} value={scale} onChange={(next) => go({ period: periodOf(next as Scale, new Date()) })} views={[{ id: 'month', label: t('Month') }, { id: 'quarter', label: t('Quarter') }, { id: 'year', label: t('Year') }]} />
-          <Choose label={t('Period')} value={period} onChange={(next) => go({ period: next })} options={periodsFor(scale, new Date()).map((item): [string, string] => [item, periodName(item)])} />
-          <ViewSwitch label={t('Layout')} value={table ? 'table' : 'tree'} onChange={(next) => setParams({ period, ...(next === 'table' ? { view: 'table' } : {}) })} views={[{ id: 'tree', label: t('Tree') }, { id: 'table', label: t('Table') }]} />
+    <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <PageHeader page="alignment" />
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
+          <div className="flex flex-col gap-3 px-6 pt-4">
+            <h1 className="text-xl font-semibold">{coverage ? t('{n} of {total} projects serve an objective', { n: coverage.projects_serving, total: coverage.projects_total }) : t('Alignment, {period}', { period: periodName(period) })}</h1>
+            <p className="text-sm text-muted-foreground">{t('{period}, {days}. Company objectives down to team objectives, projects and key results.', { period: periodName(period), days: tn(data.days_left, '{count} day left', '{count} days left') })}</p>
+            {coverage && !empty ? <CoverageCards coverage={coverage} objectives={loose.length} projects={looseProjects.length} objectivesTotal={data.objectives.length} /> : null}
+          </div>
+          <div className="sticky top-0 z-10 flex flex-col gap-2 border-b border-border bg-background px-6 py-2">
+            <div className="flex items-center justify-between gap-4">
+              <p aria-live="polite" className="text-sm">{t('Showing {objectives} and {projects}', { objectives: count(shown.objectives.size, 'objective'), projects: count(shown.projects.size, 'project') })}</p>
+              <LeadStack leads={leadList} selected={leads} viewerId={viewer} onToggle={(id) => setLeads((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))} onClear={() => setLeads([])} />
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <Choose label={t('Scope')} value={scope} onChange={(v) => setScope(v as Scope)} options={[
+                ['all', t('All levels {n}', { n: objectives.length })], ['company', t('Company objectives {n}', { n: objectives.filter((o) => o.level === 'company').length })],
+                ['team', t('Team objectives {n}', { n: objectives.filter((o) => o.level === 'team').length })], ['mine', t('Objectives I lead {n}', { n: objectives.filter((o) => o.owner.id === viewer).length })],
+              ]} />
+              <Choose label={t('Period')} icon={<CalendarIcon className="size-4" aria-hidden />} value={period} onChange={(next) => setParams({ period: next })} options={periodOptions} />
+              <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={onlyLoose} onCheckedChange={setOnlyLoose} />{t('Not aligned only')}</label>
+            </div>
+          </div>
+          <div className="flex flex-col gap-4 px-6 pb-6">
+            {empty ? (
+              <EmptyState title={t('No objectives for {n1}', { n1: periodName(period) })} sentence={t('An objective says what you want to reach. Its key results are the numbers that show it.')}
+                action={<Button render={<Link to={`/objectives?period=${period}&new=1`} />} nativeButton={false}>{t('New objective')}</Button>} />
+            ) : none ? (
+              <EmptyState title={t('Nothing matches these filters')} sentence={t('Remove a lead or widen the scope.')} action={<Button onClick={clear}>{t('Clear filters')}</Button>} />
+            ) : (
+              <>
+                {onlyLoose ? null : <AlignmentTree roots={roots} collapsed={collapsed} onToggle={toggle} picked={picked?.key ?? null} onPick={onPick} />}
+                {loose.length + looseProjects.length ? (
+                  <NotAligned objectives={loose} projects={looseProjects} targets={targets} onSetParent={setParent} onLink={link}
+                    parents={(o) => objectives.filter((c) => c.id !== o.id && (o.level === 'team' ? c.level === 'company' : c.level !== 'person'))} />
+                ) : null}
+              </>
+            )}
+            {quiet ? <p className="flex items-center gap-3 text-sm text-muted-foreground"><CalendarIcon className="size-4 shrink-0" aria-hidden />{tn(quiet, '{count} objective has no check-in for 14 days. It shows as Quiet.', '{count} objectives have no check-in for 14 days. They show as Quiet.')}</p> : null}
+          </div>
         </div>
-        {objectives.length === 0 ? <EmptyState title={t('No objectives for {n1}', { n1: periodName(period) })} sentence={scale === 'quarter' ? t('An objective says what you want to reach. Its key results are the numbers that show it.') : t('Objectives are set by quarter. Pick Quarter.')} action={<Button render={<Link to={`/objectives?period=${period}&new=1`} />} nativeButton={false}>{t('New objective')}</Button>} /> : null}
-        {within && objectives.length ? <p className="text-sm text-muted-foreground">{t('Objectives are set by quarter. Showing {period}.', { period: periodName(within) })}</p> : null}
-        <div>{(table ? objectives : roots).map((item) => row(item, 0))}</div>
-        {!table && loose.length ? <section><h2 className="text-sm text-muted-foreground">{t('Not aligned to a company objective')}</h2>{loose.map((item) => row(item, 0))}</section> : null}
-        {quiet ? <p className="flex items-center gap-3 text-sm text-muted-foreground"><CalendarIcon className="size-4 shrink-0" aria-hidden />{tn(quiet, '{count} objective has no check-in for 14 days. It shows as Quiet.', '{count} objectives have no check-in for 14 days. They show as Quiet.')}</p> : null}
       </div>
+      {panelObjective ? (
+        <>
+          <button type="button" tabIndex={-1} aria-hidden className={cn('fixed inset-0 z-20 bg-foreground/10', mode === 'overlay' ? '' : 'scrim-overlay-only')} onClick={() => setPicked(null)} />
+          <AlignmentPanel key={panelObjective.id} objective={panelObjective} objectives={objectives} data={data} period={period} onClose={() => setPicked(null)} />
+        </>
+      ) : null}
     </div>
   )
 }

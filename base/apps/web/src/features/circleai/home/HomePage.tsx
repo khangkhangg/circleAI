@@ -136,6 +136,8 @@ export function HomePage() {
   const [confirmArchive, setConfirmArchive] = useState(false)
   const me = useCurrentUser().data?.id
   const facts = planning.data?.projects.find((item) => item.id === projectId)
+  // Empty lines wait for both reads, so a cached or half-loaded page never claims 'none yet'
+  const settled = !planning.isPending && !home.isPending
   useEffect(() => { if (projectId) rememberProject(projectId) }, [projectId])
   useRailWhile(Boolean(picked.milestone || picked.line || showValue))
   // Home-error board
@@ -319,7 +321,7 @@ export function HomePage() {
 </div>{guest ? null : <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">{state.atRisk ? <StatusBadge kind="at-risk" /> : null}{state.reason ? <Link to={`/projects/${projectId}/work?show=${late.late ? 'overdue' : 'blocked'}`} className={link}>{state.reason}</Link> : null}</p>}<p className="flex flex-wrap items-center gap-x-4">
               {lines.length ? <Link to={`/projects/${projectId}/scope`} className={link}>{t('Scope:')} {scopeCounts(lines)}</Link> : null}
 {facts ? projectFlags(facts, ['late', 'links']) : null}
-              {facts?.needs_check_in ? <Link to="/objectives" className={link}>{tn(facts.needs_check_in, '{count} key result needs a check-in', '{count} key results need a check-in')}</Link> : facts?.serves.length ? <span className="text-muted-foreground">{t('No check-ins due')}</span> : null}
+              {facts?.needs_check_in ? <Link to="/objectives" className={link}>{tn(facts.needs_check_in, '{count} key result needs a check-in', '{count} key results need a check-in')}</Link> : settled && facts?.serves.length ? <span className="text-muted-foreground">{t('No check-ins due')}</span> : null}
             </p></div>{counted.total ? <ProgressBar done={counted.done} total={counted.total} count={false} fill plain className="w-full" /> : null}
             
             
@@ -335,7 +337,7 @@ export function HomePage() {
             // useSave already toasts a failure
             serveRemoval.remove({ id, item: facts.serves.find((one) => one.id === id), message: t('Removed from Serves'), send: () => put(ids.filter((x) => x !== id)), restore: () => put(ids), quiet: true })
           } : undefined} /> : null}
-        {facts && !facts.serves.length && !facts.can_value ? <p className="text-sm text-muted-foreground">{t('This project serves no objective yet')}</p> : null}
+        {settled && facts && !facts.serves.length && !facts.can_value ? <p className="text-sm text-muted-foreground">{t('This project serves no objective yet')}</p> : null}
           </section>
             <TeamLoadBlock workspaceId={work.workspace.id} role={work.workspace.role} projectId={projectId} />
       <QualityBlock workspaceId={work.workspace.id} projectId={projectId} guest={guest} />
@@ -398,7 +400,7 @@ export function HomePage() {
           {home.data?.can_edit ? <AddMilestone workspaceId={work.workspace.id} projectId={projectId} existing={work.milestones.map((item) => item.name)} /> : null}
           </section>
       ) : emptyMilestones}
-        <FinalFinding finding={facts?.finding} projectId={projectId} period={period} canEdit={home.data?.can_edit} loading={planning.isLoading} />
+        <FinalFinding finding={facts?.finding} projectId={projectId} period={period} canEdit={home.data?.can_edit} loading={!settled} />
           <ScopeSection loading={milestonesRead.isPending} projectId={projectId} home={home} action={action} features={groups.flatMap((group) => group.features)} onPick={(line) => setPicked({ line })} />
 
           {sinceList}

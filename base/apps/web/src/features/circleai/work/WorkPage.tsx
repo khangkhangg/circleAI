@@ -522,7 +522,7 @@ export function WorkPage() {
                   {nestRows(alone, work.all, folded).slice(0, expanded.has(id) ? undefined : ROW_CAP).map((item) => row(item, false))}
                 {!expanded.has(id) && nestRows(alone, work.all, folded).length > ROW_CAP ? <Button variant="ghost" onClick={() => setExpanded((old) => new Set(old).add(id))}>{t('Show {n1} more', { n1: nestRows(alone, work.all, folded).length - ROW_CAP })}</Button> : null}
                   {empty && !filtered && adding !== id ? (
-                <div className="flex min-h-row items-center gap-3 border-b border-border px-3 text-sm text-muted-foreground">
+                <div className="flex h-row items-center gap-3 border-b border-border px-3 text-sm text-muted-foreground">
                   <span>{t('No tasks yet')}</span>
                   {guest ? null : <Button variant="ghost" onClick={() => setAdding(id)}><PlusIcon />{t('Add task')}</Button>}
                 </div>
@@ -554,7 +554,7 @@ export function WorkPage() {
         gone={objectives?.gone ?? 0}
         linkProject={chip('project', projectId, work.project?.name ?? '', t('Link project'))}
       />}
-      {missing ? null : <div className={cn('flex items-center gap-2 whitespace-nowrap py-2', filtersOpen ? 'flex-wrap' : 'sm:flex-wrap')}>
+      {missing ? null : <div className={cn('flex items-center gap-2 py-2', 'flex-wrap')}>
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="outline">{t(VIEWS[preset])}<ChevronDownIcon /></Button>} />
             <DropdownMenuContent>

@@ -102,7 +102,7 @@ def matches(row, owner, lead, objective):
     """A project matches a lead when they lead it or own an objective it serves."""
     served = {o["id"] for o in row["serves"]}
     # "none" is the web's No objective choice: a row that serves no visible objective
-    if objective and not served & objective and not ("none" in objective and not served):
+    if objective and not served & objective and not ("none" in objective and not served and not row["hidden_objective"]):
         return False
     return not lead or (row["lead"] or {}).get("id") in lead or any(owner.get(i) in lead for i in served)
 
@@ -138,6 +138,7 @@ def project_rows(base, period, today, only=None, archived=False, meta=None, curs
     if lead or objective:
         # shortcut: filters slice the copy per request, O(rows) in memory, fine at 1000s of projects
         owner = {o["id"]: o["owner_id"] for o in objectives}
+        meta["no_objective"] = sum(1 for r in found if matches(r, owner, None, {"none"}))  # the same rule as the filter, so menu, headline and count line agree
         found = [r for r in found if matches(r, owner, lead, objective)]
         ok = {r["id"] for r in found}
         newest = [i for i in newest if i in ok]
@@ -272,7 +273,7 @@ def portfolio(base, period, today=None, only=None, archived=False, cursor=None, 
     results = [k for o in objectives for k in o["key_results"]]
     return {"period": period, "days_left": total - passed, "starts_in": max((start - today).days, 0),
             "can_rank": is_admin(base.reader), **more, "total": more["counts"]["total"], "projects": found,
-            "objectives": [{"id": o["id"], "name": o["name"], "project_ids": (ids := [i for i in o["project_ids"] if i in base.projects]), "projects": len(ids),
+            "objectives": [{"id": o["id"], "name": o["name"], "project_ids": (ids := [i for i in o["project_ids"] if i in base.projects]), "projects": len(ids), "level": o["level"], "period": o["period"],
                             "on_track": sum(k["state"] in ("on_track", "done") for k in o["key_results"]),
                             "results": len(o["key_results"])} for o in objectives],
             "on_track": sum(k["state"] in ("on_track", "done") for k in results), "results": len(results),
@@ -544,3 +545,24 @@ def hide(db, reader, body):
     until = None if body.get("forever") else str(body.get("period"))
     db.execute("INSERT OR REPLACE INTO insight_states VALUES (?, ?, ?)", (reader.workspace_id, key[:100], until))
     audit(db, reader.workspace_id, reader.user_id, "insight.hide", key[:100])
+
+
+def coverage(base, result):
+    """Alignment numbers for the objectives page, from the same projects the reader may open."""
+    visible = ranked(base, stored(base), False)
+    found = result["objectives"]
+    serving = {p for o in found for p in o["project_ids"]}
+    loose = [{"id": p["id"], "name": p["name"]} for p in visible if p["id"] not in serving]
+    team = [o for o in found if o["level"] == "team"]
+    return {
+        "projects_total": len(visible),
+        "projects_serving": len(visible) - len(loose),
+        "team_total": len(team),
+        "team_with_parent": sum(1 for o in team if o["parent_id"]),
+        "with_key_result": sum(1 for o in found if o["key_results"]),
+        "not_aligned": {
+            "objectives": sum(1 for o in found if o["level"] != "company" and not o["parent_id"] and not o["project_ids"]),
+            "projects": loose[:200],
+            "projects_count": len(loose),
+        },
+    }

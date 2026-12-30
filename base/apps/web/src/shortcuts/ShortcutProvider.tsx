@@ -76,6 +76,9 @@ function Engine({ store, bindings, onPending }: { store: CommandStore; bindings:
       event.defaultPrevented
       // a text field keeps its keys, except for the few commands made to work while typing
       || (isEditable(event.target) && !command.inInputs)
+      // a click in the page text leaves focus on the body: on /docs a bare letter is not a global command there
+      || (command.context === 'global' && command.id !== 'help.open' && event.target === document.body
+        && !event.ctrlKey && !event.metaKey && !event.altKey && window.location.pathname.startsWith('/docs'))
       || (command.context !== 'new-task' && command.id !== 'palette.open' && popupOpen()
         && !((command.context === 'pull' || command.id === 'help.open') && onlyPullOverlay()))
 

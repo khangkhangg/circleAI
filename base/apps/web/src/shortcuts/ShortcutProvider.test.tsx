@@ -229,3 +229,14 @@ test('a question mark opens the key list, but not while typing in an input', asy
   await user.keyboard('?')
   expect(calls).toEqual(['help'])
 })
+
+test('on a docs page a bare global key with nothing focused does not run, off docs it does', async () => {
+  const user = userEvent.setup()
+  window.history.pushState({}, '', '/docs/page-1')
+  mount(<Probe id="task.create" run={record('create')} />)
+  await user.keyboard('c')
+  expect(calls).toEqual([])
+  window.history.pushState({}, '', '/inbox')
+  await user.keyboard('c')
+  expect(calls).toEqual(['create'])
+})

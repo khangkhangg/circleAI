@@ -1155,7 +1155,7 @@ html[lang='vi'] .rank-col { width: 3.5rem; }
 /* Projects page: the table header sticks under the sticky filter header, whose height the page measures. */
 /* shadow under the sticky header block while rows scroll beneath it */
 @utility stuck-shadow {
-  box-shadow: var(--shadow-md);
+  box-shadow: 0 8px 12px -10px rgb(27 27 24 / 0.25);
 }
 
 /* the sticky header covers the top of the list: focus and scrollIntoView stop below it */

@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test'
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { InsightsPage } from './InsightsPage'
 
@@ -41,4 +41,40 @@ test('Try again shows the skeleton again while the retry runs', async () => {
   retried = true
   retry.click()
   await waitFor(() => expect(screen.getByRole('status', { name: 'Loading' })).toBeTruthy())
+})
+
+const row = (n: number) => ({
+  key: `k${n}`, title: `Late plan ${n}`, detail: 'Nothing moved', owner: null, action: 'project',
+  waiting_for: null, project_id: `p${n}`, result_id: null, objective_id: null, can_hide: false,
+})
+
+function serve(extra: Record<string, unknown>) {
+  globalThis.fetch = (async () =>
+    Response.json({
+      period: '2026-Q4', problems: Array.from({ length: 120 }, (_, i) => row(i)), improvements: [], due: [], objectives: [], projects: [],
+      ...extra,
+    })) as unknown as typeof fetch
+}
+
+test('a long list paints 50 rows and Show more adds the rest, the count stays whole', async () => {
+  serve({})
+  renderWithWorkspace(<InsightsPage />, { path: '/insights' })
+  expect(await screen.findByText('Late plan 0')).toBeTruthy()
+  expect(screen.queryByText('Late plan 50')).toBeNull()
+  expect(screen.getByText('120')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Show 70 more' }))
+  expect(screen.getByText('Late plan 119')).toBeTruthy()
+})
+
+test('a partial answer says how many projects are still being counted', async () => {
+  serve({ partial: true, skipped: 37 })
+  renderWithWorkspace(<InsightsPage />, { path: '/insights' })
+  expect(await screen.findByText('Still counting 37 projects. Numbers update on refresh.')).toBeTruthy()
+})
+
+test('a full answer has no counting hint', async () => {
+  serve({})
+  renderWithWorkspace(<InsightsPage />, { path: '/insights' })
+  await screen.findByText('Late plan 0')
+  expect(screen.queryByText(/Still counting/)).toBeNull()
 })

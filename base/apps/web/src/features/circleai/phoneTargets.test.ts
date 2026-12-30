@@ -71,3 +71,10 @@ test('RJ18: release scope is a full-height phone sheet with a full-width Save', 
 test('PD13: the phone panel header shows Back then the crumb or label', () => {
   expect(src('features/circleai/components/overlays.tsx')).toContain('crumb ?? <span')
 })
+
+test('the chat message menu rows are 44 px on touch, the empty Work row uses the data row height, the toolbar wraps', () => {
+  expect(src('features/chat/components/messages/MessageMenu.tsx')).toContain('touch:h-control')
+  const work = src('features/circleai/work/WorkPage.tsx')
+  expect(work).toContain('h-row items-center gap-3 border-b border-border px-3 text-sm text-muted-foreground')
+  expect(work).toContain("cn('flex items-center gap-2 py-2', 'flex-wrap')")
+})

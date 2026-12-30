@@ -475,7 +475,7 @@ export function InboxPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="flex h-header shrink-0 items-center border-b border-border px-6"><h1 className={PAGE_TITLE}>{t('Inbox')}</h1></header>
-      {tab === 'decide' ? <ToDecide bar={bar} /> : tab === 'tickets' ? <TicketsTab bar={bar} /> : tab === 'applied' ? <Applied bar={bar} /> : tab === 'assigned' ? <Mentions bar={bar} mentions={assigned} empty={t('Nothing is assigned to you.')} help={t('Tasks other people assign to you show here.')} /> : <Mentions bar={bar} mentions={mentions} empty={t('Nobody has mentioned you.')} />}
+      {tab === 'decide' ? <ToDecide bar={bar} /> : tab === 'tickets' ? <TicketsTab bar={bar} /> : tab === 'applied' ? <Applied bar={bar} /> : tab === 'assigned' ? <Mentions bar={bar} mentions={assigned} empty={t('Nothing is assigned to you.')} help={t('Tasks other people assign to you show here.')} /> : <Mentions bar={bar} mentions={mentions} empty={t('Nobody has mentioned you.')} help={t('Type @ in a doc or chat to mention someone.')} />}
     </div>
   )
 }

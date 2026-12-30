@@ -982,7 +982,14 @@ def swap(db, table, item, siblings, direction):
 
 def move(db, reader, objective_id, direction):
     objective = editable(db, reader, objective_id)
-    swap(db, "objectives", objective, objectives_of(db, reader, objective["period"]), direction)
+    siblings = objectives_of(db, reader, objective["period"])
+    if direction == "top":
+        # each row takes the position of the row above it, the moved row takes the first
+        ids = [objective["id"]] + [r["id"] for r in siblings if r["id"] != objective["id"]]
+        for row_id, pos in zip(ids, [r["position"] for r in siblings]):
+            db.execute("UPDATE objectives SET position = ? WHERE id = ?", (pos, row_id))
+    else:
+        swap(db, "objectives", objective, siblings, direction)
     audit(db, reader.workspace_id, reader.user_id, "objective.move", objective_id)
 
 

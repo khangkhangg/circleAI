@@ -937,7 +937,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
       ) : null}
       <Textarea
         rows={1}
-        className="mb-2 h-auto w-full rounded-none min-h-0 resize-none overflow-hidden border-0 bg-transparent p-0 doc-title font-bold text-foreground shadow-none outline-none placeholder:text-muted-foreground/70 focus:outline-none focus-visible:ring-0 max-[899px]:mb-2 dark:bg-transparent"
+        className="mb-2 h-auto w-full rounded-none min-h-0 resize-none overflow-hidden border-0 bg-transparent p-0 doc-title font-bold text-foreground shadow-none outline-none placeholder:text-muted-foreground/70 focus:outline-none focus-visible:ring-0 focus-visible:shadow-[0_1px_0_0_var(--border)] max-[899px]:mb-2 dark:bg-transparent"
         data-keep-font-size
         title={title}
         value={title}
@@ -1296,6 +1296,8 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
           <div
             data-print-root=""
             onMouseDown={(event) => editorRef.current?.selectBlockBeside(event.nativeEvent)}
+            // the blank space below the last block puts the caret at the end of the page
+            onClick={(event) => { if (event.target === event.currentTarget) editorRef.current?.focusEnd() }}
             // The peek is narrow: room for the editor's block handles (-54px) on both sides.
             className={cn('min-h-0 flex-1 overflow-x-hidden overflow-y-auto', fullWidth ? 'px-0' : 'px-6', 'pt-8 pb-24 max-[899px]:px-3 max-[899px]:pt-[18px] max-[899px]:pb-14', peek && 'px-[60px]')}
           >

@@ -12,6 +12,7 @@ import { ai } from '../work/api'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useCurrentUser } from '@/features/auth/api'
 import { ObjectiveChips, ObjectivePicker } from './ObjectiveChips'
+import { NO_OBJECTIVE } from './filters'
 import { LeadStack } from './LeadStack'
 import { rememberProject } from '../palette/lastProject'
 import { usePanelMode } from './panelMode'
@@ -88,19 +89,23 @@ export function ProjectsPage() {
   const headRef = useRef<HTMLDivElement>(null)
   const [stuck, setStuck] = useState(false)
   const loaded = found.data !== undefined
+  const listed = Boolean(found.data?.projects.length)
   // the table header sticks right under this block, so its height is a CSS variable on the scroller
   useEffect(() => {
     const head = headRef.current
     const box = scrollerRef.current
     if (!head || !box || typeof ResizeObserver === 'undefined') return
+    // the column header comes and goes with the width, so it is watched too
+    const sticky = box.querySelector('.proj-sticky')
     const watch = new ResizeObserver(() => {
       box.style.setProperty('--proj-head-h', `${head.offsetHeight}px`)
       // rows scroll or take focus below the header block and the column header, so both count
-      box.style.setProperty('--proj-top-h', `${head.offsetHeight + (box.querySelector('.proj-sticky')?.clientHeight ?? 0)}px`)
+      box.style.setProperty('--proj-top-h', `${head.offsetHeight + (sticky?.clientHeight ?? 0)}px`)
     })
     watch.observe(head)
+    if (sticky) watch.observe(sticky)
     return () => watch.disconnect()
-  }, [loaded, phone])
+  }, [loaded, phone, listed])
   const onScroll = () => {
     const head = headRef.current
     const box = scrollerRef.current
@@ -271,11 +276,11 @@ export function ProjectsPage() {
   const controls = (
     <>
             <Choose label={t('View')} value={view} onChange={setView} options={[['all', t('All projects {length}', { length: data.counts?.total ?? data.projects.length })], ['risk', t('At risk {length}', { length: data.projects.filter((row) => row.state === 'at_risk').length })], ['none', t('No objective {length}', { length: data.projects.filter((row) => !row.serves.length).length })]]} />
-      <ObjectivePicker objectives={data.objectives} rows={data.projects} picked={objectives} onChange={(ids) => setIds('objective', ids)} />
+      <ObjectivePicker objectives={data.objectives} rows={data.projects} none={data.no_objective} picked={objectives} onChange={(ids) => setIds('objective', ids)} />
             {teams.length ? <Choose label={t('Team')} value={team} onChange={setTeam} options={[['all', t('All teams')], ...teams.map((x) => [x.id, x.name] as [string, string])]} /> : null}
             <Choose label={t('Period')} value={period} onChange={(next) => setParam('period', next, false)} options={periods(new Date()).map((item) => [item, periodName(item)])} />
         <Button variant="ghost" onClick={() => setArchived(!archived)}>{archived ? t('Back to projects') : t('Archived')}</Button>
-            {data.objectives.length ? <label className="flex min-h-control items-center gap-2 text-sm"><Switch checked={grouped} onCheckedChange={setGrouped} />{t('By objective')}</label> : null}
+            {data.objectives.length ? <label className="flex min-h-control items-center gap-2 whitespace-nowrap text-sm"><Switch checked={grouped} onCheckedChange={setGrouped} />{t('By objective')}</label> : null}
     </>
   )
   const filtered = people.length > 0 || objectives.length > 0 || team !== 'all' || period !== currentPeriod(new Date())
@@ -287,7 +292,9 @@ export function ProjectsPage() {
       return next
     }, { replace: true })
   }
-  const counts = { n1: data.projects.length, n2: data.total_projects ?? data.projects.length }
+  // No objective counts the projects that serve none, so the line, the headline and the menu say one number
+  const noneOnly = objectives.length === 1 && objectives[0] === NO_OBJECTIVE
+  const counts = { n1: data.projects.length, n2: (noneOnly ? data.counts?.total : data.total_projects) ?? data.projects.length }
   const lead = (leads: { id: string; name: string }[]) => leads.find((item) => item.id === people[0])?.name ?? ''
   const countLine = !people.length ? t('Showing {n1} of {n2} projects', counts)
     : people.length === 1 ? t('Showing {n1} of {n2} projects for {name}', { ...counts, name: lead(data.leads ?? []) })
@@ -302,7 +309,7 @@ export function ProjectsPage() {
             <h1 className="text-xl font-semibold">{projectLine(data)}</h1>
             <div className="flex items-center justify-between gap-4"><p className="text-sm text-muted-foreground">{periodName(period)}{data.starts_in ? '' : t(', {n1} left', { n1: count(data.days_left, 'day') })}.{data.results ? t(' {on_track} of {n2} on track.', { on_track: data.on_track, n2: count(data.results, 'key result') }) : ''}</p></div>
         </section>
-        <div ref={headRef} className={cn('sticky top-0 z-20 -mx-6 flex flex-col gap-2 bg-background px-6 py-2', stuck && 'stuck-shadow')}>
+        <div ref={headRef} className={cn('sticky top-0 z-20 -mx-6 flex flex-col gap-1.5 bg-background px-6 py-1.5', stuck && 'stuck-shadow')}>
           <div className="flex items-center justify-between gap-4">
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               {found.isPlaceholderData ? t('Updating…') : countLine}
@@ -326,7 +333,7 @@ export function ProjectsPage() {
               </div>
             </div>
           ) : (
-            <div className="flex flex-nowrap items-center gap-2 overflow-x-auto">
+            <div className="flex flex-nowrap items-center gap-2 overflow-x-auto [scrollbar-width:none]">
               {controls}
               <div className="ml-auto flex shrink-0 items-center gap-2">
               {layout === 'timeline' ? (
@@ -364,7 +371,7 @@ export function ProjectsPage() {
           ) : layout === 'timeline' ? <Timeline data={data} rows={rows} compact={Boolean(selected) && !overlay && layout !== 'timeline'} sections={grouped ? byObjective(data, rows) : undefined} zoom={zoom} onOpen={setPicked} /> : (
             <div className={cn('@container flex flex-col', found.isPlaceholderData && 'opacity-85')} aria-busy={found.isPlaceholderData || loadingMore}>
               <div className={cn('proj-sticky proj-cols @max-2xl:hidden! bg-sunken px-2 py-1 text-xs font-medium text-muted-foreground', money && !compact && 'proj-cols-money', compact && 'proj-cols-compact')}>
-                {header('rank', 'Rank', 'w-8 touch:w-11 [html[lang=vi]_&]:w-16')}<span className="w-44 @max-5xl:flex-1">{t('Project')}</span><span className="min-w-0 flex-1 @max-5xl:hidden">{compact ? null : t('Serves')}</span>{header('progress', t('Progress'), 'w-24')}{header('state', 'State', 'w-24')}{header('due', t('Due'), 'w-24')}{compact ? null : <span className="w-16 truncate whitespace-nowrap @max-5xl:hidden">{t('Lead')}</span>}
+                {header('rank', 'Rank', 'w-8 touch:w-11 [html[lang=vi]_&]:w-16')}<span className="w-44 @max-5xl:flex-1">{t('Project')}</span><span className="min-w-0 flex-1 @max-5xl:hidden">{compact ? null : t('Serves')}</span>{header('progress', t('Progress'), 'w-24')}{header('state', 'State', 'w-24')}{header('due', t('Due'), 'w-24')}{compact ? null : <span className="w-16 truncate whitespace-nowrap @max-3xl:hidden">{t('Lead')}</span>}
                 {money && !compact ? <><span className="w-20 text-right @max-5xl:hidden">{t('Value')}</span>{header('roi', 'ROI', 'w-10 @max-5xl:hidden')}</> : null}
               </div>
               {grouped ? (

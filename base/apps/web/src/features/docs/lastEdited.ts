@@ -23,6 +23,11 @@ function plural(count: number, one: string, other: string): string {
   return tn(count, one, other)
 }
 
+/** "Sep 5, 14:32": date and time, to tell same-day pages apart. */
+export function editedStamp(at: number): string {
+  return new Date(at).toLocaleString(dateLocale(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+}
+
 /** "just now", "5 minutes ago", "2 hours ago", "3 days ago", or "on Sep 5" for older edits. */
 export function relativeEditTime(at: number, now: number): string {
   const diff = Math.max(0, now - at)

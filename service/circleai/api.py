@@ -598,7 +598,9 @@ class Handler(BaseHTTPRequestHandler):
             case ("POST", ["key-results", found, "move"]):
                 objectives.move_key_result(db, reader, found, body.get("direction"))
             case ("GET", ["objectives"]):
-                return objectives.view(base(), self.query.get("period"), with_tasks=bool(self.query.get("tasks")))
+                found = base()
+                result = objectives.view(found, self.query.get("period"), with_tasks=bool(self.query.get("tasks")))
+                return {**result, "coverage": portfolio.coverage(found, result)}
             case ("POST", ["objectives"]):
                 return objectives.add(db, reader, body)
             case ("PATCH", ["objectives", found]):

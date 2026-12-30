@@ -144,3 +144,24 @@ describe('contrast of dim and fallback states', () => {
     expect(page).toContain('aria-busy={found.isPlaceholderData || loadingMore}')
   })
 })
+
+describe('header numbers from the board', () => {
+  const css = readFileSync(join(import.meta.dir, '../../../index.css'), 'utf8')
+
+  test('the stuck shadow is the board value and the lead avatars keep a ring between them', () => {
+    expect(css).toContain('box-shadow: 0 8px 12px -10px rgb(27 27 24 / 0.25);')
+    expect(readFileSync(join(import.meta.dir, 'LeadStack.tsx'), 'utf8')).toContain('ring-2 ring-background')
+  })
+
+  test('the Lead column shows from 48rem, not only from 64rem', () => {
+    const row = readFileSync(join(import.meta.dir, '../components/okr.tsx'), 'utf8')
+    expect(row).toContain('text-muted-foreground @max-3xl:hidden')
+    expect(readFileSync(join(import.meta.dir, 'ProjectsPage.tsx'), 'utf8')).toContain('whitespace-nowrap @max-3xl:hidden')
+  })
+
+  test('the chip row stays one line of 28 px chips', () => {
+    render(<ObjectiveChips objectives={objectives} picked={['o1']} onChange={() => {}} />)
+    expect(screen.getByRole('group', { name: 'Objectives' }).className).toContain('flex-nowrap')
+    expect(screen.getByRole('button', { name: 'Remove Grow' }).className).toContain('h-7')
+  })
+})

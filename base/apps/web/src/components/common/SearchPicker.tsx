@@ -30,6 +30,8 @@ export interface SearchPickerOption {
   badge?: ReactNode
   /** Muted text at the end of the row. */
   hint?: ReactNode
+  /** A muted second line under the label, to tell apart rows that share a name. */
+  detail?: string
   /** Rows with the same group sit under one heading, in first-seen order. */
   group?: string
 }
@@ -139,6 +141,7 @@ export function SearchPicker({
                       <span title={option.label} className="min-w-0 flex-1 wrap-break-word">
                     {mark(option.label, query)}
                     {option.badge}
+                    {option.detail ? <span className="block text-xs text-muted-foreground">{option.detail}</span> : null}
                   </span>
                       {option.hint ? <span className="max-w-1/2 shrink-0 line-clamp-2 wrap-break-word text-xs text-muted-foreground tabular-nums">{option.hint}</span> : null}
                     </CommandItem>

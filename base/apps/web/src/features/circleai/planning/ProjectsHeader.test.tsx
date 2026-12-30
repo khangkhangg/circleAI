@@ -36,7 +36,7 @@ const me = {
 }
 
 /** Stubs the service. `calls` is every request as "METHOD path body", `urls` is each list request's query. */
-function serve({ rankFails = false, empty = '', holdLead = false, holdMove = false, pages = false } = {}) {
+function serve({ rankFails = false, empty = '', holdLead = false, holdMove = false, pages = false, twins = '' } = {}) {
   let release = () => {}
   const gate = new Promise<void>((resolve) => { release = resolve })
   let moved = false
@@ -67,7 +67,7 @@ function serve({ rankFails = false, empty = '', holdLead = false, holdMove = fal
       return Response.json({
         period: '2026-Q4', days_left: 10, starts_in: 0, can_rank: true, projects,
         counts: { total: projects.length, on_track: projects.length, at_risk: 0, done: 0 },
-        objectives, on_track: 1, results: 0, members: [], sum: { projects: 1, value: 0, cost: 0, roi: null },
+        objectives: twins ? [...objectives, { ...objectives[0], id: twins, level: 'team', period: '2026-Q3' }] : objectives, no_objective: 7, on_track: 1, results: 0, members: [], sum: { projects: 1, value: 0, cost: 0, roi: null },
         leads, total_projects: 40, truncated: false, next_cursor: pages && !cursor ? 'c2' : null,
       })
     }
@@ -323,4 +323,61 @@ test('on a phone the Filters button opens a dialog that keeps Tab inside and Esc
   await user.keyboard('{Escape}')
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   await waitFor(() => expect(document.activeElement).toBe(button))
+})
+
+test('the objective menu is biggest first and No objective shows the service count', async () => {
+  serve()
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects/' })
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'All objectives' }))
+  const options = screen.getAllByRole('option')
+  expect(options.map((option) => option.textContent?.replace(/\d.*/, ''))).toEqual(['Retention', 'Income', 'Grow', 'No objective'])
+  expect(options[3].textContent).toContain('7')
+})
+
+test('two objectives with one name tell themselves apart, one id shows once', async () => {
+  serve({ twins: 'o9' })
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects/' })
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'All objectives' }))
+  const grow = screen.getAllByRole('option').filter((option) => option.textContent?.startsWith('Grow'))
+  expect(grow).toHaveLength(2)
+  expect(grow.some((option) => option.textContent?.includes('Team, Q3 2026'))).toBe(true)
+  cleanup()
+  serve({ twins: 'o1' })
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects/' })
+  await user.click(await screen.findByRole('button', { name: 'All objectives' }))
+  expect(screen.getAllByRole('option').filter((option) => option.textContent?.startsWith('Grow'))).toHaveLength(1)
+})
+
+test('with No objective the count line shows the same total as the headline', async () => {
+  serve()
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects/?objective=none' })
+  expect(await screen.findByText('Showing 2 of 2 projects')).toBeTruthy()
+})
+
+test('a filter dropdown keeps room for a readable label', async () => {
+  serve()
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects/' })
+  expect((await screen.findByRole('combobox', { name: 'View' })).className).toContain('min-w-28')
+})
+
+test('the sticky header measures the column header too, so rows stay below both', async () => {
+  serve()
+  const seen: Element[] = []
+  globalThis.ResizeObserver = class {
+    callback: (entries: unknown[]) => void
+    constructor(callback: (entries: unknown[]) => void) { this.callback = callback }
+    observe(target: Element) { seen.push(target); this.callback([]) }
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver
+  const was = ['offsetHeight', 'clientHeight'].map((key) => [key, Object.getOwnPropertyDescriptor(HTMLElement.prototype, key)] as const)
+  Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get: () => 40 })
+  Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => 24 })
+  renderWithWorkspace(<ProjectsPage />, { path: '/projects/' })
+  const line = await screen.findByText('Showing 2 of 40 projects')
+  const scroller = line.closest('.overflow-y-auto') as HTMLElement
+  await waitFor(() => expect(scroller.style.getPropertyValue('--proj-top-h')).toBe('64px'))
+  expect(seen.some((element) => element.classList.contains('proj-sticky'))).toBe(true)
+  for (const [key, descriptor] of was) if (descriptor) Object.defineProperty(HTMLElement.prototype, key, descriptor); else delete (HTMLElement.prototype as unknown as Record<string, unknown>)[key]
 })

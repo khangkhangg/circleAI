@@ -631,6 +631,9 @@ test('content is live: a read-only preview until the first sync, then the live e
 
   act(() => collab.last().provider.connectAndSync())
   await editorMounted(view)
+  // the blank space below the last block puts the caret in the editor (the click lands on the scroller)
+  await userEvent.click(view.container.querySelector('[data-print-root]') as HTMLElement)
+  await waitFor(() => expect(document.activeElement?.closest('.ProseMirror')).not.toBeNull())
   const editorSection = view.container.querySelector('section:last-of-type') as HTMLElement
   await waitFor(() => expect(editorSection.textContent).toContain('Shared text'))
   expect(collabStatus(view).dataset.collabStatus).toBe('live')

@@ -77,6 +77,23 @@ export interface PageEditorHandle {
   insertAtCursor: (blocks: unknown[]) => void
   /** A press on the layout around the editor (the pane padding) beside a database block selects it. Whether it did. */
   selectBlockBeside: (event: globalThis.MouseEvent) => boolean
+  /** Caret at the end of the page. */
+  focusEnd: () => void
+}
+
+// a table or media block at the end gets an empty paragraph after it, so the caret can leave it
+const keepTrailingParagraph = (ed: PageEditorInstance) => {
+  const last = ed.document.at(-1)
+  if (ed.isEditable && last && ['table', 'image', 'video', 'audio', 'file'].includes(last.type)) {
+    ed.insertBlocks([{ type: 'paragraph' }], last, 'after')
+  }
+}
+
+/** The caret at the end of the last block, as a click on the blank space below it does. */
+const focusEnd = (ed: PageEditorInstance) => {
+  keepTrailingParagraph(ed)
+  ed.setTextCursorPosition(ed.document[ed.document.length - 1], 'end')
+  ed.focus()
 }
 
 /** Blocks selected as a whole by a press in the margin beside them. */
@@ -414,6 +431,7 @@ function PageEditorInner({
     () => ({
       getContent: () => toStoredContent(editor.document, fileScope),
       focus: () => editor.focus(),
+      focusEnd: () => focusEnd(editor),
       appendBlocks: (blocks) => {
         const last = editor.document.at(-1)
         if (!last) return
@@ -541,14 +559,6 @@ function PageEditorInner({
   }
 
   /** Cmd/Ctrl+Enter and Escape for fields that submit or cancel (comments, the new task dialog). */
-  // a table or media block at the end gets an empty paragraph after it, so the caret can leave it
-  const keepTrailingParagraph = (ed: typeof editor) => {
-    const last = ed.document.at(-1)
-    if (ed.isEditable && last && ['table', 'image', 'video', 'audio', 'file'].includes(last.type)) {
-      ed.insertBlocks([{ type: 'paragraph' }], last, 'after')
-    }
-  }
-
   const onKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
     // Tab in the last table cell adds a row and moves into it (Notion, Linear)
     if (event.key === 'Tab' && !event.shiftKey && editor.isEditable && !editor.getExtension(SuggestionMenu)?.shown()) {
@@ -729,7 +739,7 @@ function PageEditorInner({
         </ThemedBlockNoteView>
         {mountEditable && !placeholder ? (
           // The blank space below the last block puts the caret in a last paragraph, as Notion does
-          <div aria-hidden className="h-24 cursor-text" onClick={() => { keepTrailingParagraph(editor); editor.setTextCursorPosition(editor.document[editor.document.length - 1], 'end'); editor.focus() }} />
+          <div aria-hidden className="h-24 cursor-text" onClick={() => focusEnd(editor)} />
         ) : null}
         {zoomImage ? <ImageViewer attachment={zoomImage} onClose={() => setZoomImage(null)} /> : null}
       </div>

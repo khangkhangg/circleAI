@@ -17,6 +17,9 @@ import { Choose, PageHeader } from './common'
 import { count, currentPeriod, periodName, periods } from './words'
 import { t, lazy } from '@/features/circleai/i18n'
 
+/** A cold portfolio can list hundreds of rows; the page paints this many per section, the rest on request. */
+const CAP = 50
+
 const BUTTON = lazy(() => ({ project: t('Open project'), value: t('Add a value'), link: t('Link objective'), link_project: 'Link project', target: 'Set target' } as const))
 
 /** The page header shows at once; only the body waits for the data. */
@@ -65,6 +68,7 @@ export function InsightsPage() {
   const found = usePlanning<InsightList>(workspace.id, `insights?period=${period}`)
   const goals = usePlanning<Objectives>(workspace.id, `objectives?period=${period}`).data
   const save = useSave(workspace.id)
+  const [more, setMore] = useState<Record<string, boolean>>({})
   if (found.isError) return <InsightsFrame><Banner tone="error" action={<Button variant="outline" disabled={found.isFetching} onClick={() => void found.refetch()}>{found.isFetching ? <SpinnerIcon className="animate-spin" /> : null}{t('Try again')}</Button>}>{plainFailure(found.error)}</Banner></InsightsFrame>
   const data = found.data
   if (!data) return <InsightsFrame><InsightsSkeleton onRetry={() => void found.refetch()} /></InsightsFrame>
@@ -108,7 +112,7 @@ export function InsightsPage() {
   const section = (title: string, rows: Insight[]) => rows.length ? (
     <section aria-label={title} className="flex flex-col">
       <SectionHeader title={title} meta={String(rows.length)} />
-      {rows.map((row) => (
+      {(more[title] ? rows : rows.slice(0, CAP)).map((row) => (
         <InsightRow key={row.key} icon={title === 'Problems' ? <WarnIcon className="text-warn" /> : title === 'Improvements' ? <ArrowUpRightIcon /> : <CalendarIcon />} title={row.title} detail={row.detail} owner={row.owner?.name ?? ''}
           control={(
             <span className="flex items-center gap-2">
@@ -126,6 +130,7 @@ export function InsightsPage() {
           )}
           onOpen={() => open(row)} />
       ))}
+    {rows.length > CAP && !more[title] ? <Button type="button" variant="ghost" size="sm" className="self-start" onClick={() => setMore((was) => ({ ...was, [title]: true }))}>{t('Show {n} more', { n: rows.length - CAP })}</Button> : null}
     </section>
   ) : null
 
@@ -140,6 +145,7 @@ export function InsightsPage() {
         </div>
         {total ? null : <EmptyState title={t('Nothing needs you today')} sentence={t('No project is at risk and no key result is behind.')} action={<Button render={<Link to={'/objectives'} />} nativeButton={false}>{t('Objectives')}</Button>} />}
         {data.summary ? <p className="text-sm text-muted-foreground">{data.summary}</p> : null}
+          {data.partial ? <p className="text-sm text-muted-foreground">{t('Still counting {skipped} projects. Numbers update on refresh.', { skipped: data.skipped ?? 0 })}</p> : null}
         {section('Problems', data.problems)}
         {section('Improvements', data.improvements)}
         {section('Due soon', data.due)}

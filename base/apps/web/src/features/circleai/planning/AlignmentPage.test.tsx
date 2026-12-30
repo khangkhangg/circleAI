@@ -1,0 +1,119 @@
+import { afterEach, expect, test } from 'bun:test'
+import userEvent from '@testing-library/user-event'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { renderWithWorkspace } from '@/test/renderWithWorkspace'
+import { AlignmentPage } from './AlignmentPage'
+
+const original = globalThis.fetch
+afterEach(() => { cleanup(); globalThis.fetch = original })
+
+const hana = { id: 'u', name: 'Hana Kimura' }
+const maya = { id: 'm', name: 'Maya Okafor' }
+const kr = { id: 'k1', name: 'Tasks done', how: 'typed', unit: 'number', start: 0, target: 22, actual: 14, state: 'at_risk', percent: 64, expected: null, due: null, direction: 'up', project_id: 'p2', milestone_id: null, reason: null, history: [], owner: maya, source: null, can_type: true }
+const objective = (id: string, name: string, level: string, owner: object, extra: object = {}) => ({ id, name, level, team_id: null, parent_id: null, score: 50, state: 'on_track', people: 1, visible: 'everyone', on_track: 0, project_ids: [], owner, key_results: [], risk_reason: null, ...extra })
+const projects = ['Alpha', 'Beta', 'Gamma', 'Delta'].map((name, i) => ({ id: `p${i + 1}`, name }))
+
+/** A tiny server: it keeps what a PATCH changes, so the page can refetch the truth. */
+function serve(withCoverage = true) {
+  const objectives: Record<string, unknown>[] = [
+    objective('c1', 'Reduce churn', 'company', hana, { project_ids: ['p1'] }),
+    objective('t1', 'Deliver on time', 'team', maya, { parent_id: 'c1', project_ids: ['p2'], key_results: [kr] }),
+    objective('t2', 'Hire a fourth', 'team', maya),
+    objective('c2', 'Grow income', 'company', hana),
+  ]
+  const patches: string[] = []
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
+    if (url.pathname.endsWith('/auth/me')) return Response.json({ id: 'u', display_name: 'Hana Kimura', email: 'h@example.com' })
+    if (init?.method === 'PATCH') {
+      patches.push(`${url.pathname.split('/').pop()} ${init.body}`)
+      Object.assign(objectives.find((o) => url.pathname.endsWith(`/${o.id}`))!, JSON.parse(String(init.body)))
+      return Response.json({ ok: true })
+    }
+    if (/\/objectives$/.test(url.pathname)) {
+      const served = new Set(objectives.flatMap((o) => o.project_ids as string[]))
+      const loose = projects.filter((p) => !served.has(p.id))
+      const teams = objectives.filter((o) => o.level === 'team')
+      return Response.json({
+        period: '2026-Q4', start: '2026-10-01', end: '2026-12-31', days_left: 5, starts_in: 0, gone: 0, ended: false, closed: null, can_edit: true, can_reopen: false,
+        projects, members: [], objectives, teams: [], within: null,
+        coverage: withCoverage ? { projects_total: 4, projects_serving: 4 - loose.length, team_total: 2, team_with_parent: teams.filter((o) => o.parent_id).length, with_key_result: 1, not_aligned: { objectives: teams.filter((o) => !o.parent_id).length, projects: loose } } : undefined,
+      })
+    }
+    return Response.json({ ok: true, items: [] })
+  }) as typeof fetch
+  return patches
+}
+
+const show = () => renderWithWorkspace(<AlignmentPage />, { path: '/alignment?period=2026-Q4' })
+
+test('the tree has four levels, collapses, and Not aligned stays visible', async () => {
+  serve()
+  show()
+  await screen.findByRole('tree')
+  const levels = () => screen.getAllByRole('treeitem').map((row) => row.getAttribute('aria-level'))
+  expect(new Set(levels())).toEqual(new Set(['1', '2', '3', '4']))
+  await userEvent.click(screen.getByRole('button', { name: 'Collapse Reduce churn' }))
+  expect(screen.getAllByRole('treeitem')).toHaveLength(2)
+  const group = screen.getByRole('region', { name: 'Not aligned' })
+  expect(within(group).getByText('3')).toBeTruthy()
+})
+
+test('Link to objective moves the project out of the group, coverage goes up, Undo reverts', async () => {
+  const patches = serve()
+  show()
+  await screen.findByText('2 of 4 projects serve an objective')
+  await userEvent.click(screen.getAllByRole('button', { name: 'Link to objective' })[0]!)
+  await userEvent.click(await screen.findByRole('option', { name: /Grow income/ }))
+  await screen.findByText('3 of 4 projects serve an objective')
+  expect(within(screen.getByRole('region', { name: 'Not aligned' })).queryByText('Gamma')).toBeNull()
+  expect(patches).toEqual(['c2 {"project_ids":["p3"]}'])
+  await userEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+  await screen.findByText('2 of 4 projects serve an objective')
+  await waitFor(() => expect(patches).toHaveLength(2))
+})
+
+test('Set parent picks a company objective', async () => {
+  const patches = serve()
+  show()
+  await userEvent.click(await screen.findByRole('button', { name: 'Set parent' }))
+  await userEvent.click(await screen.findByRole('option', { name: /Grow income/ }))
+  await waitFor(() => expect(patches).toEqual(['t2 {"parent_id":"c2"}']))
+  expect(screen.queryByRole('button', { name: 'Set parent' })).toBeNull()
+})
+
+test('Not aligned only hides the tree', async () => {
+  serve()
+  show()
+  await screen.findByRole('tree')
+  await userEvent.click(screen.getByRole('switch', { name: 'Not aligned only' }))
+  expect(screen.queryByRole('tree')).toBeNull()
+  expect(screen.getByRole('region', { name: 'Not aligned' })).toBeTruthy()
+})
+
+test('a lead narrows the tree, and no Month or Year switch is drawn', async () => {
+  serve()
+  show()
+  await screen.findByRole('tree')
+  expect(screen.queryByRole('button', { name: /^(Month|Year)$/ })).toBeNull()
+  await userEvent.click(screen.getByRole('button', { name: /^Maya Okafor/ }))
+  expect(screen.queryByText('Grow income', { selector: 'span' })).toBeNull()
+  expect(screen.getByText('Deliver on time')).toBeTruthy()
+})
+
+test('a click opens the panel, Esc closes it', async () => {
+  serve()
+  show()
+  await userEvent.click(await screen.findByRole('button', { name: /^Reduce churn/ }))
+  expect(await screen.findByText('Open objective')).toBeTruthy()
+  await userEvent.keyboard('{Escape}')
+  await waitFor(() => expect(screen.queryByText('Open objective')).toBeNull())
+})
+
+test('without coverage from the server the cards hide and the page still works', async () => {
+  serve(false)
+  show()
+  await screen.findByRole('tree')
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Alignment, Q4 2026')
+  expect(screen.queryByText('Projects serving an objective')).toBeNull()
+})

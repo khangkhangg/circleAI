@@ -88,6 +88,14 @@ class HeaderRank(unittest.TestCase):
         self.assertEqual(ids(objective="none"), {"p1", "p3", "p4"})
         self.assertEqual(ids(objective=f"none,{made}"), {"p1", "p2", "p3", "p4"})
 
+    def test_no_objective_has_one_count_for_the_menu_the_filter_and_a_lead_filter(self):
+        made = objectives.add(self.db, KIM, {"period": Q4, "name": "Grow"})["id"]
+        portfolio.set_serves(self.base(), "p2", {"period": Q4, "objective_ids": [made]})
+        got = portfolio.portfolio(self.base(), Q4, DEC3, objective="none")
+        self.assertEqual((got["no_objective"], got["counts"]["total"]), (3, 3))
+        portfolio._ROWS.clear()
+        self.assertEqual(portfolio.portfolio(self.base(), Q4, DEC3, lead="kim")["no_objective"], 3)
+
     def test_leads_do_not_count_projects_the_viewer_cannot_see(self):
         portfolio.set_value(self.base(), "p4", {"lead_id": "kim"}, "Kim")
         portfolio.set_value(self.base(), "p1", {"lead_id": "kim"}, "Kim")

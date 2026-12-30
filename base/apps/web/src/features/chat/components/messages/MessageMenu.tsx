@@ -37,7 +37,8 @@ export function MessageMenu({
         {actions.map((action) => (
           <Fragment key={action.key}>
             {action.destructive ? <DropdownMenuSeparator /> : null}
-            <DropdownMenuItem variant={action.destructive ? 'destructive' : 'default'} onClick={action.run}>
+            <DropdownMenuItem variant={action.destructive ? 'destructive' : 'default'}
+              className="touch:h-control" onClick={action.run}>
               <action.icon />
               {action.label}
             </DropdownMenuItem>

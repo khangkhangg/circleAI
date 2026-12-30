@@ -22,6 +22,6 @@ test('the status badge has a 44 px hit area on touch and below 1200 px, whatever
 })
 
 test('the Projects header chips and lead avatars keep a 44 px target on touch', async () => {
-  expect(await source('./ObjectiveChips.tsx')).toContain('h-8 touch:h-control')
+  expect(await source('./ObjectiveChips.tsx')).toContain('h-7 shrink-0 touch:h-control')
   expect(await source('./LeadStack.tsx')).toContain('touch:after:-inset-2')
 })

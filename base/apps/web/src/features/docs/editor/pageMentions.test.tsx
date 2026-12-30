@@ -222,6 +222,13 @@ describe('page rows in the @ picker', () => {
     expect(x.title).not.toBe(y.title)
   })
 
+  test('root pages with the same title show the edit time', () => {
+    const twin = (id: string, updated_at: string) => Object.assign(page(id, 'Untitled', null), { updated_at }) as never
+    const items = pageLinkItems([twin('a', '2026-12-16T09:05:00'), twin('b', '2026-12-16T14:32:00')], 'untitled', () => {})
+    expect(items[0].subtext).not.toBe(items[1].subtext)
+    expect(items[1].subtext).toMatch(/14:32|2:32/)
+  })
+
   test('an empty query offers no pages', () => {
     expect(pageLinkItems(pages, ' ', () => {})).toEqual([])
   })
