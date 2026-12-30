@@ -216,6 +216,7 @@ export default function App() {
           <Route path="check-in" element={<CheckInPage />} />
                 <Route path="projects" element={<ProjectsPage />} />
                 <Route path="projects/:projectId" element={<Navigate to="home" replace />} />
+            <Route path="projects/:projectId/board" element={<Navigate to="../work?view=board" relative="path" replace />} />
                 <Route path="insights" element={<InsightsPage />} />
           <Route path="workload" element={<WorkloadPage />} />
                 <Route path="projects/:projectId/work" element={<WorkPage />} />

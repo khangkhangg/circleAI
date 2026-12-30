@@ -95,7 +95,9 @@ export function buildWork(tasks: readonly TaskRecord[], featureIds: ReadonlySet<
 /** D105: deleting a feature keeps its tasks. */
 export const childrenToDetach = (tasks: readonly TaskRecord[], featureId: string) => tasks.filter((task) => task.parent_task_id === featureId)
 
-export const shortDate = (date: string | null | undefined) => (date ? new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' }) : '')
+export const dayMonth = (date: string) => new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'short' })
+
+export const shortDate =(date: string | null | undefined) => (date ? new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' }) : '')
 
 /** A date field holds the day only. Noon keeps that day in nearby time zones. */
 export const dateInInput = (value: string | null | undefined) => dueDateInputValue(value ?? null).slice(0, 10)

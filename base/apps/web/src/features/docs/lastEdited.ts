@@ -1,9 +1,12 @@
 // Last editor of a page: the server's last editor (`updated_by_user`, `updated_at`) and, while
 // the page is open, edits seen live on the collaborative document (attributed through the awareness user stamps).
-import { t, tn } from '@/features/circleai/i18n'
+import { getLanguage, t, tn } from '@/features/circleai/i18n'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Page } from '@orbit/api/generated/types.gen'
 import type { CollabConnection } from '@orbit/editor/collab/session'
+
+// English keeps the browser's own date format; Vietnamese follows the app language
+const dateLocale = () => (getLanguage() === 'vi' ? 'vi-VN' : undefined)
 
 export interface LastEdit {
   userId: string
@@ -27,7 +30,7 @@ export function relativeEditTime(at: number, now: number): string {
   if (diff < HOUR) return plural(Math.floor(diff / MINUTE), '{count} minute ago', '{count} minutes ago')
   if (diff < DAY) return plural(Math.floor(diff / HOUR), '{count} hour ago', '{count} hours ago')
   if (diff < 7 * DAY) return plural(Math.floor(diff / DAY), '{count} day ago', '{count} days ago')
-  return t('on {date}', { date: new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) })
+  return t('on {date}', { date: new Date(at).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' }) })
 }
 
 export function lastEditedLabel(edit: LastEdit, selfId: string | null, now: number): string {

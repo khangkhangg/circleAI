@@ -53,7 +53,7 @@ export function ShortcutsPage() {
       description={t('Select a shortcut, then press the new keys. Press two keys in a row for a sequence.')}
       actions={
         <>
-          <Input type="search" aria-label={t('Search shortcuts')} placeholder={t('Search shortcuts…')} value={query} onChange={(event) => setQuery(event.target.value)} className="h-8 w-52 max-sm:w-36" />
+          <Input type="search" aria-label={t('Search shortcuts')} placeholder={t('Search shortcuts…')} value={query} onChange={(event) => setQuery(event.target.value)} className="h-8 touch:h-11 w-52 max-sm:w-36" />
           {changed ? (
             <Button
               type="button"
@@ -99,7 +99,7 @@ export function ShortcutsPage() {
                       ) : recording === command.id ? (
                         <KeyRecorder onRecord={(next) => record(command, next)} onCancel={() => setRecording(null)} onClear={() => { setRecording(null); save(applyRebind(overrides, command.id, null, false)) }} />
                       ) : (
-                        <Button type="button" variant="ghost" className="h-7 min-w-28 justify-end px-2 text-xs font-normal text-muted-foreground active:scale-[0.97] motion-reduce:active:scale-100" aria-label={t('Change shortcut for {n1}', { n1: command.title })} onClick={() => start(command.id)}>
+                        <Button type="button" variant="ghost" className="h-7 touch:h-11 min-w-28 justify-end px-2 text-xs font-normal text-muted-foreground active:scale-[0.97] motion-reduce:active:scale-100" aria-label={t('Change shortcut for {n1}', { n1: command.title })} onClick={() => start(command.id)}>
                           {keys ? <ShortcutKeys keys={keys} /> : t('No shortcut')}
                         </Button>
                       )}

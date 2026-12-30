@@ -521,7 +521,8 @@
 
 /* Tables keep a readable cell (120 px) and scroll sideways inside their block; a database block scrolls the same way. */
 [data-slot='page-editor'] [data-content-type='table'] .tableWrapper { max-width: 100%; overflow-x: auto; }
-[data-slot='page-editor'] [data-content-type='table'] table { table-layout: auto; width: 100%; min-width: 100%; overflow: visible; }
+/* BlockNote forces width: auto !important, so this rule must be !important and more specific. */
+[data-slot='page-editor'] .bn-editor [data-content-type='table'] table { table-layout: fixed; width: 100% !important; min-width: 100%; overflow: visible; }
 [data-slot='page-editor'] [data-content-type='table'] :is(td, th) { min-width: 120px; }
 
 /* The slash menu stops short of the viewport and scrolls (UL14). */
@@ -1120,6 +1121,11 @@ html[lang='vi'] .rank-col { width: 3.5rem; }
 
 /* The doc title is 28px, and 24px under 900px wide whatever the root font size is.
    !important because the Textarea's `touch:text-lg` (16px) is a later utility and won on phones. */
+/* BlockNote menus: wide enough for a row's shortcut hint (its popup defaults to 128px) */
+@utility menu-wide {
+  min-width: 14rem !important;
+}
+
 @utility doc-title {
   font-size: 28px !important;
   line-height: 1.25 !important;

@@ -124,14 +124,14 @@ interface SearchResultProps {
  * One result: the whole row is the button that goes to the message. The text is the message source with the matches
  * marked (`ranges` are offsets in the stored body), mentions shown as names.
  */
-function SearchResult({ hit, members, conversations, conversation, currentUserId, onOpen }: SearchResultProps) {
+export function SearchResult({ hit, members, conversations, conversation, currentUserId, onOpen }: SearchResultProps) {
   const { message } = hit
   const segments = leadToFirstMatch(splitByRanges(message.body, hit.ranges))
   // `#name` can point to a channel only; a DM has no name
   const channels = conversations.filter((item) => item.kind !== 'dm')
   const files = message.attachments.length
   return (
-    <Button variant="ghost" className="h-auto w-full flex-col items-stretch gap-1 p-2 font-normal whitespace-normal active:not-aria-[haspopup]:translate-y-0" onClick={onOpen}>
+    <button type="button" className="flex w-full flex-col items-stretch gap-1 rounded-md p-2 text-left font-normal hover:bg-hover focus-visible:shadow-focus focus-visible:outline-none" onClick={onOpen}>
       <MessageByline message={message} members={members}>
         {conversation ? (
           <span className="truncate text-xs text-muted-foreground">
@@ -141,7 +141,7 @@ function SearchResult({ hit, members, conversations, conversation, currentUserId
         ) : null}
       </MessageByline>
       {message.body ? (
-        <span className="line-clamp-4 text-sm break-words whitespace-pre-wrap text-foreground">
+        <span className="line-clamp-2 text-sm break-words whitespace-pre-wrap text-foreground">
           {segments.map((segment, index) =>
             segment.match ? (
               <mark key={index} className="rounded-xs bg-primary/20 text-foreground">
@@ -161,6 +161,6 @@ function SearchResult({ hit, members, conversations, conversation, currentUserId
           {files === 1 ? message.attachments[0].fileName : t('{count} files', { count: files })}
         </span>
       ) : null}
-    </Button>
+    </button>
   )
 }

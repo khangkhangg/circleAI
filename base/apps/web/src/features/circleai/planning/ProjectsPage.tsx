@@ -30,7 +30,8 @@ import { fitZoom, periodStart, type Zoom } from './timeline'
 import { ViewSwitch } from '../components/labels'
 import { amount, count, currentPeriod, periodName, periods } from './words'
 import { byObjective, projectLine, sortProjects, type SortKey } from './rows'
-import { locale, t, tn } from '@/features/circleai/i18n'
+import { locale, t, tn } from '@/features/circleai/i18n'
+import { SlowHint } from './SlowHint'
 
 const HIDE = 'circleai.hide-amounts'
 // the year shows only when it is not this year, as on Portfolio-default-1440
@@ -203,6 +204,7 @@ export function ProjectsPage() {
     return (
       <div className="flex min-h-0 min-w-0 flex-1">
         <PageLoading title={t('Projects')} />
+        <SlowHint />
         {picked && layout !== 'timeline' ? panelFrame(early && single.data ? <ProjectPanel key={early.id} onArchive={archiveProject} row={early} data={single.data} period={period} hidden={hidden} admin={single.data.can_rank} ids={[]} onPick={setPicked} onClose={() => setPicked(undefined)} /> : <ProjectPanelPending onClose={() => setPicked(undefined)} />) : null}
       </div>
     )

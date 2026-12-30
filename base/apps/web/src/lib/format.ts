@@ -1,22 +1,27 @@
+import { getLanguage, t } from '@/features/circleai/i18n'
+
+// English keeps the browser's own date format; Vietnamese follows the app language
+const dateLocale = () => (getLanguage() === 'vi' ? 'vi-VN' : undefined)
+
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
 export function relativeTime(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime()
-  if (diff < MINUTE) return 'now'
-  if (diff < HOUR) return `${Math.floor(diff / MINUTE)}m`
-  if (diff < DAY) return `${Math.floor(diff / HOUR)}h`
-  if (diff < 7 * DAY) return `${Math.floor(diff / DAY)}d`
+  if (diff < MINUTE) return t('now')
+  if (diff < HOUR) return t('{n}m', { n: Math.floor(diff / MINUTE) })
+  if (diff < DAY) return t('{n}h', { n: Math.floor(diff / HOUR) })
+  if (diff < 7 * DAY) return t('{n}d', { n: Math.floor(diff / DAY) })
   return shortDate(iso)
 }
 
 export function shortDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  return new Date(iso).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' })
 }
 
 export function fullDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, {
+  return new Date(iso).toLocaleDateString(dateLocale(), {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -25,7 +30,7 @@ export function fullDate(iso: string): string {
 }
 
 export function timeOfDay(iso: string): string {
-  return new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+  return new Date(iso).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
 }
 
 /** "Today", "Yesterday", or a short date — for message group separators. */

@@ -1,7 +1,7 @@
 // Port of the docs reference's PageLinkDialog: search + pick an existing page.
 // Built on the shadcn Command (cmdk): it owns the highlight, arrow-key navigation and Enter.
 // Filtering stays ours (`shouldFilter={false}`) so the substring match is unchanged.
-import { t } from '@/features/circleai/i18n'
+import { lazy, t } from '@/features/circleai/i18n'
 import { useMemo, useState } from 'react'
 import { DocumentText as FileText, Grid } from 'reicon-react'
 import type { PageSummary } from '@orbit/api/generated/types.gen'
@@ -11,10 +11,10 @@ import { Modal } from '@/components/common/Modal'
 import { relativeEditTime } from '@/features/docs/lastEdited'
 import { ancestorsOf, pageTitle } from '@/features/docs/pageTree'
 
-const TEXT = {
-  page: { title: 'Link a page', placeholder: 'Search pages…', empty: 'No pages found' },
-  database: { title: 'Link a database', placeholder: 'Search databases…', empty: 'No databases found' },
-}
+const TEXT = lazy(() => ({
+  page: { title: t('Link a page'), placeholder: t('Search pages…'), empty: t('No pages found') },
+  database: { title: t('Link a database'), placeholder: t('Search databases…'), empty: t('No databases found') },
+}))
 
 export function PageLinkDialog({
   pages,

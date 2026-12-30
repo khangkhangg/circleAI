@@ -208,8 +208,11 @@ function withCodePictures(editor: PageEditorInstance, items: DefaultReactSuggest
 
 export function getPageSlashMenuItems(editor: PageEditorInstance, actions: PageSlashActions, query: string): DefaultReactSuggestionItem[] {
   const defaults = insertAfterKey(headerRowTable(editor, getDefaultReactSlashMenuItems(editor)), 'quote', calloutSlashItem(editor))
-  const merged = [...mergeSlashItems(withCodePictures(editor, defaults), pageSlashItems(actions)), ...templateSlashItems(editor)]
-  return preferTitleMatches(filterSuggestionItems(merged, query), query)
+  const blocks = mergeSlashItems(withCodePictures(editor, defaults), pageSlashItems(actions))
+  // Templates sit right after Basic blocks (before Media and Advanced)
+  const end = blocks.findLastIndex((item) => item.group === PAGE_ITEMS_GROUP) + 1
+  const merged = [...blocks.slice(0, end), ...templateSlashItems(editor), ...blocks.slice(end)]
+  return localized(preferTitleMatches(filterSuggestionItems(merged, query), query))
 }
 
 /** Slash menu items for task descriptions and comments: the page items without Sub-page and Link a page. */
@@ -217,7 +220,7 @@ export function getTaskSlashMenuItems(editor: PageEditorInstance, query: string,
   const defaults = insertAfterKey(headerRowTable(editor, getDefaultReactSlashMenuItems(editor)), 'quote', calloutSlashItem(editor))
   const items = withCodePictures(editor, defaults)
   const all = onTemplate ? [...items, { title: t('Template...'), subtext: t('Start from a template'), aliases: ['template', 'templates'], group: PAGE_ITEMS_GROUP, icon: <DocumentText className="size-[18px]" />, onItemClick: () => { markSlashPick(editor); onTemplate() } }] : items
-  return preferTitleMatches(filterSuggestionItems(all, query), query)
+  return localized(preferTitleMatches(filterSuggestionItems(all, query), query))
 }
 
 /** Editors whose last slash pick has deleted its "/query" and now waits for the blocks (a template chooser, say). */
@@ -258,4 +261,9 @@ export function templateSlashItems(editor: PageEditorInstance): DefaultReactSugg
     icon: <i className={template.icon} aria-hidden />,
     onItemClick: () => { markSlashPick(editor); insertBlocksAtCursor(editor, markdownToTaskBlocks(template.markdown)) },
   }))
+}
+
+/** BlockNote's own rows are English: titles and subtexts go through `t()` (aliases stay English, so search still works). */
+function localized(items: DefaultReactSuggestionItem[]): DefaultReactSuggestionItem[] {
+  return items.map((item) => ({ ...item, title: t(item.title), subtext: item.subtext && t(item.subtext) }))
 }

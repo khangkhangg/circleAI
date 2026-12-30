@@ -34,7 +34,7 @@ def stored(base):
 def ranked(base, kept, archived=False):
     """D181: the order among the projects this reader may open. A new project is last."""
     return sorted((p for p in base.projects.values() if archived is None or bool(kept.get(p["id"], {}).get("archived_at")) == archived), key=lambda p: (kept.get(p["id"], {}).get("rank") is None,
-                                                         kept.get(p["id"], {}).get("rank") or 0, p.get("created_at", "")))
+                                                         kept.get(p["id"], {}).get("rank") or 0, p.get("created_at", ""), p["id"]))
 
 
 def goals(base, period, today, only=None):
@@ -113,10 +113,10 @@ def leads_of(base, kept, live, objectives):
     return sorted(people, key=lambda x: (-x["projects"], x["name"] or ""))
 
 
-def project_rows(base, period, today, only=None, archived=False, meta=None, cursor=0, team=None, lead=None, objective=None):
+def project_rows(base, period, today, only=None, archived=False, meta=None, cursor=0, team=None, lead=None, objective=None, whole=False):
     """The rows are built once per reader and filters, then each cursor page is a slice of them."""
     if only or meta is None:
-        return _project_rows(base, period, today, only, archived, meta, cursor, team)
+        return _project_rows(base, period, today, only, archived, meta, cursor, team, whole)
     r = base.reader
     key = (r.workspace_id, r.user_id, r.role, period, today, archived, team)
     hit = _ROWS.get(key)
@@ -137,7 +137,7 @@ def project_rows(base, period, today, only=None, archived=False, meta=None, curs
         ok = {r["id"] for r in found}
         newest = [i for i in newest if i in ok]
         meta.update(truncated=False, next_cursor=None, counts={"total": len(found), **{k: sum(r["state"] == k for r in found) for k in ("on_track", "at_risk", "done")}})
-    if len(newest) > MAX_PROJECTS:
+    if len(newest) > MAX_PROJECTS and not whole:
         keep = set(newest[cursor:cursor + MAX_PROJECTS])
         found = [row for row in found if row["id"] in keep]
         meta.update(truncated=len(found) < len(newest), next_cursor=str(cursor + MAX_PROJECTS) if cursor + MAX_PROJECTS < len(newest) else None)
@@ -157,7 +157,7 @@ def _project_rows(base, period, today, only=None, archived=False, meta=None, cur
         shown = [p for p in shown if kept.get(p["id"], {}).get("team_id") == team]
     total = len(shown)
     everyone = shown
-    newest = sorted(shown, key=lambda p: p.get("updated_at") or p.get("created_at") or "", reverse=True)
+    newest = shown  # D184: the order is the rank, pages are slices of it
     if not only and total > MAX_PROJECTS and not whole:
         keep = {p["id"] for p in newest[cursor:cursor + MAX_PROJECTS]}
         shown = [p for p in shown if p["id"] in keep]
@@ -413,7 +413,7 @@ def insights(base, period, today=None):
     today, reader, db = today or date.today(), base.reader, base.db
     if reader.role == "guest":
         raise Refused(403, "You cannot see this page.")
-    projects, objectives = project_rows(base, period, today)
+    projects, objectives = project_rows(base, period, today, meta={}, whole=True)
     passed, _ = gone(period, today)
     hidden = {r["key"] for r in rows(db, "SELECT key, until FROM insight_states WHERE workspace_id = ?", reader.workspace_id)
               if r["until"] in (None, period)}

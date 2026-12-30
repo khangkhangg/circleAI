@@ -6,7 +6,6 @@ import { use, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useS
 import { createPortal } from 'react-dom'
 import { QueryClientContext, type QueryClient } from '@tanstack/react-query'
 import { SuggestionMenu } from '@blocknote/core'
-import { TableHandlesExtension } from '@blocknote/core/extensions'
 import { flip, offset, shift, size } from '@floating-ui/react'
 import { CommentsExtension } from '@blocknote/core/comments'
 import { en } from '@blocknote/core/locales'
@@ -558,7 +557,8 @@ function PageEditorInner({
       if (block?.type === 'table') {
         event.preventDefault()
         event.stopPropagation()
-        editor.getExtension(TableHandlesExtension)?.addRowOrColumn(block.content.rows.length - 1, { orientation: 'row', side: 'below' })
+        // not addRowOrColumn: it throws unless the mouse hovered a table handle
+          editor.updateBlock(block, { content: { ...block.content, rows: [...block.content.rows, { cells: block.content.rows[0].cells.map(() => []) }] } })
         // shortcut: caret placed through the DOM, replace if ProseMirror drops it
         requestAnimationFrame(() => {
           const row = (cell?.closest('table')?.querySelector('tr:last-child td,tr:last-child th') ?? null) as HTMLElement | null

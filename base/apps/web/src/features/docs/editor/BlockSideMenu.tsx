@@ -149,17 +149,16 @@ function BlockActionItems() {
 
 function BlockDragMenu() {
   const Components = useComponentsContext()!
-  const dict = useDictionary()
   return (
     <DragHandleMenu>
       <TurnIntoItem>{t('Turn into')}</TurnIntoItem>
       <TurnDatabaseItem />
       <BlockActionItems />
-      <BlockColorsItem>{dict.drag_handle.colors_menuitem}</BlockColorsItem>
-      <TableRowHeaderItem>{dict.drag_handle.header_row_menuitem}</TableRowHeaderItem>
-      <TableColumnHeaderItem>{dict.drag_handle.header_column_menuitem}</TableColumnHeaderItem>
+      <BlockColorsItem>{t('Colors')}</BlockColorsItem>
+      <TableRowHeaderItem>{t('Header row')}</TableRowHeaderItem>
+      <TableColumnHeaderItem>{t('Header column')}</TableColumnHeaderItem>
       <Components.Generic.Menu.Divider />
-      <RemoveBlockItem>{dict.drag_handle.delete_menuitem}</RemoveBlockItem>
+      <RemoveBlockItem>{t('Delete')}</RemoveBlockItem>
     </DragHandleMenu>
   )
 }

@@ -831,6 +831,7 @@ export function DocEditor({ workspaceId, page, pages, teamspaces, onRequestTrash
     members: membersQuery.data ?? null,
     candidates: pageMentionCandidates(membersQuery.data ?? [], byId.get(pageId) ?? page, selfId),
     privatePage: (byId.get(pageId) ?? page).teamspace_id === null,
+    pages: pages.filter((item) => item.kind !== 'database' && item.id !== pageId),
   }
 
   const coverBlock = (

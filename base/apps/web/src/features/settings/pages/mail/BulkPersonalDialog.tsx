@@ -140,7 +140,7 @@ export function BulkPersonalDialog({ domains, onClose }: { domains: MailDomain[]
                         <Input
                           aria-label={t('Address of {n1}', { n1: row.name })}
                           aria-invalid={row.problem !== null || undefined}
-                          className="h-7 w-48"
+                          className="h-7 touch:h-11 w-48"
                           autoComplete="off"
                           value={row.localPart}
                           onChange={(event) => setEdits((current) => ({ ...current, [row.membership_id]: event.target.value.trim().toLowerCase() }))}

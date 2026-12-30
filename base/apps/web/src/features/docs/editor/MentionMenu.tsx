@@ -3,7 +3,7 @@
 import { useCallback, useState } from 'react'
 import { SuggestionMenuController } from '@blocknote/react'
 import { useTaskReferenceSearch } from '@/features/tasks/taskReferences'
-import { insertPageMention, mentionTriggerAllowed, pageMentionItems } from './mentionItems'
+import { insertPageLink, insertPageMention, mentionTriggerAllowed, pageLinkItems, pageMentionItems } from './mentionItems'
 import type { PageMentionOptions } from './pageMentions'
 import { insertTaskLink, latestQuery, TASK_TRIGGER, taskMenuItems, taskTriggerAllowed } from './taskMentionItems'
 import type { PageEditorInstance } from '@orbit/editor/schema'
@@ -16,7 +16,10 @@ export function PageMentionMenu({ editor, options }: { editor: PageEditorInstanc
       getItems={async (query) => {
         const current = options()
         if (!current) return []
-        return pageMentionItems(current, query, (member) => insertPageMention(editor, member))
+        return [
+          ...pageMentionItems(current, query, (member) => insertPageMention(editor, member)),
+          ...pageLinkItems(current.pages, query, (page) => insertPageLink(editor, page)),
+        ]
       }}
     />
   )

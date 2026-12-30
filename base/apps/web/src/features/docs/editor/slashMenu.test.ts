@@ -238,6 +238,11 @@ describe('templates in the slash menu', () => {
     expect(group.length).toBeGreaterThanOrEqual(9)
   })
 
+  test('Templates come right after Basic blocks, before Media', () => {
+    const groups = [...new Set(getPageSlashMenuItems(mounted(), actions, '').map((item) => item.group))]
+    expect(groups.indexOf('Templates')).toBe(groups.indexOf('Basic blocks') + 1)
+  })
+
   test('on an empty page the template replaces the empty block and one undo takes it away', () => {
     const instance = mounted()
     const prd = getPageSlashMenuItems(instance, actions, 'PRD').find((item) => item.group === 'Templates')!

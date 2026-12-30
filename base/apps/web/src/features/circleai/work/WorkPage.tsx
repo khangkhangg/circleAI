@@ -62,7 +62,7 @@ import { estimateShortLabel } from '@/features/tasks/planningLib'
 import { TASK_TITLE_MAX, useBulkTasks } from '@/features/tasks/api/tasks'
 import { useCurrentUser } from '@/features/auth/api'
 import { SelectionBar } from '../components/work'
-import { buildWork, dateFromInput, overdueDays, PANEL, reason, shortDate, shownRow, statusOf, taskPoints, waitingFor, type Completed } from './work'
+import { buildWork, dateFromInput, dayMonth, overdueDays, PANEL, reason, shortDate, shownRow, statusOf, taskPoints, waitingFor, type Completed } from './work'
 import { t, tn, lazy } from '@/features/circleai/i18n'
 import type { CommandId } from '@/shortcuts/commands'
 
@@ -321,7 +321,7 @@ export function WorkPage() {
           [t('Delete'), () => void deleteTasks([task]), undefined, true]]} selected={picked === task.id} grid={WORK_GRID} indent={indent} onOpen={() => (selecting ? tick(task.id) : openTask(task))}
         ticked={selecting ? ticked.has(task.id) : undefined} onTick={() => tick(task.id)}
         leading={guest ? undefined : <StatusMenu task={task} statuses={work.statuses} onPick={(id) => void work.patch(task, { status_id: id })} />}
-        task={{ ...linkChips(links, task.id), title: task.title, type: work.typeOf(task) ?? undefined, severity: work.severityOf(task), note: work.private[task.id], ai: work.aiIds.has(task.id), status, owner: shows(t('Owner')) ? work.nameOf(task) : undefined, due: shows(t('Due')) ? shortDate(task.due_at) : '', overdue: late ? t('Overdue {late}d', { late }) : undefined, badge: status === 'blocked' ? 'blocked' : undefined, subtasks: shows(t('Sub-tasks')) ? subtaskText(task) : undefined, parent: parent ? `${taskIdentifier(parent.id, work.project, parent.number)} ${parent.title}` : undefined }} />
+        task={{ ...linkChips(links, task.id), title: task.title, type: work.typeOf(task) ?? undefined, severity: work.severityOf(task), note: work.private[task.id], ai: work.aiIds.has(task.id), status, owner: shows(t('Owner')) ? work.nameOf(task) : undefined, due: shows(t('Due')) && task.due_at ? dayMonth(task.due_at) : '', overdue: late ? t('Overdue {late}d', { late }) : undefined, badge: status === 'blocked' ? 'blocked' : undefined, subtasks: shows(t('Sub-tasks')) ? subtaskText(task) : undefined, parent: parent ? `${taskIdentifier(parent.id, work.project, parent.number)} ${parent.title}` : undefined }} />
     )
   }
 

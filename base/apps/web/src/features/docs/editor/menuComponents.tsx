@@ -1,3 +1,4 @@
+import { cn } from 'cn'
 import type { ComponentProps, ReactNode } from 'react'
 import { en } from '@blocknote/core/locales'
 import type { ShadCNComponents } from '@blocknote/shadcn'
@@ -49,7 +50,7 @@ function labelOf(children: ReactNode): string {
 /** BlockNote hands the popup a `container`; the shared menu portals on its own. */
 function Content({ container, ...props }: ComponentProps<typeof DropdownMenuContent> & { container?: unknown }) {
   void container
-  return <DropdownMenuContent {...props} />
+  return <DropdownMenuContent {...props} className={cn('menu-wide', props.className)} />
 }
 
 /**

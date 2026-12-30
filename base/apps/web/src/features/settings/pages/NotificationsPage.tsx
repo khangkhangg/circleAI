@@ -209,7 +209,7 @@ function Sounds() {
           <input
             id="sound-volume"
             type="range"
-            className="h-8 w-full accent-primary"
+            className="h-8 touch:h-11 w-full accent-primary"
             min={MIN_VOLUME}
             max={1}
             step={0.05}

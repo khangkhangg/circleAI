@@ -1,6 +1,7 @@
 // @mentions in the page body: who the "@" picker offers and how a chip is labelled. Kept free of BlockNote imports
 // (DocEditor in the main chunk uses it; the editor chunk loads lazily).
 import { createContext } from 'react'
+import type { PageSummary } from '@orbit/api/generated/types.gen'
 
 /** A member the picker can offer (a workspace member as `useMembers` returns them). */
 export interface PageMentionMember {
@@ -23,6 +24,8 @@ export interface PageMentionOptions {
   candidates: readonly PageMentionMember[]
   /** A private page: only its owner can see it, so only they are offered. */
   privatePage: boolean
+  /** The loaded page tree: "@" also finds pages by title and links them. Absent: people only. */
+  pages?: readonly PageSummary[]
 }
 
 export const PRIVATE_PAGE_HINT = 'Only you can see this private page'

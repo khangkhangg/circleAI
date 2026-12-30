@@ -105,13 +105,13 @@ export function TaskRow({ cursor, task, onOpen, onStatus, selected, ticked, onTi
   const [at, setAt] = useState<{ x: number; y: number }>()
   const rightClick = actions?.length ? (event: MouseEvent) => { event.preventDefault(); setAt({ x: event.clientX, y: event.clientY }) } : undefined
   return (
-    <div role="row" onContextMenu={rightClick} data-task-id={rowId} title={t('Move with J and K, open with O')} data-cursor={cursor ? '' : undefined} tabIndex={rowId ? -1 : undefined} aria-selected={selected || undefined} onClick={onOpen} className={cn(rowState(selected || ticked), cursor && 'bg-selected shadow-focus', 'group/row relative outline-none focus-visible:shadow-focus', actions?.length && 'touch:pr-10', grid, onOpen && 'cursor-pointer', className)}>
+    <div role="row" onContextMenu={rightClick} data-task-id={rowId} title={t('Move with J and K, open with O')} data-cursor={cursor ? '' : undefined} tabIndex={rowId ? -1 : undefined} aria-selected={selected || undefined} onClick={onOpen} className={cn(rowState(selected || ticked), cursor && 'bg-selected shadow-focus', 'group/row relative h-row outline-none focus-visible:shadow-focus', actions?.length && 'touch:pr-10', grid, onOpen && 'cursor-pointer', className)}>
       <span className="flex items-center justify-center">
         {ticked === undefined ? null : <Checkbox title={t('Shortcut: {key}', { key: 'X' })} aria-label={t('Select {title}', { title: task.title })} checked={ticked} onCheckedChange={onTick} onClick={(event) => event.stopPropagation()} />}
         {leading ?? <StatusButton status={task.status} onClick={onStatus} />}
       </span>
-      <span className={cn('flex min-w-0 flex-col gap-1 py-1', PAD[(indent ? 2 : 0) + depth])}>
-        <span className="flex min-w-0 flex-nowrap items-center gap-x-2 overflow-hidden">
+      <span className={cn('flex min-w-0 flex-col justify-center', PAD[(indent ? 2 : 0) + depth])}>
+        <span className="flex min-w-0 flex-nowrap items-center gap-x-2 overflow-hidden whitespace-nowrap">
           {fold ? <button type="button" data-fold aria-expanded={fold.open} aria-label={`${fold.open ? t('Collapse') : t('Expand')} ${task.title}`} onClick={(event) => { event.stopPropagation(); fold.onToggle() }} className={cn('inline-flex h-control w-5 touch:w-11 shrink-0 items-center justify-center rounded-md hover:bg-hover', focusRing)}>{fold.open ? <ChevronDownIcon /> : <ChevronRightIcon />}</button> : null}
           <button type="button" className={cn('min-w-12 max-w-full truncate rounded-sm text-left touch:min-h-11', focusRing, task.status === 'done' && 'text-muted-foreground')}>{task.title}</button>
           {task.ai ? <AiBadge /> : null}
@@ -122,7 +122,7 @@ export function TaskRow({ cursor, task, onOpen, onStatus, selected, ticked, onTi
           {task.subtasks ? <span className="text-sm whitespace-nowrap text-muted-foreground">{task.subtasks}</span> : null}
           {task.parent ? <span title={task.parent} className="truncate text-sm text-muted-foreground narrow-list:hidden">{task.parent}</span> : null}
           {task.note ? <span title={task.note} className="truncate text-sm text-muted-foreground narrow-list:hidden">{task.note}</span> : null}
-          {task.overdue ? <span className="hidden text-xs text-destructive narrow-list:inline">{task.overdue}</span> : null}
+          {task.overdue ? <span className="hidden shrink-0 text-xs text-destructive narrow-list:inline">{task.overdue}</span> : null}
         </span>
         {task.waitsOn || task.blocks ? (
           <span className="flex gap-2 narrow-list:hidden">
@@ -132,7 +132,7 @@ export function TaskRow({ cursor, task, onOpen, onStatus, selected, ticked, onTi
         ) : null}
       </span>
       <span className="flex min-w-0 items-center gap-2 pl-2 max-md:hidden narrow-list:hidden">{task.owner ? <><Avatar name={task.owner} /><span title={task.owner} className="truncate narrow-list:sr-only">{shortName(task.owner)}</span></> : null}</span>
-      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 whitespace-nowrap tabular-nums"><span className="shrink-0 whitespace-nowrap max-md:ml-2">{task.due}</span>{task.overdue ? <span className="text-destructive narrow-list:hidden">{task.overdue}</span> : null}</span>
+      <span className="flex flex-nowrap items-center gap-x-2 whitespace-nowrap tabular-nums"><span className="shrink-0 whitespace-nowrap max-md:ml-2">{task.due}</span>{task.overdue ? <span className="text-destructive narrow-list:hidden">{task.overdue}</span> : null}</span>
       {actions?.length ? (
         <div className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 touch:opacity-100" onClick={(event) => event.stopPropagation()}>
           <DropdownMenu>

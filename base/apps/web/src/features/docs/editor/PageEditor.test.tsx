@@ -338,3 +338,14 @@ test('the first heading sits where the CSS rule that removes its top gap can rea
   const first = view.container.querySelector('.bn-block-group > .bn-block-outer:first-child > .bn-block > .bn-block-content[data-content-type="heading"]')
   expect(first?.textContent).toBe('Scope')
 })
+
+test('Tab in the last table cell adds a row, without hovering a table handle', async () => {
+  const { view, ref } = await renderEditor({
+    initialContent: [{ id: 't', type: 'table', content: { type: 'tableContent', rows: [{ cells: ['a', 'b'] }, { cells: ['c', 'd'] }] } }],
+  })
+  const last = view.container.querySelector('tr:last-child td:last-child p')!
+  await act(async () => { window.getSelection()!.collapse(last, 0); document.dispatchEvent(new Event('selectionchange')) })
+  await act(async () => { fireEvent.keyDown(view.container.querySelector('.bn-editor')!, { key: 'Tab' }) })
+  const table = (ref.current!.getContent() as { content: { rows: unknown[] } }[])[0]
+  expect(table.content.rows).toHaveLength(3)
+})

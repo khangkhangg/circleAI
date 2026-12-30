@@ -186,7 +186,7 @@ function AddressRow({ mailboxId, mailboxName, address, removing, onRemove }: {
           <Badge variant={address.kind === 'primary' ? 'secondary' : 'outline'}>{address.kind === 'primary' ? t('Primary') : t('Alias')}</Badge>
         </span>
         <Input
-          className="h-7 text-xs"
+          className="h-7 touch:h-11 text-xs"
           maxLength={80}
           aria-label={t('Sender name for {n1}', { n1: address.address })}
           placeholder={mailboxName}

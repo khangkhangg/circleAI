@@ -1,4 +1,4 @@
-import { t } from '@/features/circleai/i18n'
+import { t, tn } from '@/features/circleai/i18n'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { databaseErrorMessage } from '@orbit/database/errors'
@@ -24,7 +24,7 @@ import { useTeamspaces } from '@/features/docs/api/teamspaces'
 import { PRIVATE_SPACE, pageTitle, spaceKey, spaceLabel } from '@/features/docs/pageTree'
 import { loadFailed } from '@/lib/connection'
 
-const plural = (count: number) => `${count} page${count === 1 ? '' : 's'}`
+const plural = (count: number) => tn(count, '{count} page', '{count} pages')
 
 /** Trashed pages whose title contains the query, ignoring case; all of them for a blank query. */
 function filterTrash(pages: readonly TrashedPage[], query: string): TrashedPage[] {
@@ -50,18 +50,18 @@ export function PageTrashPane({ workspaceId }: { workspaceId: string }) {
 
   const requestPurge = async (page: TrashedPage) => {
     const confirmed = await confirmAction({
-      title: `Delete “${pageTitle(page)}” forever?`,
-      description: 'The page, the sub-pages trashed with it and their files are deleted permanently. This can’t be undone.',
-      confirmLabel: 'Delete forever',
+      title: t('Delete “{title}” forever?', { title: pageTitle(page) }),
+      description: t('The page, the sub-pages trashed with it and their files are deleted permanently. This can’t be undone.'),
+      confirmLabel: t('Delete forever'),
       danger: true,
     })
     if (!confirmed) return
     purge.mutate(
       { pageId: page.id, version: page.version },
       {
-        onSuccess: () => toast.success(`Deleted “${pageTitle(page)}” forever`),
+        onSuccess: () => toast.success(t('Deleted “{title}” forever', { title: pageTitle(page) })),
         onError: (error) => {
-          if (!isPageVersionConflict(error)) toast.error('Could not delete the page.')
+          if (!isPageVersionConflict(error)) toast.error(t('Could not delete the page.'))
         },
       },
     )
@@ -71,17 +71,17 @@ export function PageTrashPane({ workspaceId }: { workspaceId: string }) {
     const count = purgeable.length
     const kept = (trash.data?.length ?? 0) - count
     const confirmed = await confirmAction({
-      title: 'Empty trash?',
+      title: t('Empty trash?'),
       description:
-        `${plural(count)} and the sub-pages trashed with them will be deleted forever. This can’t be undone.` +
-        (kept > 0 ? ` ${plural(kept)} in teamspaces stay: only workspace owners and admins can delete those.` : ''),
-      confirmLabel: 'Empty trash',
+        t('{pages} and the sub-pages trashed with them will be deleted forever. This can’t be undone.', { pages: plural(count) }) +
+        (kept > 0 ? ' ' + t('{pages} in teamspaces stay: only workspace owners and admins can delete those.', { pages: plural(kept) }) : ''),
+      confirmLabel: t('Empty trash'),
       danger: true,
     })
     if (!confirmed) return
     emptyTrash.mutate(undefined, {
-      onSuccess: ({ purged }) => toast.success(`Deleted ${plural(purged)} forever`),
-      onError: () => toast.error('Could not empty the trash.'),
+      onSuccess: ({ purged }) => toast.success(t('Deleted {pages} forever', { pages: plural(purged) })),
+      onError: () => toast.error(t('Could not empty the trash.')),
     })
   }
 
@@ -127,7 +127,7 @@ export function PageTrashPane({ workspaceId }: { workspaceId: string }) {
             <button
               type="button"
               className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 self-stretch rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-              aria-label={`Preview “${pageTitle(page)}”`}
+              aria-label={t('Preview “{title}”', { title: pageTitle(page) })}
               onClick={() => navigate(`/docs/trash/${page.id}`)}
             >
               <span className="inline-flex w-[18px] shrink-0 items-center justify-center text-muted-foreground/70">
@@ -150,12 +150,12 @@ export function PageTrashPane({ workspaceId }: { workspaceId: string }) {
                   { pageId: page.id, version: page.version },
                   {
                     onSuccess: (restored) => {
-                      toast.success(`Restored “${pageTitle(restored)}”`, {
-                        action: { label: 'Open', onClick: () => navigate(`/docs/${restored.id}`) },
+                      toast.success(t('Restored “{title}”', { title: pageTitle(restored) }), {
+                        action: { label: t('Open'), onClick: () => navigate(`/docs/${restored.id}`) },
                       })
                     },
                     onError: (error) => {
-                      if (!isPageVersionConflict(error)) toast.error(databaseErrorMessage(error, 'Could not restore the page.'))
+                      if (!isPageVersionConflict(error)) toast.error(databaseErrorMessage(error, t('Could not restore the page.')))
                     },
                   },
                 )
@@ -171,7 +171,7 @@ export function PageTrashPane({ workspaceId }: { workspaceId: string }) {
                 size="sm"
                 className="text-muted-foreground hover:text-foreground"
                 disabled={busy}
-                aria-label={`Delete “${pageTitle(page)}” forever`}
+                aria-label={t('Delete “{title}” forever', { title: pageTitle(page) })}
                 onClick={() => void requestPurge(page)}
               >
                 <Trash2 className="size-3.5" />

@@ -3,7 +3,7 @@ import { act, render } from '@testing-library/react'
 import { createRef } from 'react'
 import { BlockNoteEditor } from '@blocknote/core'
 import { EditorState, TextSelection } from '@tiptap/pm/state'
-import { insertPageMention, mentionTriggerAllowed, pageMentionItems } from './mentionItems'
+import { insertPageMention, mentionTriggerAllowed, pageLinkItems, pageMentionItems } from './mentionItems'
 import { taskTriggerAllowed } from './taskMentionItems'
 import { PageMentionChip } from './PageMentionChip'
 import { PageEditor, type PageEditorHandle, type PageEditorProps } from './PageEditor'
@@ -203,5 +203,20 @@ describe('PageEditor with mentions', () => {
       initialContent: [{ id: 'p', type: 'paragraph', content: [{ type: 'mention', props: { userId: ANN, name: 'Ann Lee' } }] }],
     })
     expect(view.container.querySelector('[data-slot="page-mention"]')?.textContent).toBe('@Ann Lee')
+  })
+})
+
+describe('page rows in the @ picker', () => {
+  const page = (id: string, title: string, parent_id: string | null = null) => ({ id, title, parent_id, icon: null, kind: 'page' }) as never
+  const pages = [page('a', 'Launch plan'), page('b', 'Launch notes', 'a'), ...Array.from({ length: 8 }, (_, i) => page(`x${i}`, `Launch ${i}`))]
+
+  test('match the title, show the parent path, and stop at 6', () => {
+    const items = pageLinkItems(pages, 'launch', () => {})
+    expect(items).toHaveLength(6)
+    expect(pageLinkItems(pages, 'notes', () => {}).map((item) => [item.title, item.subtext])).toEqual([['Launch notes', 'Launch plan']])
+  })
+
+  test('an empty query offers no pages', () => {
+    expect(pageLinkItems(pages, ' ', () => {})).toEqual([])
   })
 })
