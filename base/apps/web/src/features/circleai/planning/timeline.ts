@@ -8,7 +8,8 @@ const DAY = 86_400_000
 const days = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / DAY
 
 export const periodStart = (period: string) => {
-  const [year, quarter] = period.split('-Q')
+  if (/^\d{4}-\d\d$/.test(period)) return `${period}-01`
+	const [year, quarter] = period.split('-Q')
   return `${year}-${String(quarter ? Number(quarter) * 3 - 2 : 1).padStart(2, '0')}-01`
 }
 

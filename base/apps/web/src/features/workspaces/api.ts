@@ -190,7 +190,7 @@ export function useSaveWorkspaceBucket(workspaceId: string) {
 }
 
 export function useRemoveWorkspaceBucket(workspaceId: string) {
-  return useWorkspaceBucketWrite(workspaceId, async (_: void) =>
+  return useWorkspaceBucketWrite(workspaceId, async () =>
     (await removeWorkspaceBucket({ client: apiClient, path: { workspace_id: workspaceId }, throwOnError: true })).data)
 }
 

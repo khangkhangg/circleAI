@@ -10,6 +10,7 @@ function monthDay(month: number, day: number, today: Date) {
   const date = new Date(today.getFullYear(), month, day)
   if (date.getMonth() !== month) return null
   if (date < new Date(today.getFullYear(), today.getMonth(), today.getDate())) date.setFullYear(date.getFullYear() + 1)
+	if (date.getMonth() !== month) return null // 29 Feb has no next year
   return iso(date)
 }
 

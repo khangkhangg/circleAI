@@ -986,6 +986,9 @@ def move_key_result(db, reader, key_result_id, direction):
 
 
 def next_period(period):
+    if re.fullmatch(r"\d{4}-\d\d", period):  # a month rolls to the next month, December to January
+        year, month = int(period[:4]), int(period[5:])
+        return f"{year + month // 12}-{month % 12 + 1:02d}"
     year, _, quarter = period.partition("-Q")
     if not quarter:
         return str(int(year) + 1)
