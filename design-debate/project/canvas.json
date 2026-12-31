@@ -29,7 +29,8 @@
   {
    "id": "voice",
    "name": "Voice recording"
-  }
+  },
+    { "id": "headers", "name": "Page headers" }
  ],
  "boards": {
   "Context-entry-panel-1440.dc.html": {
@@ -3367,7 +3368,10 @@
     "h": 2229,
     "title": "Voice to text settings, states, desktop 1440",
     "page": "voice"
-  }
+  },
+    "header-concept-a.dc.html": { "x": 0, "y": 122000, "w": 3640, "h": 3178, "title": "Page header concept A, all 6 pages at 1440, 1024, 390", "page": "headers" },
+    "header-concept-b.dc.html": { "x": 3800, "y": 122000, "w": 3640, "h": 3351, "title": "Page header concept B, all 6 pages at 1440, 1024, 390", "page": "headers" },
+    "header-concept-c.dc.html": { "x": 7600, "y": 122000, "w": 3640, "h": 2588, "title": "Page header concept C, all 6 pages at 1440, 1024, 390", "page": "headers" }
  },
  "order": [
   "Main.dc.html",
@@ -3778,7 +3782,10 @@
   "voice-permission-tag-1440.dc.html",
   "voice-states-1440.dc.html",
   "voice-settings-390.dc.html",
-  "voice-settings-states-1440.dc.html"
+  "voice-settings-states-1440.dc.html",
+    "header-concept-a.dc.html",
+    "header-concept-b.dc.html",
+    "header-concept-c.dc.html"
  ],
  "notes": {
   "t-personas": {

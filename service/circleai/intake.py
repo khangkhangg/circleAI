@@ -27,7 +27,7 @@ FILE_TYPES = {"png": b"\x89PNG\r\n\x1a\n", "jpg": b"\xff\xd8\xff", "jpeg": b"\xf
 KEEP_REJECTED_DAYS = 90
 PUBLIC_DAY = 20  # tickets a public form takes in a day, whoever sends them
 # a public ticket is not read by anyone until its sender has confirmed the email
-SHOWN = " AND NOT (t.public = 1 AND t.verified_at IS NULL)"
+SHOWN = " AND t.held IS NULL AND NOT (t.public = 1 AND t.verified_at IS NULL)"
 TICKET = ("SELECT t.*, f.title AS form_title, f.kind, f.milestone_id, f.fields_json FROM intake_tickets t "
           "JOIN intake_forms f ON f.id = t.form_id ")
 
@@ -115,7 +115,7 @@ def _view(row, manager=False):
             "public_link": f"/f/{row['slug']}" if manager and row["public"] else None, **({"slug": row["slug"]} if manager else {})}
 
 
-FORM = ("SELECT f.*, (SELECT COUNT(*) FROM intake_tickets t WHERE t.form_id = f.id AND t.created_at >= ?) AS month "
+FORM = ("SELECT f.*, (SELECT COUNT(*) FROM intake_tickets t WHERE t.form_id = f.id AND t.held IS NULL AND t.created_at >= ?) AS month "
         "FROM intake_forms f WHERE f.workspace_id = ? ")
 
 
@@ -221,30 +221,38 @@ def _code(seq):
     return f"REQ-{seq}"
 
 
-def _send(db, form, key, name, email, guest, body, announce, public=None):
+def _send(db, form, key, name, email, guest, body, announce, public=None, held=None):
     """One ticket, counted and written in 1 statement, so that parallel presses cannot pass the limit."""
     if form["closed_at"]:
         raise Refused(403, "This form is closed")
     if not isinstance(body, dict):
         raise Refused(400, "Send the answers as a form")
-    answers = _answers(json.loads(form["fields_json"]), body.get("answers"))
-    title = _text(body.get("title"), "Give a title", 200)
-    description = _text(body.get("description"), "Describe it", 5000)
+    if held == "honeypot":  # a robot fills anything, so keep what it sent for a member to judge
+        answers, title, attached = {}, str(body.get("title") or "No title").strip()[:200], []
+        description = str(body.get("description") or "").strip()[:5000]
+    else:
+        answers = _answers(json.loads(form["fields_json"]), body.get("answers"))
+        title = _text(body.get("title"), "Give a title", 200)
+        description = _text(body.get("description"), "Describe it", 5000)
     severity = str(answers.get("severity") or "").lower()
-    attached = _file_ids(db, form, key, body)
-    if public and not public["verify"]():
+    if held != "honeypot":
+        attached = _file_ids(db, form, key, body)
+    if public and not held and not public["verify"]():
         return {"id": None, "code": f"REQ-{secrets.randbelow(900) + 100}"}  # a robot sees the same thanks and nothing is stored
+    # shortcut: one rule, 3 or more links, until real spam shows what else to catch
+    if public and not held and (title + description + json.dumps(answers)).lower().count("http") >= 3:
+        held = "links"
     now = dates.now()
     made, since, day = str(uuid.uuid4()), (now - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ"), (now - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
     done = db.execute(
         "INSERT INTO intake_tickets (id, workspace_id, project_id, form_id, seq, submitter, submitter_name, "
-        "submitter_email, guest, title, description, answers_json, severity, public, ip_hash, token_hash) "
-        "SELECT ?, ?, ?, ?, (SELECT COALESCE(MAX(seq), 0) + 1 FROM intake_tickets WHERE workspace_id = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? "
+        "submitter_email, guest, title, description, answers_json, severity, public, ip_hash, token_hash, held) "
+        "SELECT ?, ?, ?, ?, (SELECT COALESCE(MAX(seq), 0) + 1 FROM intake_tickets WHERE workspace_id = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? "
         "WHERE (SELECT COUNT(*) FROM intake_tickets WHERE form_id = ? AND submitter = ? AND created_at >= ?) < ? "
         "AND (SELECT COUNT(*) FROM intake_tickets WHERE form_id = ? AND public = 1 AND created_at >= ?) < ?",
         (made, form["workspace_id"], form["project_id"], form["id"], form["workspace_id"], key, name, email,
          int(guest), title, description, json.dumps(answers), severity if severity in PRIORITY else None,
-         int(bool(public)), public and public["ip_hash"], public and public["token_hash"](made),
+         int(bool(public)), public and public["ip_hash"], public and public["token_hash"](made), held,
          form["id"], key, since, form["limit_hour"], form["id"], day, PUBLIC_DAY if public else 10**9)).rowcount
     if not done:
         raise Refused(429, "Too many tickets on this form. Try again in an hour.")
@@ -252,12 +260,12 @@ def _send(db, form, key, name, email, guest, body, announce, public=None):
         db.execute("UPDATE intake_files SET ticket_id = ? WHERE id = ?", (made, file_id))
     seq = db.execute("SELECT seq FROM intake_tickets WHERE id = ?", (made,)).fetchone()[0]
     audit(db, form["workspace_id"], key, "intake.submit", made)
-    if announce and not public:
+    if announce and not public and not held:
         label = ", ".join([_code(seq), *([severity.title()] if severity in PRIORITY else []), form["title"]])
         announce(f"**{title}**\n{label}\nFrom: {name}{f' ({email})' if form['show_email'] and email else ''}\n"
                  # the chat shows a whole address as a link, and not Markdown link text
                  + (f"{url}/inbox?tab=tickets" if (url := mail.app_url(db, form["workspace_id"])) else "Open it in the Inbox, Tickets tab."))
-    return {"id": made, "code": _code(seq)}
+    return {"id": made, "code": _code(seq), "held": held}
 
 
 def submit(db, reader, form_id, body, project_open, orbit, base, name, email):
@@ -321,7 +329,9 @@ def listing_tickets(db, reader, project_open):
     found = rows(db, TICKET + "WHERE t.workspace_id = ?" + SHOWN + ("" if manager else " AND t.submitter = ?")
                  + " ORDER BY t.seq DESC LIMIT 500", reader.workspace_id, *([] if manager else [f"u:{reader.user_id}"]))
     found = [row for row in found if project_open(row["project_id"])]
-    return {"waiting": [_row(r, manager) for r in found if r["status"] == "new"],
+    spam = rows(db, TICKET + "WHERE t.workspace_id = ? AND t.held IS NOT NULL ORDER BY t.seq DESC LIMIT 500", reader.workspace_id) if manager else []
+    return {"spam": [{**_row(r, manager), "held": r["held"]} for r in spam if project_open(r["project_id"])],
+            "waiting": [_row(r, manager) for r in found if r["status"] == "new"],
             "decided": [_row(r, manager) for r in found if r["status"] != "new"], "can_decide": manager}
 
 
@@ -422,6 +432,37 @@ def _mail(db, workspace_id, address, subject, text, later):
     later(job)
 
 
+def _confirm_mail(db, workspace_id, email, code, title, ticket_id, later):
+    _mail(db, workspace_id, email, f"We received {code}",
+          f"Thank you. We received {code}: {str(title).strip()[:200]}.\n\nConfirm your email and follow what happens next: "
+          f"{mail.app_url(db, workspace_id)}/intake/status/{_token(db, ticket_id)}\n", later)
+
+
+def release(db, reader, ticket_id, project_open, later):
+    """A held ticket becomes a normal one, and its sender gets the confirm email a normal one gets."""
+    row = _held(db, reader, ticket_id, project_open)
+    db.execute("UPDATE intake_tickets SET held = NULL WHERE id = ?", (ticket_id,))
+    audit(db, reader.workspace_id, reader.user_id, "intake.release", ticket_id)
+    if row["public"] and row["submitter_email"]:
+        _confirm_mail(db, row["workspace_id"], row["submitter_email"], _code(row["seq"]), row["title"], ticket_id, later)
+    return {"ok": True}
+
+
+def discard(db, reader, ticket_id, project_open, files):
+    _held(db, reader, ticket_id, project_open)
+    _erase(db, files, "id = ?", ticket_id)
+    audit(db, reader.workspace_id, reader.user_id, "intake.discard", ticket_id)
+    return {"ok": True}
+
+
+def _held(db, reader, ticket_id, project_open):
+    _manage(reader)
+    found = rows(db, TICKET + "WHERE t.id = ? AND t.workspace_id = ? AND t.held IS NOT NULL", ticket_id, reader.workspace_id)
+    if not found or not project_open(found[0]["project_id"]):
+        raise Refused(404, "Not found")
+    return found[0]
+
+
 def _tell(db, row, subject, text, later):
     """Email to the sender of a public ticket, with the link to its status page. Members and guests read the Inbox."""
     if row["public"] and row["verified_at"]:
@@ -449,25 +490,24 @@ def public_challenge(db, slug):
 
 
 def public_submit(db, slug, body, ip, later):
-    """A ticket from anyone with the link. A robot gets the same thanks as a person and nothing is stored."""
+    """A ticket from anyone with the link. A robot gets the same thanks as a person, and its ticket waits in Spam."""
     form = _public_row(db, slug)
     if not isinstance(body, dict):
         raise Refused(400, "Send the answers as a form")
     if form["closed_at"]:
         raise Refused(403, "This form is closed")
-    if body.get("website"):  # the honeypot: a field no person sees
-        return {"code": f"REQ-{secrets.randbelow(900) + 100}"}
+    robot = bool(body.get("website"))  # the honeypot: a field no person sees
     email = str(body.get("email") or "").strip()[:200]
-    if not re.fullmatch(mail.ADDRESS, email):
+    if not robot and not re.fullmatch(mail.ADDRESS, email):
         raise Refused(400, "Type your email as name@example.com")
+    name = str(body.get("name") or "").strip()[:100] or "Anonymous"
+    held = "honeypot" if robot else None
     ip_hash = _ip_hash(db, ip)
     public = {"ip_hash": ip_hash, "token_hash": lambda ticket_id: _hash(_token(db, ticket_id)),
               "verify": lambda: altcha.verify(db, str(body.get("altcha") or ""))}
-    sent = _send(db, form, f"p:{ip_hash}", str(body.get("name") or "").strip()[:100] or "Anonymous", email, False, body, None, public)
-    if sent["id"]:
-        _mail(db, form["workspace_id"], email, f"We received {sent['code']}",
-              f"Thank you. We received {sent['code']}: {str(body.get('title')).strip()[:200]}.\n\nConfirm your email and follow what happens next: "
-              f"{mail.app_url(db, form['workspace_id'])}/intake/status/{_token(db, sent['id'])}\n", later)
+    sent = _send(db, form, f"p:{ip_hash}", name, email, False, body, None, public, held)
+    if sent["id"] and not sent["held"]:
+        _confirm_mail(db, form["workspace_id"], email, sent["code"], body.get("title"), sent["id"], later)
     return {"code": sent["code"]}
 
 

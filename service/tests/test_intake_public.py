@@ -2,6 +2,7 @@ import base64
 import hashlib
 import io
 import json
+import tempfile
 import time
 import unittest
 import urllib.error
@@ -105,8 +106,38 @@ class Public(unittest.TestCase):
         self.assertTrue(self.send(website="http://spam")["code"].startswith("REQ-"))
         self.assertTrue(self.send(altcha="nope")["code"].startswith("REQ-"))
         self.assertTrue(self.send(altcha=solve(self.db, now=time.time() - 10_000))["code"].startswith("REQ-"))
-        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM intake_tickets").fetchone()[0], 0)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM intake_tickets").fetchone()[0], 1)
         self.assertEqual(self.sent, [])
+        self.assertEqual(self.waiting(), [])
+
+    def spam(self):
+        return intake.listing_tickets(self.db, OWNER, OPEN)["spam"]
+
+    def test_the_honeypot_and_link_stuffing_go_to_spam_and_make_no_task(self):
+        self.send(website="x")
+        self.send(ip="2.2.2.2", description="http://a.co http://b.co http://c.co")
+        self.assertEqual(self.sent, [])
+        self.assertEqual(self.waiting(), [])
+        self.assertEqual(sorted(r["held"] for r in self.spam()), ["honeypot", "links"])
+        with self.assertRaises(Refused):
+            intake.one_ticket(self.db, OWNER, self.spam()[0]["id"], OPEN)
+
+    def test_release_makes_a_normal_ticket_and_delete_removes_it(self):
+        self.send(website="x")
+        self.send(ip="2.2.2.2", website="x")
+        first, second = [r["id"] for r in self.spam()]
+        with self.assertRaises(Refused):
+            intake.release(self.db, Reader("maya", "w1", "member"), first, OPEN, lambda job: job())
+        intake.release(self.db, OWNER, first, OPEN, lambda job: job())
+        self.assertEqual(len(self.sent), 1)
+        self.assertEqual(self.waiting(), [])
+        intake.confirm(self.db, self.token())
+        self.assertEqual([r["id"] for r in self.waiting()], [first])
+        self.assertEqual([r["id"] for r in self.spam()], [second])
+        intake.discard(self.db, OWNER, second, OPEN, tempfile.mkdtemp())
+        self.assertEqual(self.spam(), [])
+        with self.assertRaises(Refused):
+            intake.release(self.db, OWNER, first, OPEN, lambda job: job())
 
     def test_a_mistake_in_the_form_does_not_use_up_the_captcha(self):
         payload = solve(self.db)

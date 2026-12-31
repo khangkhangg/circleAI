@@ -27,13 +27,13 @@ import { useDeferredDelete } from './useDeferredDelete'
 import { useRailWhile } from '../shell/panelRail'
 import { useCommand } from '@/shortcuts/useCommand'
 import { PANEL } from '../work/work'
-import { usePlanning, useSave, type CheckIn, type InsightList, type KeyResult, type Objective, type Objectives, type Portfolio } from './api'
+import { usePlanning, useSave, type InsightList, type KeyResult, type Objective, type Objectives, type Portfolio } from './api'
 import { distinctKeyResults } from './myKeyResults'
 import { Choose } from './common'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { LeadStack } from './LeadStack'
 import { narrowObjectives, leadsOf, shownRange } from './narrowObjectives'
-import { CountLine, ObjectivePick, PickedChips } from './ObjectivesFilters'
+import { CountLine, ObjectivePick, PickedChips, SavedViews } from './ObjectivesFilters'
 import { useMedia } from './useMedia'
 import { ObjectiveForm, type NewObjective } from './ObjectiveForm'
 import { NoAccess, NoObjectives, NoResult } from './ObjectivesStates'
@@ -48,6 +48,7 @@ import { t, lazy } from '@/features/circleai/i18n'
 import { writeClipboard } from '@/lib/clipboard'
 import { parseNumber, plain, typed } from './parseNumber'
 import { useRevealNew } from './useRevealNew'
+import { useCheckIn } from './useCheckIn'
 
 const PRESETS: [string, string][] = lazy(() => ([['deliver', t('Deliver on time')], ['income', t('Grow income')], ['hire', t('Hire')], ['ship', t('Ship a release')], ['keep', t('Keep clients')]]))
 
@@ -73,12 +74,14 @@ export function ObjectivesPage() {
   const admin = workspace.role === 'owner' || workspace.role === 'admin'
   const [params, setParams] = useSearchParams()
   const period = params.get('period') ?? currentPeriod(new Date())
-  const found = usePlanning<Objectives>(workspace.id, `objectives?period=${period}`)
+  const path = `objectives?period=${period}`
+  const found = usePlanning<Objectives>(workspace.id, path)
   const insights = usePlanning<InsightList>(workspace.id, `insights?period=${currentPeriod(new Date())}`).data
   const save = useSave(workspace.id)
+  const saveCheckIn = useCheckIn(path)
   const presetBusy = useRef(new Set<string>())
   const queryClient = useQueryClient()
-  const planningKey = ['circleai', 'planning', workspace.id, `objectives?period=${period}`]
+  const planningKey = ['circleai', 'planning', workspace.id, path]
   // Gap-9: a key result fed by a project at risk gets a quiet mark
   const portfolio = usePlanning<Portfolio>(workspace.id, `portfolio?period=${period}`).data
   const atRisk = new Set(portfolio?.projects?.filter((project) => project.state === 'at_risk').map((project) => project.id))
@@ -89,6 +92,7 @@ export function ObjectivesPage() {
   const team = params.get('team') ?? 'all'
   const setParam = (key: string, value: string) => setParams((old) => { if (value && value !== 'all') old.set(key, value); else old.delete(key); return old })
   const phone = useMedia('(max-width: 639px)')
+  const compact = useMedia('(max-width: 1023px)')
   const [filtersOpen, setFiltersOpen] = useState(false)
   const setView = (next: string) => setParams((old) => { if (next === 'risk') old.set('filter', 'at-risk'); else old.delete('filter'); return old })
   const [closedRows, setClosedRows] = useState<string[]>(() => {
@@ -232,6 +236,9 @@ export function ObjectivesPage() {
   const total = live.length
   const leadName = people.length === 1 ? leads.find((lead) => lead.id === people[0])?.name : undefined
   const activeFilters = people.length + chosen.length + (view !== 'all' ? 1 : 0)
+  const FILTER_KEYS = ['lead', 'objectives', 'team', 'filter', 'period']
+  const savedQuery = new URLSearchParams(FILTER_KEYS.flatMap((key) => (params.get(key) ? [[key, params.get(key) as string]] : []))).toString()
+  const applyView = (query: string) => setParams((old) => { const next = new URLSearchParams(query); for (const key of FILTER_KEYS) { if (next.get(key)) old.set(key, next.get(key) as string); else old.delete(key) } return old })
   const clearFilters = () => setParams((old) => { for (const key of ['lead', 'objectives', 'team', 'filter']) old.delete(key); return old })
   const toggleLead = (id: string) => setParam('lead', (people.includes(id) ? people.filter((item) => item !== id) : [...people, id]).join(','))
   const presetList: [string, string][] = data.presets?.length ? data.presets.map((item) => [item.name, item.title]) : PRESETS
@@ -267,36 +274,15 @@ export function ObjectivesPage() {
     <>
       <Choose label={t('View')} value={view} onChange={setView} options={[['all', t('All key results {length}', { length: everyResult.length })], ['risk', t('At risk {length}', { length: everyResult.filter((result) => result.state === 'at_risk').length })]]} />
       <ObjectivePick objectives={data.objectives} picked={chosen} onChange={(ids) => setParam('objectives', ids.join(','))} />
-      {ticked.length ? <span className="text-sm text-muted-foreground">{t('{n1} selected', { n1: ticked.length })}</span> : null}
+      <SavedViews workspaceId={workspace.id} query={savedQuery} onApply={applyView} />
+          {ticked.length ? <span className="text-sm text-muted-foreground">{t('{n1} selected', { n1: ticked.length })}</span> : null}
+
     </>
   )
   const selected = results.find((result) => result.id === picked.result)
   const objective = data.objectives.find((item) => item.id === picked.objective)
 
-  const sendCheckIn = (result: KeyResult, value: string, note?: string, confidence?: string, noteJson?: string) => save.mutateAsync({ path: `key-results/${result.id}/check-ins`, body: { value: plain(value), note, note_json: noteJson || undefined, confidence: confidence || undefined } }, {
-    onSuccess: (made) => {
-      setTyping(undefined)
-      toast(`${result.name} is now ${(made as { text?: string }).text ?? value}${result.target === null ? '' : ` of ${(made as { target_text?: string }).target_text ?? amount(result.target, result.unit)}`}.`, { action: { label: t('Undo'), onClick: () => save.mutate({ path: `check-ins/${made.id}`, method: 'DELETE' }) } })
-    },
-  })
-
-  // the new check-in and the state chip show at once; a refused save puts the old numbers back
-  const checkIn = (result: KeyResult, value: string, note?: string, confidence?: string, noteJson?: string) => {
-    const number = parseNumber(value)
-    const historyKey = ['circleai', 'planning', workspace.id, `key-results/${result.id}/history`]
-    const old = queryClient.getQueryData<Objectives>(planningKey)
-    const oldHistory = queryClient.getQueryData<{ history: KeyResult['history'] }>(historyKey)
-    if (number !== null) {
-      const entry: CheckIn = { id: -(result.history.length + 1), value: number, note: note || null, note_json: null, by_name: result.owner.name ?? '', by_id: result.owner.id, at: new Date().toISOString(), confidence: (confidence || null) as CheckIn['confidence'] }
-      queryClient.setQueryData<Objectives>(planningKey, (o) => o && { ...o, objectives: o.objectives.map((row) => ({ ...row, key_results: row.key_results.map((item) => item.id === result.id ? { ...item, actual: number, confidence: (confidence || item.confidence) as CheckIn['confidence'], percent: item.target === null || item.target === item.start ? item.percent : Math.round(((number - item.start) / (item.target - item.start)) * 100), history: [entry, ...item.history] } : item) })) })
-      queryClient.setQueryData<{ history: KeyResult['history'] }>(historyKey, (h) => h?.history ? { ...h, history: [entry, ...h.history] } : h)
-    }
-    return sendCheckIn(result, value, note, confidence, noteJson).catch((error) => {
-      queryClient.setQueryData(planningKey, old)
-      queryClient.setQueryData(historyKey, oldHistory)
-      throw error
-    })
-  }
+  const checkIn = (...args: Parameters<typeof saveCheckIn>) => saveCheckIn(...args).then((made) => { setTyping(undefined); return made })
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
@@ -325,10 +311,10 @@ export function ObjectivesPage() {
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <CountLine shown={objectives.length} total={total} lead={leadName} loading={false} />
               <div data-filter-bar className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1">
-                {phone ? (
+                {compact ? (
                   <>
                     <Button variant="outline" aria-haspopup="dialog" aria-expanded={filtersOpen} className="touch:min-h-11" onClick={() => setFiltersOpen(true)}>
-                      {t('Filters')}
+                      {phone ? t('Filters') : t('More filters')}
                       {activeFilters ? <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{activeFilters}</span> : null}
                     </Button>
                     <Dialog open={filtersOpen} onOpenChange={setFiltersOpen}>
@@ -358,7 +344,8 @@ export function ObjectivesPage() {
             </div>
             <PickedChips objectives={data.objectives} picked={chosen} max={phone ? 1 : 2} onChange={(ids) => setParam('objectives', ids.join(','))} />
           </StickyBlock>
-          <div data-objectives-main className="flex min-w-0 flex-1 flex-col gap-2 px-6 pb-3">
+          <div data-objectives-main className="flex min-w-0 flex-1 flex-col gap-2 px-6 pb-3">
+
             {adding ? <ObjectiveForm data={data} presets={presetList} start={startPreset} busy={save.isPending} onSubmit={create} onCancel={() => setAdding(false)} /> : null}
             {!data.objectives.length && !adding ? (
               <NoObjectives period={periodName(period)} canEdit={data.can_edit} presets={presetList} onNew={(preset) => { setStartPreset(preset); setAdding(true) }} />
@@ -389,7 +376,7 @@ export function ObjectivesPage() {
                       <span className="whitespace-nowrap">{item.key_results.length ? `${item.on_track} of ${item.key_results.length} ${data.closed ? 'achieved' : 'on track'}` : (item.hidden_results ? t('{n} key results are for owners and admins', { n: item.hidden_results }) : t('No key results yet'))}</span>
                       <span className="truncate @max-md:hidden">{item.project_ids.map((id) => data.projects.find((project) => project.id === id)?.name).join(', ')}</span>
                     </span>} /></h2></div>
-                  <span data-col="owner" className="w-14 shrink-0"><Avatar name={item.owner.name ?? 'Former member'} /></span>
+                  <span data-col="owner" className={OWNER_CELL}><Avatar name={item.owner.name ?? 'Former member'} /></span>
                   {data.can_edit ? <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 aria-expanded:opacity-100 touch:opacity-100" data-add-kr aria-label={t('Add to {name}', { name: item.name })} onClick={() => save.mutate({ path: `objectives/${item.id}/key-results`, body: { name: 'New key result' } }, { onSuccess: (made) => {
                     queryClient.setQueryData<Objectives>(planningKey, (old) => old && { ...old, objectives: old.objectives.map((row) => row.id === item.id ? { ...row, key_results: [...row.key_results, { id: String(made.id), name: 'New key result', unit: 'number', how: 'typed', start: 0, target: null, actual: null, percent: null, expected: null, due: null, direction: 'up', history: [], owner: row.owner, source: null, project_id: null, milestone_id: null, objective_id: row.id, state: 'no_value', reason: null, can_type: true } as unknown as KeyResult] } : row) })
                     setPicked({ result: String(made.id), fresh: true })
@@ -556,4 +543,6 @@ function EscapeCloses({ onClose }: { onClose: () => void }) {
 /** Below 1100 px the panel is a 24 rem sheet on the right with a scrim, so the list keeps its columns behind it. */
 const OVERLAY = 'max-panel:left-auto max-panel:w-96 max-panel:max-w-full max-panel:shadow-lg'
 
-const ROWS_SHOWN = 5
+// the header grid ends in a 4rem owner track inside px-2, so an objective row gives its owner the same 4.5rem and the avatars line up under the label
+const OWNER_CELL = 'w-18 shrink-0'
+const ROWS_SHOWN = 3

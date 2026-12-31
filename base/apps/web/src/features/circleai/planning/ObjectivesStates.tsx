@@ -10,9 +10,9 @@ export function NoAccess() {
       locked
       title={t('You cannot see this page')}
       sentence={t('Objectives are for people in this workspace who were given access. Ask a workspace admin.')}
-      // shortcut: no request-access endpoint for Objectives yet (GAPS), the button stays off until one exists
+      // shortcut: no inbox or notice exists for an Objectives request (the inbox is for proposals, access mail is project only and refuses guests), so the button stays off, see GAPS OB
       action={
-        <Button variant="outline" disabled title={t('Not available yet')}>
+        <Button variant="outline" disabled title={t('Coming soon')}>
           {t('Ask for access')}
         </Button>
       }

@@ -19,7 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from .dates import local_date, today as local_today
-from . import backup, calendar_feed, quality, releases, activity, ask, comments, context, decisions, home, inbox, intake, mail, memory, notes, objectives, portfolio, privacy, projects, providers, requirements, retention, settings, shares, switches, teams, templates, voice, workload
+from . import backup, calendar_feed, quality, releases, activity, ask, comments, context, decisions, home, inbox, intake, mail, memory, notes, objectives, portfolio, privacy, projects, providers, requirements, retention, saved_views, settings, shares, switches, teams, templates, voice, workload
 from .db import connect
 from . import csv_import
 from .extract import sample_extractor
@@ -157,7 +157,8 @@ class Handler(BaseHTTPRequestHandler):
                 return {"features": [], "ai": [], "private": {}}
             self.orbit(f"{base}/projects/{match[1]}/statuses")  # refuses a project the reader cannot open
             seen = can_read(reader, Item(workspace_id, "task"))
-            return {"features": features(self.db(), workspace_id, match[1]) if seen else [], "ai": ai_tasks(self.db(), workspace_id, match[1]) if seen else [],
+            marked = features(self.db(), workspace_id, match[1]) if seen else []
+            return {"features": marked, "counts": self.feature_counts(reader, match[1], marked), "ai": ai_tasks(self.db(), workspace_id, match[1]) if seen else [],
                     "private": activity.private_tasks(self.db(), reader, match[1], self.project_open) if seen else {},
                     **({"ai_off": True} if seen and context.ai_off(self.db(), workspace_id, match[1]) else {})}
         if method in ("PUT", "DELETE") and (match := re.fullmatch(r"tasks/([\w-]+)/feature", path)):
@@ -214,7 +215,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.planning_route(method, path, reader, user)
         if match := re.fullmatch(r"projects/([\w-]+)/releases(?:/([\w-]+)(/scope)?)?", path):
             return self.releases_route(method, match, reader, user)
-        if match := re.fullmatch(r"projects/([\w-]+)/(quality|release)(?:/(sign|signers|check|record|build))?", path):
+        if match := re.fullmatch(r"projects/([\w-]+)/(quality|release)(?:/(sign|signers|check|record|build|nudge))?", path):
             return self.quality_route(method, match, reader, user)
         if match := re.fullmatch(r"projects/([\w-]+)/(home|scope|scope/([\w-]+)(?:/move)?|milestones/([\w-]+)/date)", path):
             return self.home_route(method, match, base, reader, user)
@@ -223,6 +224,15 @@ class Handler(BaseHTTPRequestHandler):
         if path == "inbox" or path == "inbox/notices/read" or path.startswith("proposals/") or (path.startswith("tasks/") and path.endswith("/proof")):
             return self.inbox_route(method, path, reader, user)
         return self.note_route(method, path, reader, user)
+
+    def feature_counts(self, reader, project_id, marked):
+        if not marked:
+            return {}
+        try:
+            base = objectives.Base(self.db(), reader, self.orbit, self.base, ttl=BASE_COPY_SECONDS)
+            return base.feature_counts(project_id, marked)
+        except (OSError, Refused):
+            return {}  # shortcut: no counts when the base app fails, the page then counts the tasks it has
 
     def copy_of_base(self, db, reader):
         return objectives.Base(db, reader, self.orbit, self.base, ttl=BASE_COPY_SECONDS)
@@ -378,6 +388,10 @@ class Handler(BaseHTTPRequestHandler):
                 intake.reject(db, reader, found, body, is_open, user.get("name") or user.get("display_name") or "The team", self.later)
             case "POST", ["intake", "tickets", found, "duplicate"]:
                 intake.duplicate(db, reader, found, body, is_open, self.later)
+            case "POST", ["intake", "tickets", found, "release"]:
+                return intake.release(db, reader, found, is_open, self.later)
+            case "DELETE", ["intake", "tickets", found]:
+                return intake.discard(db, reader, found, is_open, self.server.files)
             case "GET", ["intake", found]:
                 return intake.one(db, reader, found, is_open)
             case "PATCH", ["intake", found]:
@@ -500,6 +514,8 @@ class Handler(BaseHTTPRequestHandler):
                 return quality.tick(db, reader, project_id, body)
             case "record":
                 return quality.record(db, base, reader, project_id, body)
+            case "nudge":
+                return releases.nudge(db, base, reader, project_id, body)
             case "build":
                 return quality.set_build(db, reader, project_id, body)
         raise Refused(404, "Not found")
@@ -769,6 +785,10 @@ class Handler(BaseHTTPRequestHandler):
                 return {**mail.view(db, reader), "base": base}
             case ("POST", "email/test"):
                 return mail.test(db, reader, user.get("email"))
+            case ("GET", "saved-views"):
+                return saved_views.listing(db, reader)
+            case ("PUT", "saved-views"):
+                return saved_views.replace(db, reader, body)
             case ("GET", "workspace"):
                 return settings.view(db, reader)
             case ("PUT", "workspace"):
@@ -826,6 +846,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def note_route(self, method, path, reader, user):
         db, files, is_open = self.db(), self.server.files, functools.cache(self.project_open)
+        if path == "notes/suggest-project" and method == "POST":
+            return notes.suggest_project(db, reader, is_open, self.json_body())
+        if path == "ask-audio" and method == "POST":
+            return voice.hear(db, self.server.files, reader, self.body(8 * 1024 * 1024), self.query.get("type", ""), self.query.get("project"))
         if path == "notes" and method == "POST":
             return notes.create(db, reader, self.json_body(), is_open, user.get("name") or user.get("display_name") or "Someone")
         if path == "recordings" and method == "GET":
@@ -847,7 +871,7 @@ class Handler(BaseHTTPRequestHandler):
                 if notes.queue(db, record, chunks if isinstance(chunks, int) and 0 < chunks < 100_000 else 0):
                     self.start_job(record["note_id"])
                 return {"note_id": record["note_id"]}
-        if match := re.fullmatch(r"notes/([\w-]+)(?:/(retry|names|me|kind|audio|lines/(\d+)))?", path):
+        if match := re.fullmatch(r"notes/([\w-]+)(?:/(retry|names|me|kind|visibility|audio|lines/(\d+)))?", path):
             note = notes.readable(db, reader, match[1], is_open)
             action = match[2]
             if method == "GET" and not action:
@@ -874,6 +898,8 @@ class Handler(BaseHTTPRequestHandler):
             elif method == "POST" and action == "kind":
                 body = self.json_body()
                 notes.set_kind(db, reader, note, body.get("type"), body.get("second_person"))
+            elif method == "POST" and action == "visibility":
+                notes.set_visibility(db, reader, note, self.json_body(), is_open)
             elif method == "PUT" and match[3]:
                 notes.move_line(db, reader, note, int(match[3]), self.json_body().get("speaker"))
             else:

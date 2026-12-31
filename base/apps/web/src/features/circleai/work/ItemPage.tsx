@@ -23,7 +23,6 @@ import { confirmAction } from '@/components/common/confirmAction'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { labelsFollowingField, labelsWithSeverity, severityFromField, withoutSevLabels } from '@/features/tasks/severity'
 import { useProjectTaskFields } from '@/features/tasks/api/fields'
@@ -33,13 +32,10 @@ import { activityChangeText } from '@/features/tasks/tasksLib'
 import { AiBadge, Avatar, Breadcrumb, ProgressBar, StatusBadge } from '../components/labels'
 import { plainFailure } from '../components/failure'
 import { CommentLine, StatusButton } from '../components/lists'
-import { CommentText, trimMentionSpaces } from './CommentText'
-import { linkMentions } from '@/features/docs/editor/content'
+import { CommentText } from './CommentText'
 import { AddSubtask, SubtaskRow } from '../components/work'
 import { PanelCrumb, type Link } from './PanelCrumb'
 import { WorkComment } from './WorkComment'
-import { SmileCircle } from 'reicon-react'
-import { Tip } from '@/components/common/Tip'
 import { Kbd } from '@/components/ui/kbd'
 import { useBindings } from '@/shortcuts/useCommand'
 import { shortcutText } from '@/shortcuts/shortcutText'
@@ -47,6 +43,7 @@ import type { CommandId } from '@/shortcuts/commands'
 import { foundLabelChange } from './labelChange'
 import { TASK_TITLE_MAX } from '@/features/tasks/api/tasks'
 import { PANEL_HEADING } from '../components/SectionTitle'
+import { TaskCommentComposer } from '@/features/tasks/components/TaskCommentComposer'
 import { DescriptionField } from './DescriptionField'
 import { EmptyState, LoadFailure, PageLoading } from '../components/states'
 import { SidePanel } from '../components/overlays'
@@ -146,51 +143,25 @@ const Section = ({ title, meta, action, children }: { title: string; meta?: Reac
 )
 
 export function Comments({ task, workspaceId, nameOf, events, attach, members = [], activity }: { task: TaskRecord; members?: { id: string; name: string }[]; activity?: { count: number; on: boolean; onToggle: () => void }; workspaceId: string; nameOf: (userId: string) => string; events?: { id: string; at: string; text: string }[]; attach?: (send: ReactNode) => ReactNode }) {
-  const input = useRef<HTMLTextAreaElement>(null)
-  const reply = (author: string) => { const box = input.current!; box.value = `@${author} `; setDraft(box.value); box.focus() }
+  const box = useRef<HTMLDivElement>(null)
   const comments = useTaskComments(workspaceId, task.id)
   const guests = useTaskProof(workspaceId, task.id).data?.guest ?? []
   const send = useCreateTaskComment(workspaceId, task.id, false)
-  const myId = useCurrentUser().data?.id
-  const myName = myId ? nameOf(myId) : undefined
-  const [emoji, setEmoji] = useState(false)
-  const [draft, setDraft] = useState('')
-  const at = /(?:^|\s)@([^@\n]*)$/.exec(draft)
-  const mention = at ? members.filter((member) => member.name.toLowerCase().includes(at[1].toLowerCase())).slice(0, 5) : []
-  const put = (change: (text: string) => string) => {
-    const box = input.current!
-    box.value = change(box.value)
-    setDraft(box.value)
-    box.focus()
-  }
+  // the shared editor has no @name prefill, so Reply moves the cursor into it
+  const reply = () => box.current?.querySelector<HTMLElement>('[contenteditable]')?.focus()
   const when = ago
   const lines = [
-    ...(comments.data ?? []).map((comment) => ({ at: comment.created_at, line: <WorkComment key={comment.id} comment={comment} author={comment.author_service_account_name ?? nameOf(comment.author_id)} at={when(comment.created_at)} workspaceId={workspaceId} taskId={task.id} members={members} onReply={() => reply(comment.author_service_account_name ?? nameOf(comment.author_id))} /> })),
+    ...(comments.data ?? []).map((comment) => ({ at: comment.created_at, line: <WorkComment key={comment.id} comment={comment} author={comment.author_service_account_name ?? nameOf(comment.author_id)} at={when(comment.created_at)} workspaceId={workspaceId} taskId={task.id} members={members} onReply={reply} /> })),
     ...guests.map((comment, at) => ({ at: comment.at, line: <CommentLine key={`guest-${at}`} author={comment.guest ? t('{name} (guest)', { name: comment.author }) : comment.author} at={when(comment.at)}>{<CommentText text={comment.body} members={members} />}</CommentLine> })),
     ...(events ?? []).map((event) => ({ at: event.at, line: <p key={event.id} className="text-sm text-muted-foreground">{event.text} · {when(event.at)}</p> })),
   ].sort((a, b) => a.at.localeCompare(b.at))
   return (
     <Section title={events ? t('Comments and activity') : t('Comments')} action={activity ? <Button variant="ghost" size="sm" aria-pressed={activity.on} onClick={activity.onToggle}>{activity.on ? t('Hide activity ({count})', { count: activity.count }) : t('Show activity ({count})', { count: activity.count })}</Button> : undefined}>
       {lines.map((entry) => entry.line)}
-      <form className="flex flex-col items-start gap-2" onSubmit={(event) => {
-        event.preventDefault()
-        const form = event.currentTarget
-        const text = String(new FormData(form).get('comment') ?? '').trim()
-        if (text) send.mutate({ bodyJson: linkMentions([{ type: 'paragraph', content: [{ type: 'text', text: trimMentionSpaces(text, members), styles: {} }] }], members) as unknown[] }, { onSuccess: () => { form.reset(); setDraft('') } })
-      }}>
-        <div className="relative flex w-full flex-col gap-1"><label htmlFor="comment-box" className="font-medium">{t('Add a comment')}</label>{emoji ? <div role="group" aria-label={t('Add emoji')} className="absolute right-0 bottom-full z-10 mb-1 flex gap-1 rounded-md border border-border bg-surface p-1 shadow-float">{['\u{1F44D}', '\u{1F389}', '\u2705', '\u{1F440}', '\u2764\uFE0F'].map((mark) => <Button key={mark} type="button" variant="ghost" onClick={() => put((text) => text + mark)}>{mark}</Button>)}</div> : null}
-          {mention && (mention.length > 0 || at?.[1] === '') ? <ul role="listbox" aria-label={t('Mention')} className="rounded-md border border-border bg-surface p-1 shadow-float">{mention.map((member) => <li key={member.id}><button type="button" role="option" className="flex w-full items-center gap-2 rounded-sm px-2 py-1 text-left text-sm hover:bg-hover" onClick={() => put((text) => text.replace(/@[^@\n]*$/, `@${member.name} `))}><Avatar name={member.name} />{member.name}</button></li>)}</ul> : null}<div className="flex w-full items-start gap-2">{myName ? <Avatar name={myName} /> : null}<Textarea ref={input} rows={1} id="comment-box" onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault()
-                event.currentTarget.form?.requestSubmit()
-              }
-            }} placeholder={t('Write a comment')} className="field-sizing-content min-h-9 w-full min-w-0 flex-1" name="comment" onChange={(event) => setDraft(event.target.value)} /></div><div className="flex shrink-0 justify-end gap-1"><Tip label={t('Add emoji')}>
-                <Button type="button" variant="ghost" size="icon" className="size-9 touch:size-control" aria-label={t('Add emoji')} aria-expanded={emoji} onClick={() => setEmoji(!emoji)}>
-                  <SmileCircle className="size-5" aria-hidden />
-                </Button>
-              </Tip>{((button: ReactNode) => (attach ? attach(button) : button))(<Button type="submit" variant={draft.trim() ? 'default' : 'outline'} disabled={send.isPending || !draft.trim()}>{send.isPending ? t('Sending...') : t('Comment')}</Button>)}</div></div>
-        {send.error !== null ? <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-destructive"><span>{t('Not saved.')} {plainFailure(send.error)}</span><Button type="button" variant="outline" onClick={(event) => event.currentTarget.form?.requestSubmit()}>{t('Retry')}</Button></div> : null}
-      </form>
+      <div ref={box} className="flex flex-col gap-2">
+        <TaskCommentComposer workspaceId={workspaceId} taskId={task.id} pending={send.isPending} error={send.isError ? t('Not saved.') : undefined} members={members} onSend={(bodyJson) => send.mutateAsync({ bodyJson })} />
+        {attach ? attach(null) : null}
+      </div>
     </Section>
   )
 }
@@ -339,7 +310,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
     for (const child of openKids) await work.patch(child, { status_id: done.id }).catch(quiet)
   }
   const statusBy = (category: string) => work.statuses.find((status) => status.category === category)?.id
-  const feature = isFeature ? buildWork(work.all, work.featureIds, work.milestones, work.statuses, today).flatMap((group) => group.features).find((item) => item.task.id === task.id) : undefined
+  const feature = isFeature ? buildWork(work.all, work.featureIds, work.milestones, work.statuses, today, work.featureCounts).flatMap((group) => group.features).find((item) => item.task.id === task.id) : undefined
   const workPage = `/projects/${projectId}/work`
 
   async function deleteIt() {

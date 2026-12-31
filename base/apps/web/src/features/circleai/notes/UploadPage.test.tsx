@@ -7,6 +7,7 @@ import { UploadPage } from './UploadPage'
 
 const original = globalThis.fetch
 afterEach(() => {
+  voice = {}
   globalThis.fetch = original
   cleanup()
 })
@@ -16,10 +17,16 @@ const PROJECTS = [
   { id: 'p2', name: 'Lumen brand', key: 'LUM', updated_at: '2026-12-20T00:00:00Z' },
 ]
 
+let voice: Record<string, string> = {}
+const posted: string[] = []
+
 function serve() {
-  globalThis.fetch = (async (input: RequestInfo | URL) => {
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const path = new URL(new Request(input).url).pathname
     if (path.endsWith('/projects')) return Response.json({ items: PROJECTS, next_cursor: null })
+    if (path.endsWith('/settings/voice')) return Response.json({ admin: true, values: Object.fromEntries(Object.entries(voice).map(([name, value]) => [`voice.${name}`, { value }])) })
+    if (path.endsWith('/suggest-project')) return Response.json({ project_id: 'p1' })
+    if (init?.method === 'POST') posted.push(String(init.body))
     if (path.endsWith('/privacy')) return Response.json({ line: 'Audio is sent to Gemini', remote: true })
     return Response.json({ items: [], next_cursor: null })
   }) as unknown as typeof fetch
@@ -88,4 +95,29 @@ test('with 20 more projects the picker still opens with its search field', async
   await userEvent.setup().click(await screen.findByRole('button', { name: /No project \(only you\)/ }))
   expect(screen.getByPlaceholderText('Search projects')).toBeTruthy()
   PROJECTS.length = 2
+})
+
+test('whole workspace is offered to admins, and a wider choice asks first', async () => {
+  voice = { default_visibility: 'me' }
+  mount()
+  const user = userEvent.setup()
+  await user.upload(document.querySelector('input[type=file]') as HTMLInputElement, new File(['abc'], 'sync.m4a', { type: 'audio/mp4' }))
+  await user.click(await screen.findByRole('radio', { name: /Whole workspace/ }))
+  expect(await screen.findByText('Share with the whole workspace?')).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(screen.getByRole('radio', { name: /Only me/ }).getAttribute('aria-checked')).toBe('true')
+  await user.click(screen.getByRole('radio', { name: /Whole workspace/ }))
+  await user.click(await screen.findByRole('button', { name: 'Share with everyone' }))
+  expect(screen.getByRole('radio', { name: /Whole workspace/ }).getAttribute('aria-checked')).toBe('true')
+})
+
+test('a project is only offered from the title, and accepting it still asks', async () => {
+  voice = { suggest_project: 'suggest', auto_tag: 'suggest' }
+  mount()
+  const user = userEvent.setup()
+  await user.upload(document.querySelector('input[type=file]') as HTMLInputElement, new File(['abc'], 'Meridian kickoff.m4a', { type: 'audio/mp4' }))
+  expect(await screen.findByText('This sounds like Meridian portal.')).toBeTruthy()
+  expect(screen.getByRole('radio', { name: /Only me/ }).getAttribute('aria-checked')).toBe('true')
+  await user.click(screen.getByRole('button', { name: 'Accept' }))
+  expect(await screen.findByText('Share with project members?')).toBeTruthy()
 })

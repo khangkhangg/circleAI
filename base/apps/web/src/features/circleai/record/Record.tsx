@@ -1,3 +1,4 @@
+import { SpeechBanner } from '../notes/SpeechBanner'
 import { usePrivacy } from '../settings/api'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
@@ -216,6 +217,7 @@ export function RecordProvider({ children }: { children: ReactNode }) {
             meters={silent} note={note} onPause={pause} onStop={stop} stopClass={phone ? 'w-full' : undefined} />
         </div>
       ) : null}
+      <SpeechBanner />
       {phase === 'saving' ? <Banner tone="note">{t('Saving the recording...')}</Banner> : null}
       {saved ? <Banner tone="note" action={<Button variant="link" render={<Link to={`/notes/${saved.noteId}`} />} nativeButton={false}>{t('Open note')}</Button>}>{t('Saved')}{saved.where ? t(' to {where}', { where: saved.where }) : ''}.</Banner> : null}
       {others?.notices.map((item) => <Banner key={item.note_id} tone="note">{t('{by_name} is recording {title}', { by_name: item.by_name, title: item.title })}</Banner>)}

@@ -110,7 +110,7 @@ export function ReleasePage() {
     )
   if (!gate.verdict) return <Navigate to={`/projects/${projectId}/home`} replace />
   const { verdict } = gate
-  const run = (action: 'sign' | 'signers' | 'check' | 'record' | 'build', body: object) => act.mutate({ action, body })
+  const run = (action: 'sign' | 'signers' | 'check' | 'record' | 'build' | 'nudge', body: object) => act.mutate({ action, body })
   const matrix = gate.tests?.matrix_id
   const docs = { rate: matrix, blocked: matrix, requirements: matrix, risks: gate.risks?.risk_id }
   const notGreen = gate.checks.filter((check) => check.state === 'fail' || check.state === 'wait').map((check) => check.title)
@@ -135,7 +135,7 @@ export function ReleasePage() {
           <span className="text-muted-foreground">{verdict.state === 'not_ready' ? (gate.tests?.build ? t('Do not deploy build {build}.', { build: gate.tests.build }) : t('Do not deploy yet.')) : ''} {t('Checked {when}.', { when: dayTime(gate.checked_at) })}</span>
         </div>
         <ul>{gate.checks.filter((check) => check.state !== 'na').map((check) => <CheckRow key={check.key} check={check} projectId={projectId} docs={docs} onTick={check.manual ? (done) => run('check', { key: check.key, done }) : undefined} />)}</ul>
-        <Blockers items={gate.blockers} />
+        <Blockers items={gate.blockers} onNudge={(item) => run('nudge', { kind: item.kind, title: item.title })} />
         <section className="flex flex-col gap-2" aria-label={t('Go or no-go')}>
           <div className="flex items-baseline gap-3">
             <SectionTitle>{t('Go or no-go')}</SectionTitle>

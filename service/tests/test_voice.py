@@ -1,4 +1,5 @@
 import json
+import shutil
 import tempfile
 import threading
 import unittest
@@ -34,6 +35,72 @@ class Voice(unittest.TestCase):
         threading.Thread(target=self.fake.serve_forever, daemon=True).start()
         self.addCleanup(self.fake.shutdown)
         self.address = f"http://127.0.0.1:{self.fake.server_port}/v1"
+
+    def files(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder, True)
+        return folder
+
+    def refused(self, call, *args):
+        try:
+            call(*args)
+        except notes.Refused as error:
+            return error.status
+
+    def make(self, reader=MAYA, **more):
+        body = {"title": "Lumen brand kickoff", "type": "meeting", "size": 4, "consent": True, **more}
+        return notes.create(self.db, reader, body, lambda project: True)
+
+    def test_a_note_can_be_made_private_moved_or_opened_to_the_workspace(self):
+        found = self.make(project_id="p1")
+        note = notes.readable(self.db, MAYA, found["note_id"], lambda project: True)
+        self.assertEqual(self.refused(notes.set_visibility, self.db, DANIEL, note, {"level": "me"}, lambda project: True), 403)
+        self.assertEqual(self.refused(notes.set_visibility, self.db, MAYA, note, {"level": "project", "project_id": "p2"}, lambda project: False), 404)
+        notes.set_visibility(self.db, MAYA, note, {"level": "me"}, lambda project: True)
+        self.assertEqual(self.refused(notes.readable, self.db, DANIEL, found["note_id"], lambda project: True), 404)
+        notes.set_visibility(self.db, MAYA, note, {"level": "workspace"}, lambda project: True)
+        self.assertEqual(notes.readable(self.db, DANIEL, found["note_id"], lambda project: False)["shared"], "workspace")
+        self.assertEqual(self.refused(lambda: self.make(DANIEL, shared="workspace")), 403)
+        memo = notes.readable(self.db, MAYA, self.make(type="voice_memo", live=True)["note_id"], lambda project: True)
+        self.assertEqual(self.refused(notes.set_visibility, self.db, MAYA, memo, {"level": "workspace"}, lambda project: True), 400)
+
+    def test_a_project_is_suggested_from_plain_words_and_never_from_nothing(self):
+        projects = [{"id": "p1", "name": "Lumen brand"}, {"id": "p2", "name": "Meridian portal"}]
+        suggest = lambda **body: notes.suggest_project(self.db, MAYA, lambda project: True, {"projects": projects, **body})
+        self.assertEqual(suggest(title="Kickoff for the Lumen relaunch")["project_id"], "p1")
+        self.assertIsNone(suggest(title="Weekly sync")["project_id"])
+        self.assertEqual(suggest(title="x", text="the meridian login")["project_id"], "p2")
+
+    def test_the_upload_language_is_sent_and_a_failed_job_names_its_step(self):
+        self.device()
+        found = self.make(language="vi")
+        self.assertEqual(providers.for_note(self.db, found["note_id"], None, None)[0].language, "vi")
+        files = self.files()
+        record = notes.recording(self.db, MAYA, found["recording_id"])
+        notes.add_chunk(self.db, files, record, 0, b"abcd")
+        notes.queue(self.db, record, 1)
+
+        class Stage:
+            name = None
+
+            def transcribe(me, audio):
+                me.seen = self.db.execute("SELECT stage FROM jobs").fetchone()[0]
+                raise notes.Refused(409, notes.NO_SPEECH)
+        stage = Stage()
+        notes.process(self.db, files, found["note_id"], stage, None)
+        view = notes.view(self.db, MAYA, notes.readable(self.db, MAYA, found["note_id"], lambda project: True))
+        self.assertEqual((stage.seen, view["state"], view["stage"]), ("transcribing", "not_transcribed", "transcribing"))
+
+    def test_a_spoken_question_comes_back_as_text_and_the_audio_goes_unless_kept(self):
+        files = self.files()
+        self.assertEqual(self.refused(voice.hear, self.db, files, MAYA, b"abc", "audio/webm"), 409)
+        self.device()
+        self.assertEqual(voice.hear(self.db, files, MAYA, b"abc", "audio/webm"), {"text": "I will send the quote by Friday"})
+        self.assertEqual(list((Path(files) / "ask-audio").iterdir()), [])
+        voice.change(self.db, MAYA, {"voice.keep_ask_audio": "keep"})
+        voice.hear(self.db, files, MAYA, b"abc", "audio/mp4")
+        self.assertEqual([path.suffix for path in (Path(files) / "ask-audio").iterdir()], [".m4a"])
+        self.assertEqual(self.refused(voice.hear, self.db, files, Reader("g", "w1", "guest"), b"abc", "audio/webm"), 403)
 
     def device(self, **more):
         return voice.change(self.db, MAYA, {"voice.tier": "device", "voice.address": self.address, **more}, True)

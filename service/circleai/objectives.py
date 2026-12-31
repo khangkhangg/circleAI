@@ -17,7 +17,7 @@ from . import teams
 from . import rich
 from .notes import Refused, rows
 from .readers import Item, can_read
-from .work import audit, features, under_features
+from .work import audit, feature_counts, features, under_features
 
 UNITS, HOWS = ("number", "percent", "money", "done"), ("typed", "project", "milestone", "on_time", "bugs", "sum")
 REOPEN_DAYS, QUIET_DAYS = 14, 14
@@ -318,6 +318,10 @@ class Base:
 
     def person(self, user_id):
         return {"id": user_id, "name": self.members.get(user_id)}
+
+    def feature_counts(self, project_id, marked):
+        found, statuses, _ = self.fetch(project_id, read_milestones=False)
+        return feature_counts(found, marked, statuses)
 
     def work(self, project_id):
         """The counted tasks (not feature containers, D102 revised 2) and the milestones of a project."""

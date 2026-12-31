@@ -50,6 +50,11 @@ export interface Ticket {
   reply: string | null;
   created_at: string;
 }
+/** A ticket the spam checks held back; it makes no task until a member releases it. */
+export interface HeldTicket extends Ticket {
+  held: string;
+}
+
 export interface TicketDetail extends Ticket {
   description: string;
   answers: { label: string; value: string | number | boolean }[];
@@ -122,7 +127,7 @@ export function useSubmitTicket(workspaceId: string, formId: string) {
 export function useTickets(workspaceId: string) {
   return useQuery({
     queryKey: key(workspaceId, 'tickets'),
-    queryFn: () => ai<{ waiting: Ticket[]; decided: Ticket[]; can_decide: boolean }>(`${workspaceId}/intake/tickets`),
+    queryFn: () => ai<{ waiting: Ticket[]; decided: Ticket[]; spam: HeldTicket[]; can_decide: boolean }>(`${workspaceId}/intake/tickets`),
     retry: false,
     refetchInterval: 30_000,
   });
@@ -148,6 +153,17 @@ export function useDecideTicket(workspaceId: string) {
       void queryClient.invalidateQueries({ queryKey: ['tasks'] });
     },
   });
+}
+
+export function useSpamAction(workspaceId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, action }: { id: string; action: 'release' | 'delete' }) =>
+      action === 'release'
+        ? ai<{ ok: true }>(`${workspaceId}/intake/tickets/${id}/release`, 'POST', {})
+        : ai<{ ok: true }>(`${workspaceId}/intake/tickets/${id}`, 'DELETE'),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: key(workspaceId) }),
+  })
 }
 
 /** The public link: no sign-in, so plain fetch to the service's public route. */

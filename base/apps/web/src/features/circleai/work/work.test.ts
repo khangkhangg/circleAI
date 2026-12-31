@@ -123,3 +123,8 @@ test('picking an owner replaces only the first assignee and keeps the others', (
   expect(withOwner([], 'x')).toEqual(['x'])
   expect(withOwner(['a', 'b'], '')).toEqual(['b'])
 })
+
+test('a feature shows the done and total the service counted, not the tasks the page holds (finding 76)', () => {
+  const [group] = buildWork([task('feature', { milestone_id: 'm3' })], new Set(['feature']), [m3], statuses, today, { feature: { done: 7, total: 9 } })
+  expect([group.features[0].done, group.features[0].total]).toEqual([7, 9])
+})

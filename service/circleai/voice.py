@@ -1,6 +1,7 @@
 """Voice to text settings: where speech becomes text and who may change what. Keys never leave the service."""
 import json
 import time
+import uuid
 import wave
 from pathlib import Path
 
@@ -189,6 +190,31 @@ def test(db, reader, body=None, server_owner=False):
     words = len(" ".join(part.text for part in found).split())
     return {"ok": True, "seconds": round(time.monotonic() - started, 1), "sample_seconds": round(length),
             "words": words, "words_per_minute": round(words / length * 60), "where": providers.name_of(speech)}
+
+
+SUFFIX = {"audio/webm": ".webm", "audio/ogg": ".ogg", "audio/mp4": ".m4a", "audio/wav": ".wav"}
+
+
+def hear(db, files, reader, data, kind, project=None):
+    """A spoken question: the text comes back, and the audio is deleted unless this person keeps it."""
+    if reader.role not in STAFF:
+        raise notes.Refused(403, "Guests cannot ask by voice")
+    speech = settings.get(db, reader.workspace_id).get("speech")
+    if not speech:
+        raise notes.Refused(409, notes.NO_SPEECH)
+    off = db.execute("SELECT 1 FROM project_rules WHERE workspace_id = ? AND project_id = ? AND ai = 'off'", (reader.workspace_id, project)).fetchone()
+    if off and providers.is_remote(speech["base_url"]):
+        raise notes.Refused(409, "AI is off for this project and the speech model is outside this server, so type the question")
+    folder = Path(files) / "ask-audio"
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / (str(uuid.uuid4()) + SUFFIX.get(kind, ".webm"))
+    path.write_bytes(data)
+    try:
+        found = providers.Speech(speech, providers.spoken(db, reader.workspace_id, reader.user_id), timeout=60).transcribe(str(path))
+    finally:
+        if _values(db, reader)[0]["keep_ask_audio"]["value"] != "keep":
+            path.unlink(missing_ok=True)
+    return {"text": " ".join(part.text for part in found).strip()}
 
 
 def download(reader):

@@ -6,6 +6,19 @@ def features(db, workspace_id, project_id):
     return [row[0] for row in rows]
 
 
+def feature_counts(tasks, marked, statuses):
+    """Findings 76, 77, 83-86: each feature's own tasks, done and all, counted from every task the base app holds."""
+    counts = {f: {"done": 0, "total": 0} for f in marked}
+    for task in tasks:
+        status = statuses.get(task.get("status_id"), {})
+        count = counts.get(task.get("parent_task_id"))
+        if count is None or status.get("category") in ("cancelled", "duplicate"):
+            continue
+        count["total"] += 1
+        count["done"] += status.get("category") == "completed"
+    return counts
+
+
 def under_features(tasks, marked):
     """D102 revised 2: every task counts, sub-tasks too; only marked feature containers do not.
     A task counts in its own milestone, else its parent's (up the chain)."""

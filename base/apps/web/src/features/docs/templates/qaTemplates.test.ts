@@ -6,9 +6,9 @@ import { setUpTemplate } from './risks'
 const original = globalThis.fetch
 afterEach(() => { globalThis.fetch = original })
 
-test('the Test plan has the five headings of the QA plan', () => {
+test('the Test plan has the six headings of the QA plan', () => {
   const plan = DOC_TEMPLATES.find((template) => template.id === 'test-plan')!
-  expect(plan.markdown.match(/^## .+$/gm)).toEqual(['## Scope', '## Risks', '## Entry and exit rules', '## Schedule', '## Sign-off'])
+  expect(plan.markdown.match(/^## .+$/gm)).toEqual(['## Scope', '## Environments', '## Risks', '## Entry and exit rules', '## Schedule', '## Sign-off'])
   expect(plan.database).toBeUndefined()
 })
 

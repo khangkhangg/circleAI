@@ -30,9 +30,10 @@ export function slipping(tasks: readonly TaskRecord[], statuses: Statuses, today
 }
 
 /** The launch is the earliest planned release date, so Home and the Release page show the same one. */
-export function launch(releases: readonly { launch_date: string | null; status: string }[], today: string) {
-  const date = releases.filter((r) => r.status === 'planned' && r.launch_date).map((r) => r.launch_date!.slice(0, 10)).sort()[0]
-  return date ? { date, days: Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000) } : undefined
+export function launch(releases: readonly { id?: string; launch_date: string | null; status: string }[], today: string) {
+  const next = releases.filter((r) => r.status === 'planned' && r.launch_date).sort((a, b) => (a.launch_date ?? '').slice(0, 10).localeCompare((b.launch_date ?? '').slice(0, 10)))[0]
+  const date = next?.launch_date?.slice(0, 10)
+  return date ? { id: next?.id, date, days: Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000) } : undefined
 }
 /** D89: an overdue task puts any milestone at risk. `currentAtRisk` carries blocked tasks and date changes, which count only for the current one. */
 export const milestoneBadge = (group: Group, statuses: Statuses, today: string, currentAtRisk: boolean): BadgeKind =>

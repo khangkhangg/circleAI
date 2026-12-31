@@ -15,7 +15,10 @@ import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { useTeamMembers } from '@/features/workspaces/api'
 import { useCurrentUser } from '@/features/auth/api'
 import { HeaderActions } from '../shell/HeaderActions'
-import { ProcessingSteps, TranscriptLine } from '../components/proof'
+import { TranscriptLine } from '../components/proof'
+import { ChangeVisibility } from './ChangeVisibility'
+import { RecordingProgress } from './RecordingProgress'
+import { SpeechBanner } from './SpeechBanner'
 import { Banner, EmptyState, PrivacyLine, Skeleton } from '../components/states'
 import { MoreIcon, ChevronRightIcon } from '../shell/icons'
 import { useCommand } from '@/shortcuts/useCommand'
@@ -80,6 +83,7 @@ export function NotePage() {
   const me = useCurrentUser().data?.id
   const [transcript, setTranscript] = useState<boolean>()
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [changing, setChanging] = useState(false)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const remove = useMutation({
@@ -135,6 +139,7 @@ export function NotePage() {
   return (
     <div className="flex min-h-0 flex-1">
     <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
+      <SpeechBanner />
       {canName && note.names_confirmed && !panelOpen ? <HeaderActions><Button variant="ghost" onClick={() => setShown(true)}>{t('Change names')}</Button></HeaderActions> : null}
       {note.state === 'not_transcribed' ? <Banner tone="note" action={<><Link className="text-primary hover:underline" to="/settings/ai">{t('Set up a model')}</Link><Button variant="outline" onClick={() => run.mutate({ path: 'retry' })}>{t('Try again')}</Button></>}>{t('Not transcribed. No speech model is set up, so the audio is kept without text.')}</Banner> : null}
         {note.state === 'failed' ? <Banner tone="error" action={<Button variant="outline" onClick={() => run.mutate({ path: 'retry' })}>{t('Try again')}</Button>}>{t('The transcript failed. The audio is safe.')}</Banner> : null}
@@ -145,10 +150,11 @@ export function NotePage() {
         <p>{shortDay(note.created_at)}, {dayTime(note.created_at)}{note.seconds ? ` to ${dayTime(new Date(Date.parse(note.created_at) + note.seconds * 1000).toISOString())}` : ''}{labels.length ? t(' · {length} speakers', { length: labels.length }) : ''}</p>
         <p className="flex items-center gap-2"><VisibilityChip note={note} />{note.type === 'one_to_one' ? `Private to you and ${members.data?.find((member) => member.id !== me && (member.id === note.created_by || member.id === note.second_person))?.name ?? 'the other person'}` : null}</p>
         {privacy.text ? <PrivacyLine className="px-0" {...privacy} /> : null}
-          {note.can_name ? <Button variant="ghost" className="self-start text-destructive" onClick={() => setConfirmDelete(true)}>{t('Delete note')}</Button> : null}
+          {note.can_name && note.type === 'meeting' ? <Button variant="ghost" className="self-start" onClick={() => setChanging(true)}>{t('Who can see this')}</Button> : null}
+            {note.can_name ? <Button variant="ghost" className="self-start text-destructive" onClick={() => setConfirmDelete(true)}>{t('Delete note')}</Button> : null}
           {drafts.length && !note.names_confirmed ? <p className="font-medium">{drafts.length} {drafts.length === 1 ? t('draft') : t('drafts')}, {labels.filter((label) => !note.voices[label]).length} {t('voices to name')}</p> : null}
       </header>
-      {note.state === 'queued' || note.state === 'running' || note.state === 'uploading' ? <ProcessingSteps states={[note.state === 'running' ? 'running' : 'waiting', 'waiting', 'waiting']} /> : null}
+      {note.state !== 'done' ? <RecordingProgress state={note.state} stage={note.stage} /> : null}
       {note.state === 'done' && !note.heard_by ? <Banner tone="warning">{t('Sample transcript. No speech model is set, so this is not what your recording says.')}</Banner> : null}
       {note.audio_deleted ? <Banner tone="note">{t('The audio was deleted. Only the 10-second proof clips still play.')}</Banner> : null}
       {note.held && note.can_name ? (
@@ -195,6 +201,7 @@ export function NotePage() {
       ) : null}
       </div>
     </main>
+    {changing ? <ChangeVisibility note={note} busy={action.isPending} error={action.error ? plainFailure(action.error) : undefined} onClose={() => setChanging(false)} onSave={(body) => action.mutate({ path: 'visibility', body }, { onSuccess: () => setChanging(false) })} /> : null}
     <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <DialogContent>
           <DialogHeader><DialogTitle>{t('Delete this note?')}</DialogTitle></DialogHeader>

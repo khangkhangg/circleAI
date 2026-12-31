@@ -1,4 +1,5 @@
 """Email through Resend. No email carries meeting content (D48)."""
+import datetime
 import http.client
 import json
 import os
@@ -139,3 +140,34 @@ def accepted_for(db, orbit, reader, proposal_id, later):
     note = notes.rows(db, "SELECT * FROM notes WHERE id = ?", row["note_id"])[0]
     tell(db, orbit, reader, note, [person], f"accepted {proposal_id}", "A task was accepted for you",
          "Someone accepted a task for you. You can see it, and undo it, in CircleAI.", later)
+
+
+def remind(db, now, orbit=None, later=None):
+    """D4: a person who still has proposals waiting 24 hours after a recording gets one Inbox notice. Mail goes out only when mail is set up."""
+    cutoff = (datetime.datetime.strptime(now, "%Y-%m-%dT%H:%M:%SZ") - datetime.timedelta(hours=24)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    found = notes.rows(
+        db, "SELECT p.*, l.speaker, n.workspace_id, n.title AS note_title FROM proposals p JOIN notes n ON n.id = p.note_id "
+        "LEFT JOIN proofs f ON f.proposal_id = p.id LEFT JOIN transcript_lines l ON l.note_id = p.note_id AND l.seq = f.seq "
+        "WHERE p.state = 'proposed' AND p.created_at <= ?", cutoff)
+    waiting = {}
+    for row in found:
+        named = inbox.voices(db, row["note_id"])
+        person = inbox.owner_of(row, named)[1]
+        if person:
+            waiting.setdefault((person, row["note_id"]), []).append(row)
+    queued = 0
+    for (person, note_id), lines in waiting.items():
+        if db.execute("INSERT OR IGNORE INTO note_reminders VALUES (?, ?, ?)", (person, note_id, now)).rowcount != 1:
+            continue
+        first = lines[0]
+        db.execute(
+            "INSERT INTO proposal_notices (user_id, note_id, workspace_id, title, count, created_at, read_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, NULL) ON CONFLICT (user_id, note_id) DO UPDATE SET "
+            "count = excluded.count, created_at = excluded.created_at, read_at = NULL",
+            (person, note_id, first["workspace_id"], first["note_title"], len(lines), now))
+        queued += 1
+        if orbit and later:
+            note = notes.rows(db, "SELECT * FROM notes WHERE id = ?", note_id)[0]
+            tell(db, orbit, Reader("reminder-job", first["workspace_id"], "owner"), note, [person], "reminder",
+                 "Items are still waiting for you", "Items from a meeting are still waiting for you in CircleAI.", later)
+    return queued

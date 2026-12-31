@@ -58,7 +58,7 @@ import { InviteDialog } from '../setup/InviteDialog'
 import { ValuePanel, ValueSection } from '../planning/ValueSection'
 import { useRailWhile } from '../shell/panelRail'
 import { useWork } from '../work/useWork'
-import { useReleases } from '../release/api'
+import { useReleases, useReleasesAction } from '../release/api'
 import { buildWork, dateFromInput, overdueDays, PANEL, shortDate, statusOf, type Group } from '../work/work'
 import { useHome, useHomeAction } from './api'
 import { health, launch, milestoneBadge, slipping, tasksOf, withProjectRisk } from './home'
@@ -111,6 +111,9 @@ export function HomePage() {
   const [sharing, setSharing] = useState(false)
   const [inviting, setInviting] = useState(false)
   const [showAllLate, setShowAllLate] = useState(false)
+  const [editLaunch, setEditLaunch] = useState(false)
+  const canMoveLaunch = Boolean(home.data?.can_edit) && !guest
+  const moveLaunch = useReleasesAction(work.workspace.id, projectId)
   const shareButton = useRef<HTMLButtonElement>(null)
   const moreButton = useRef<HTMLButtonElement>(null)
   const addForm = useRef<HTMLDivElement>(null)
@@ -317,7 +320,7 @@ export function HomePage() {
             </div>
 <div className="flex flex-wrap items-center gap-x-6 gap-y-1"><div className="flex w-full items-baseline justify-between gap-4">
 <span className="min-w-0 max-sm:w-full">{loading ? <Bar className="h-5 w-60" /> : null}{counted.total ? <p className="text-lg leading-6 font-semibold tabular-nums"><Link to={`/projects/${projectId}/work`} className="hover:underline touch:inline-flex touch:min-h-11 touch:items-center">{counted.done} {t('of')} {counted.total} {t('tasks done')}{counted.total ? ` (${Math.round((counted.done / counted.total) * 100)}%)` : ''}</Link></p> : null}</span>
-{end ? <p className="shrink-0 text-lg leading-6 font-semibold"><Link to={`/projects/${projectId}/roadmap`} className="hover:underline touch:inline-flex touch:min-h-11 touch:items-center">{t('Launch')} {longDate(end.date)}, {end.days >= 0 ? t('in {days}', { days: tn(end.days, '{count} day', '{count} days') }) : t('{days} ago', { days: tn(-end.days, '{count} day', '{count} days') })}</Link></p> : <p className="shrink-0 text-lg leading-6 font-semibold text-muted-foreground">{t('No launch date')}</p>}
+{end ? (editLaunch && end.id ? <DateWords value={end.date} action={t('Change date')} onCancel={() => setEditLaunch(false)} pending={moveLaunch.isPending} onSave={(day) => moveLaunch.mutate({ method: 'PATCH', rest: `/${end.id}`, body: { launch_date: dateFromInput(day) } }, { onSuccess: () => setEditLaunch(false), onError: (error) => toast.error(plainFailure(error)) })} /> : <p className="shrink-0 text-lg leading-6 font-semibold"><Link to={`/projects/${projectId}/roadmap`} title={canMoveLaunch && end.id ? t('Change launch date') : undefined} onClick={(event) => { if (canMoveLaunch && end.id) { event.preventDefault(); setEditLaunch(true) } }} className="hover:underline touch:inline-flex touch:min-h-11 touch:items-center">{t('Launch')} {longDate(end.date)}, {end.days >= 0 ? t('in {days}', { days: tn(end.days, '{count} day', '{count} days') }) : t('{days} ago', { days: tn(-end.days, '{count} day', '{count} days') })}</Link></p>) : <p className="shrink-0 text-lg leading-6 font-semibold text-muted-foreground">{t('No launch date')}</p>}
 </div>{guest ? null : <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">{state.atRisk ? <StatusBadge kind="at-risk" /> : null}{state.reason ? <Link to={`/projects/${projectId}/work?show=${late.late ? 'overdue' : 'blocked'}`} className={link}>{state.reason}</Link> : null}</p>}<p className="flex flex-wrap items-center gap-x-4">
               {lines.length ? <Link to={`/projects/${projectId}/scope`} className={link}>{t('Scope:')} {scopeCounts(lines)}</Link> : null}
 {facts ? projectFlags(facts, ['late', 'links']) : null}

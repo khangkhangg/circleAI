@@ -1,3 +1,5 @@
+import { useVoice } from '../notes/voice'
+import { AskMic } from './AskMic'
 import { SECTION_TITLE } from '../components/SectionTitle'
 import { plainFailure } from '@/features/circleai/components/failure'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -57,6 +59,8 @@ export function AskPage() {
   useEffect(() => {
     if (handed && found.data?.ai === 'on' && !sent.current) { sent.current = true; send.mutate({ question: handed }) }
   }, [handed, found.data?.ai, send])
+  const voice = useVoice()
+  const mic = voice.speech ? <AskMic projectId={projectId} onText={(question) => send.mutate({ question })} /> : undefined
   if (isMissing(found.error)) return <MissingProject />
   if (found.isError) return <LoadFailure error={found.error as Error} onRetry={() => void found.refetch()} />
   if (!found.data) return <PageLoading title={t('Ask')} />
@@ -81,7 +85,7 @@ export function AskPage() {
         ) : null}
         </div>
         <div className="shrink-0 border-t border-border bg-background px-6 py-3">
-          <AskInput placeholder={t('Search what the team recorded')} scope={project} initial={typed} onType={keep} onAsk={(question) => { if (question.trim()) { setTyped(question.trim()); keep(question, 0) } }} />
+          <AskInput extra={mic} placeholder={t('Search what the team recorded')} scope={project} initial={typed} onType={keep} onAsk={(question) => { if (question.trim()) { setTyped(question.trim()); keep(question, 0) } }} />
         </div>
       </div>
     )
@@ -101,7 +105,7 @@ export function AskPage() {
       </div>
       <div className="flex shrink-0 flex-col gap-2 border-t border-border bg-background px-6 py-3">
         {send.error ? <p role="alert" className="text-sm text-destructive">{plainFailure(send.error)}</p> : null}
-        <AskInput placeholder={t('Ask about this project')} scope={project} disabled={send.isPending} onAsk={(question) => { if (question.trim()) send.mutate({ question }) }} />
+        <AskInput extra={mic} placeholder={t('Ask about this project')} scope={project} disabled={send.isPending} onAsk={(question) => { if (question.trim()) send.mutate({ question }) }} />
       </div>
     </div>
   )

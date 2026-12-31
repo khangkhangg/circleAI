@@ -19,7 +19,7 @@ import { PanelShell } from '@/components/ui/PanelShell'
 import { useWidthBelow } from '../shell/ShellFrame'
 import { DownloadIcon, WarnIcon } from '../shell/icons'
 import { shortDay } from '../inbox/words'
-import { useDecideTicket, useTicket, useTickets, type Ticket } from './api'
+import { useDecideTicket, useSpamAction, useTicket, useTickets, type HeldTicket, type Ticket } from './api'
 
 const chip = 'shrink-0 rounded-md bg-sunken px-1.5 text-xs text-muted-foreground'
 /** The peek beside the list: panel width on a wide window, a sheet over the list below 1100 px, full screen on a phone. */
@@ -59,6 +59,38 @@ function Row({ ticket, selected, phone, narrow, onPick }: { ticket: Ticket; sele
         </>
       )}
     </button>
+  )
+}
+
+const REASON = () => ({ honeypot: t('Hidden field filled'), links: t('Many links') }) as Record<string, string>
+
+/** Tickets the spam checks held: no task and no email until a member releases one, and Delete removes one for good. */
+function SpamList({ rows }: { rows: HeldTicket[] }) {
+  const { workspace } = useWorkspace()
+  const act = useSpamAction(workspace.id)
+  const [asking, setAsking] = useState<string | null>(null)
+  if (!rows.length) return <EmptyState title={t('No held tickets')} sentence={t('Tickets caught by the spam checks wait here until you release or delete them.')} />
+  return (
+    <ul className="flex flex-col">
+      {rows.map((row) => (
+        <li key={row.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-3 py-2 text-sm">
+          <span className="w-16 shrink-0 text-muted-foreground">{row.code}</span>
+          <span className="min-w-0 flex-1 truncate font-medium">{row.title}</span>
+          <span className={chip}>{REASON()[row.held] ?? row.held}</span>
+          <span className="w-40 truncate text-muted-foreground">{row.email ?? row.from}</span>
+          <span className="w-20 shrink-0 text-right text-muted-foreground">{shortDay(row.created_at)}</span>
+          <Button type="button" size="sm" variant="outline" disabled={act.isPending} onClick={() => act.mutate({ id: row.id, action: 'release' })}>{t('Release')}</Button>
+          {asking === row.id ? (
+            <>
+              <Button type="button" size="sm" variant="destructive" disabled={act.isPending} onClick={() => act.mutate({ id: row.id, action: 'delete' })}>{t('Delete this ticket')}</Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => setAsking(null)}>{t('Cancel')}</Button>
+            </>
+          ) : (
+            <Button type="button" size="sm" variant="outline" onClick={() => setAsking(row.id)}>{t('Delete')}</Button>
+          )}
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -208,6 +240,8 @@ function Loaded({ bar, data }: { bar: ReactNode; data: NonNullable<ReturnType<ty
     setParams((old) => { if (id) old.set('ticket', id); else old.delete('ticket'); return old }, { replace: true })
   }
   const { waiting, decided, can_decide: canDecide } = data
+  const spam = data.spam ?? []
+  const [view, setView] = useState<'tickets' | 'spam'>('tickets')
   const all = [...waiting, ...decided]
   // the first ticket is open until another is picked or the panel is closed
   // below 1100 px the peek is a sheet over the list, so nothing opens until a row is tapped
@@ -252,14 +286,25 @@ function Loaded({ bar, data }: { bar: ReactNode; data: NonNullable<ReturnType<ty
       <div id="ticket-list" tabIndex={-1} className="flex min-w-0 flex-1 flex-col gap-2 overflow-y-auto px-6 pb-6 outline-none">
         {bar}
         {canDecide ? <div className="pt-2"><a className={buttonVariants({ variant: 'outline', size: 'sm' })} download href={`/ai/workspaces/${workspace.id}/intake/export`}><DownloadIcon />{t('Export CSV')}</a></div> : null}
-        {all.length ? (
+        {canDecide ? (
+          <div className="flex gap-1 pt-2" role="group" aria-label={t('Ticket lists')}>
+            {(['tickets', 'spam'] as const).map((id) => (
+              <Button key={id} type="button" size="sm" variant={view === id ? 'secondary' : 'ghost'} aria-pressed={view === id} onClick={() => setView(id)}>
+                {id === 'spam' ? t('Spam {n}', { n: spam.length }) : t('Tickets')}
+              </Button>
+            ))}
+          </div>
+        ) : null}
+        {view === 'spam' ? (
+          <SpamList rows={spam} />
+        ) : all.length ? (
           <>
             {group(waiting, (n) => t('{n} new', { n }))}
             {group(decided, () => t('Decided'))}
           </>
         ) : <EmptyState title={t('No tickets yet')} sentence={t('Tickets from your forms show here. Share the form link to get the first one.')} />}
       </div>
-      {selected ? <Panel key={selected.id} id={selected.id} all={all} phone={phone} canDecide={canDecide} onClose={() => setPicked(null)} onOpen={setPicked} onDecided={afterDecide} /> : null}
+      {selected && view === 'tickets' ? <Panel key={selected.id} id={selected.id} all={all} phone={phone} canDecide={canDecide} onClose={() => setPicked(null)} onOpen={setPicked} onDecided={afterDecide} /> : null}
     </div>
   )
 }

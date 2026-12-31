@@ -1,10 +1,13 @@
+import { useState } from 'react'
+import { Button } from '@/components/ui/button'
 import { t } from '@/features/circleai/i18n'
 import { SectionTitle } from '../components/SectionTitle'
 import { Avatar } from '../components/labels'
 import type { Blocker } from './api'
 
-/** The failed checks as rows: what is stuck, for how long, and who owns it. */
-export function Blockers({ items }: { items: readonly Blocker[] }) {
+/** The failed checks as rows: what is stuck, for how long, and who owns it. An owned row can be nudged: the owner gets an inbox notice. */
+export function Blockers({ items, onNudge }: { items: readonly Blocker[]; onNudge?: (item: Blocker) => void }) {
+  const [nudged, setNudged] = useState<string[]>([])
   if (!items.length) return null
   return (
     <section className="flex flex-col gap-2" aria-label={t('What blocks, and who owns it')}>
@@ -21,6 +24,13 @@ export function Blockers({ items }: { items: readonly Blocker[] }) {
               <span className="text-xs text-muted-foreground">{[item.kind === 'bug' ? item.label : null, item.detail].filter(Boolean).join(' · ')}</span>
             </span>
             <span className="text-xs text-muted-foreground">{item.owner ? t('Owner {name}', { name: item.owner.name }) : t('No owner yet')}</span>
+              {onNudge && item.owner ? (
+                nudged.includes(item.title) ? (
+                  <span className="text-xs text-muted-foreground">{t('Nudged')}</span>
+                ) : (
+                  <Button variant="ghost" size="sm" onClick={() => { setNudged([...nudged, item.title]); onNudge(item) }}>{t('Nudge')}</Button>
+                )
+              ) : null}
           </li>
         ))}
       </ul>

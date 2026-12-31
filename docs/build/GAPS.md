@@ -10223,3 +10223,41 @@ PASS: "+" opens one row, input 227 px inside a form whose left edge (292) and wi
 ### What I could not test
 
 Hover, drag, touch and 1200 / 1280 / 768 widths on most screens, check-in with Undo, key result add and edit, close-quarter dialog, member and guest roles, year 2027, empty and error states, Playwright specs (not run), real speech to text with a model (no key and no local model, so no transcript, no proposals, no speaker panel).
+
+## Neo verify e698eee (31 Dec)
+
+Build: bundle assets/index-DahKB35H.js (matches e698eee). Tool: Neo screenshots and getBoundingClientRect. Pi was busy: about 12 busy answers (429 or timeouts) seen. Pictures: docs/build/shots-pi/2026-12-31-neo-e698eee/
+
+| id | check | result | picture | severity | fix |
+| --- | --- | --- | --- | --- | --- |
+| A1 | Objectives pinned block at 1440, 1024, 768, 390 | pass, 41, 53, 53, 53 px, 3 lead chips and no "+N more" needed | A-objectives-*.png | - | - |
+| A2 | Projects pinned block 1440, 1024, 390 | not tested, /projects never loaded in 3 tries (80 s each, "Still working...") | A-projects-*.png | high | /projects with 417 projects needs a paged first answer |
+| A3 | Objectives title and switch scroll away, filters at 390 show "Filters" | partly: title scrolled away at 1440, 390 sticky text is "Showing 27 of 27 objectives, Filters"; filter count badge not read | A-objectives-390.png | low | - |
+| B1 | My OKRs no false "0 key results" | pass, polled every 150 ms, title shown, then data | none | - | - |
+| C1 | At-risk line | pass: "At risk: Tasks done in a milestone and 34 more" with spaces | C-add-kr.png | - | - |
+| C2 | Create "UX test 2026-12-31 objective" | pass, 28 of 28 after 5 s, stayed for 40 s, no "Not saved" | C-objective-created.png | - | - |
+| C3 | Row menu | pass, full items (Details, Move up, Move down, Move to top, Edit, Copy, Archive); not tested before role is known | C-row-menu.png | - | - |
+| C4 | Last check-in text | pass: "Last check-in Wed 30 Dec" and "No check-in yet" | C-delete-objective.png | - | - |
+| C5 | Pace marker on unstarted key result | fail or not visible in the 0% bar, not measured further | C-delete-objective.png | low | draw a pace tick |
+| C6 | Add key result in the panel | fail, 3 of 3 tries: form clears, no row, no message, objective list unchanged after reload | C-kr-form2.png | high | on a failed add keep the text and say "Not saved. Try again" |
+| C7 | Delete my objective | pass, deleted at once with an Undo toast about 10 s, no confirm | C-delete-objective.png | low | ask first for an objective with key results |
+| D1 | Voice cards change a draft only | pass: Save changes and Discard enable, "Unsaved changes" label, sticky bar; reload without Save returns to Not set yet; Discard restores it | D-voice-cloud-draft.png | - | - |
+| D2 | Cloud card with no key | pass: "Type the API key" alert | D-voice-cloud-draft.png | - | - |
+| D3 | Test with a sample | pass for no key, 2 s with one clear message; with a key not tested (no key may be entered) | D-voice-cloud-draft.png | - | - |
+| D4 | Vietnamese strings on language switch | not tested | - | - | - |
+| E1 | /notes/upload no stale local line | pass, line reads "No speech model is set. Audio stays on this server" | E-upload-1440.png | - | - |
+| E2 | Project picker search | pass, "Search projects" field, typing Meridian leaves 1 row | E-picker-search.png | - | - |
+| F1 | Notes at 390 chips under titles | pass, rows 48 px, titles not cut, chips under titles | F-notes-390.png | - | - |
+| F2 | Delete-note confirm is red | pass, #B42318 on my own note, deleted it | F-delete-confirm.png | - | - |
+| F3 | Upload with 429 | pass: "Too many requests. Try again in a moment." with Try again, then worked | none | - | - |
+| G1 | 429 with data on screen | pass: no full-screen overlay on /my-okrs, /objectives, small "Busy, retrying..." pill with Try again | none | - | - |
+| G2 | First load with 429 | fail: /projects, /notes, /settings/voice showed full-screen "CircleAI is unavailable" on first load (no data yet) | none | medium | keep the shell, show the pill |
+| G3 | Busy pill and toast clear when data arrives | fail: "The server is busy right now" toast and the pill stayed after the data loaded, over 10 minutes | C-add-kr.png | medium | clear on the next good answer |
+| H1 | Alignment Not aligned | pass: 404 = 417 - 13 served; note "Showing 27 objectives and 416 projects" says 416 | none | low | one source for 417 |
+| H2 | Board add-task form | pass: form left 292 width 244 equals the cards, Template and Add on one line | H-board-addtask.png | - | - |
+| H3 | Home loads | pass (project home, 25 s) | none | - | - |
+| H4 | Projects loads | fail, see A2 | none | high | see A2 |
+
+Counts: pass 18, fail 5 (C5, C6, G2, G3, H4), not tested 3 (A2, A3 part, D4). Not run: 1280, 1200, 768 widths except A, Playwright hover, touch, drag.
+
+Improvement ideas: the quick-add chips (Deliver on time, Grow income...) repeat on every empty objective, show them once. Notes list Result column wraps "1 task, 1 to decide" to two lines at 390.

@@ -42,6 +42,7 @@ export const DOC_TEMPLATES: DocTemplate[] = lazy(() => [
     markdown: [
       'Results of each run live in the test matrix, not here.\n\n',
       section('Scope', 'In scope: \n\nOut of scope: \n\n'),
+      section('Environments', table(['Environment', 'Build', 'Data', 'Owner'], [['Staging', '', '', ''], ['', '', '', '']])),
       section('Risks', table(['Risk', 'Likelihood', 'Impact', 'Owner'], [['', '', '', ''], ['', '', '', '']])),
       section('Entry and exit rules', '**Entry.** The build is on staging and the feature sub-tasks are done.\n\n**Exit.** No Sev1 or Sev2 bug is open. At least 90% of the cases pass. Every failed case has a linked bug.\n\n'),
       section('Schedule', table(['Step', 'Date', 'Owner'], [['Test pass 1', '', ''], ['Fix and retest', '', ''], ['Go or no-go meeting', '', '']])),

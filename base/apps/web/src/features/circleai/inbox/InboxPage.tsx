@@ -251,12 +251,12 @@ function ToDecide({ bar }: { bar: ReactNode }) {
           return (
             <Group key={key} items={items} before={noteRows(items[0].project_id ?? '')} meta={[...(age > 0 ? [t('waiting {age}', { age: tn(age, '{count} day', '{count} days') })] : []), ...(left === null || left < 0 ? [] : [t('first due in {left}', { left: tn(left, '{count} day', '{count} days') })])]}>
               {items.map((item) => kept[item.id] ? (
-                <div key={item.id} className="flex min-h-row items-center justify-between gap-3 border-b border-border p-3">
+                <div key={item.id} className="flex min-h-row items-center justify-between gap-3 rounded-md p-3">
                   <span className="min-w-0">{sentence({ ...item, state: 'proposed' })}</span>
                   <Decided item={kept[item.id]!} busy={decide.isPending && decide.variables?.id === item.id} onUndo={() => undo(item)} onRestore={() => restore(item)} />
                 </div>
               ) : (
-                <div key={item.id} className={cn('flex flex-col border-b border-border px-3', !phone && selected?.id === item.id ? 'bg-selected font-medium shadow-bar' : 'font-medium hover:bg-hover')}>
+                <div key={item.id} className={cn('flex flex-col rounded-md px-3', !phone && selected?.id === item.id ? 'bg-selected shadow-bar' : 'hover:bg-hover', 'font-medium')}>
                   <span className="flex items-center justify-between gap-3">
                     <button id={`row-${item.id}`} type="button" aria-current={selected?.id === item.id} onClick={() => setPicked(item.id)} onKeyDown={(event) => onKeyDown(event, open.indexOf(item))} className={cn('min-h-control min-w-0 flex-1 truncate rounded-sm text-left', focusRing)}>{sentence(item)}</button>
                     <span className="flex shrink-0 items-center gap-2">
@@ -288,7 +288,7 @@ function ToDecide({ bar }: { bar: ReactNode }) {
           <section className="flex flex-col">
             <Button variant="ghost" className="self-start" aria-expanded={showDeclined} onClick={() => setShowDeclined(!showDeclined)}>{t('Declined {length} · Restore for 30 days', { length: declined.length })}</Button>
             {showDeclined ? declined.map((item) => (
-              <div key={item.id} className="flex items-center justify-between gap-3 border-b border-border p-3">
+              <div key={item.id} className="flex items-center justify-between gap-3 rounded-md p-3">
                 <span className="flex min-w-0 flex-col items-start gap-1">
                   <span>{sentence({ ...item, state: 'proposed' })}</span>
                   <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
@@ -338,7 +338,7 @@ function Applied({ bar }: { bar: ReactNode }) {
       {groups(items).map(([key, group]) => (
         <Group key={key} items={group} meta={group[0].decided_at ? [t('applied at {n1}', { n1: dayTime(group[0].decided_at) })] : []}>
           {group.map((item) => (
-            <div key={item.id} className="flex items-center justify-between gap-3 border-b border-border p-3">
+            <div key={item.id} className="flex items-center justify-between gap-3 rounded-md p-3">
               <span className="flex min-w-0 flex-col items-start gap-1">
                 <button type="button" disabled={!item.task_id} onClick={() => navigate(`/work/${item.project_id}/${item.task_id}`)} className={cn('min-h-control rounded-sm text-left font-medium', focusRing)}>{sentence(item)}</button>
                 <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
@@ -435,7 +435,7 @@ function Mentions({ mentions, bar, empty, help }: { bar: ReactNode; mentions: No
           const copy = notificationCopy(mention, rows.pageTitle(mention), actor, rows.taskTitle(mention))
           return (
             <button key={mention.id} id={`mention-${mention.id}`} type="button" aria-current={selected?.id === mention.id} onClick={() => openMention(mention)}
-              className={cn('flex items-start gap-3 border-b border-border p-3 text-left', focusRing, selected?.id === mention.id ? 'bg-selected shadow-bar' : 'hover:bg-hover')}>
+              className={cn('flex items-start gap-3 rounded-md p-3 text-left', focusRing, selected?.id === mention.id ? 'bg-selected shadow-bar' : 'hover:bg-hover')}>
                 {ticked.includes(mention.id) ? <CheckIcon aria-label={t('Selected')} className="mt-2 size-4 shrink-0" /> : null}
               <Avatar name={actor ?? 'Someone'} />
               {mention.read_at ? null : <span role="img" aria-label={t('Unread')} className="mt-2 size-2 shrink-0 rounded-full bg-primary" />}

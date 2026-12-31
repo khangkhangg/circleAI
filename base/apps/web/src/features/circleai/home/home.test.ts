@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { health, milestoneBadge, slipping, withProjectRisk } from './home'
+import { health, launch, milestoneBadge, slipping, withProjectRisk } from './home'
 import { buildWork, type Group } from '../work/work'
 
 const statuses = [{ id: 'todo', name: 'To do', category: 'unstarted' }, { id: 'done', name: 'Done', category: 'completed' }, { id: 'stuck', name: 'Blocked', category: 'started' }]
@@ -40,4 +40,9 @@ test('Home is at risk when Projects says so, from late work outside the mileston
   expect(risk).toMatchObject({ atRisk: true, reason: '1 task overdue outside the current milestone' })
   expect(withProjectRisk(quiet, { state: 'on_track', reason: null }).atRisk).toBe(false)
   expect(withProjectRisk({ ...quiet, atRisk: true, reason: 'own' }, { state: 'at_risk', reason: 'other' }).reason).toBe('own')
+})
+
+test('the launch is the earliest planned release and keeps its id for editing', () => {
+  const found = launch([{ id: 'b', launch_date: '2030-02-01', status: 'planned' }, { id: 'a', launch_date: '2030-01-01T00:00:00', status: 'planned' }, { id: 'c', launch_date: '2029-01-01', status: 'shipped' }], '2030-01-01')
+  expect(found).toEqual({ id: 'a', date: '2030-01-01', days: 0 })
 })

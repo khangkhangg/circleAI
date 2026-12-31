@@ -65,14 +65,14 @@ class Features(unittest.TestCase):
 
     def test_a_member_marks_and_unmarks_a_feature(self):
         self.assertEqual(self.call("PUT", "/tasks/t1/feature")[0], 200)
-        self.assertEqual(self.call("GET", "/projects/p1/features"), (200, {"features": ["t1"], "ai": [], "private": {}}))
+        self.assertEqual(self.call("GET", "/projects/p1/features"), (200, {"features": ["t1"], "counts": {}, "ai": [], "private": {}}))
         self.assertEqual(self.call("DELETE", "/tasks/t1/feature")[0], 200)
-        self.assertEqual(self.call("GET", "/projects/p1/features"), (200, {"features": [], "ai": [], "private": {}}))
+        self.assertEqual(self.call("GET", "/projects/p1/features"), (200, {"features": [], "counts": {}, "ai": [], "private": {}}))
 
     def test_a_guest_cannot_mark_and_sees_no_features(self):
         self.call("PUT", "/tasks/t1/feature")
         self.assertEqual(self.call("PUT", "/tasks/t1/feature", "session=lukas")[0], 403)
-        self.assertEqual(self.call("GET", "/projects/p1/features", "session=lukas"), (200, {"features": [], "ai": [], "private": {}}))
+        self.assertEqual(self.call("GET", "/projects/p1/features", "session=lukas"), (200, {"features": [], "counts": {}, "ai": [], "private": {}}))
 
     def test_a_sub_task_or_an_unreadable_task_is_refused(self):
         self.assertEqual(self.call("PUT", "/tasks/sub/feature")[0], 400)
@@ -83,6 +83,14 @@ class Features(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 
+
+
+class FeatureCounts(unittest.TestCase):
+    def test_a_feature_counts_its_own_tasks_but_not_cancelled_ones(self):
+        from circleai.work import feature_counts
+        statuses = {"d": {"category": "completed"}, "o": {"category": "started"}, "x": {"category": "cancelled"}}
+        tasks = [{"parent_task_id": "f", "status_id": s} for s in "ddox"] + [{"parent_task_id": "t", "status_id": "d"}]
+        self.assertEqual(feature_counts(tasks, ["f", "g"], statuses), {"f": {"done": 2, "total": 3}, "g": {"done": 0, "total": 0}})
 
 
 class UnderFeatures(unittest.TestCase):

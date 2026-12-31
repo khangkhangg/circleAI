@@ -12,3 +12,6 @@ export function requirementLines(doc: string): { at: number; text: string }[] {
   }
   return found
 }
+
+/** A page made from the PRD template has its Problem and Requirements headings. */
+export const isPrd = (doc: string) => /^#{1,3}\s*problem\s*$/im.test(doc) && /^#{1,3}\s*requirements\s*$/im.test(doc)

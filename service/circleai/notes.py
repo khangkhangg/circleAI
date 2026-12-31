@@ -1,5 +1,6 @@
 """Notes made from a recording: upload, processing, readers and speaker names."""
 import math
+import re
 import shutil
 import subprocess
 import time
@@ -9,7 +10,7 @@ from datetime import date
 from pathlib import Path
 
 from . import settings
-from .readers import Item, can_read
+from .readers import STAFF, Item, can_read
 from .work import audit
 
 CHUNK = 1024 * 1024
@@ -61,6 +62,8 @@ def rows(db, sql, *args):
 
 
 def may_read(reader, note, project_open):
+    if note.get("shared") == "workspace" and reader.role in STAFF:
+        return True
     return can_read(reader, item(note)) and (not note["project_id"] or project_open(note["project_id"]))
 
 
@@ -80,6 +83,10 @@ def create(db, reader, body, project_open, by_name=""):
     if not title or kind not in ("meeting", "one_to_one", "voice_memo"):
         raise Refused(400, "Give a title and a note type")
     live = body.get("live") is True
+    language = body.get("language") if body.get("language") in ("auto", "en", "vi") else None
+    shared = "workspace" if body.get("shared") == "workspace" else None
+    if shared and reader.role not in ("owner", "admin"):
+        raise Refused(403, "Only an admin can share with the whole workspace")
     # a voice memo is one person speaking, so there is nobody else to ask
     if body.get("consent") is not True and not (live and kind == "voice_memo"):
         raise Refused(400, "Everyone in the recording must have agreed")
@@ -99,10 +106,10 @@ def create(db, reader, body, project_open, by_name=""):
         met_on = date.fromisoformat(body.get("met_on")).isoformat()
     except (TypeError, ValueError):
         met_on = None
-    db.execute("INSERT INTO notes (id, workspace_id, project_id, title, type, created_by, second_person, met_on) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-               (note_id, reader.workspace_id, project_id, title[:200], kind, reader.user_id, second if kind == "one_to_one" else None, met_on))
-    db.execute("INSERT INTO recordings (id, note_id, file_name, size, live, by_name, heard_at) VALUES (?, ?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))",
-               (recording_id, note_id, str(body.get("file_name") or ("recording.webm" if live else "recording"))[:200], size, live, by_name))
+    db.execute("INSERT INTO notes (id, workspace_id, project_id, title, type, created_by, second_person, met_on, shared) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+               (note_id, reader.workspace_id, project_id, title[:200], kind, reader.user_id, second if kind == "one_to_one" else None, met_on, shared))
+    db.execute("INSERT INTO recordings (id, note_id, file_name, size, live, by_name, language, heard_at) VALUES (?, ?, ?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))",
+               (recording_id, note_id, str(body.get("file_name") or ("recording.webm" if live else "recording"))[:200], size, live, by_name, language))
     people = body.get("people") if isinstance(body.get("people"), list) else []
     db.executemany("INSERT OR IGNORE INTO recording_people VALUES (?, ?)", [(recording_id, person) for person in people[:500] if isinstance(person, str)])
     audit(db, reader.workspace_id, reader.user_id, "note.create", note_id)
@@ -205,7 +212,7 @@ def sound_track(path):
 
 
 def process(db, files, note_id, transcriber, extractor):
-    if db.execute("UPDATE jobs SET state = 'running', started_at = ? WHERE note_id = ? AND state = 'queued'", (time.time(), note_id)).rowcount != 1:
+    if db.execute("UPDATE jobs SET state = 'running', stage = 'transcribing', started_at = ? WHERE note_id = ? AND state = 'queued'", (time.time(), note_id)).rowcount != 1:
         return
     try:
         record = rows(db, "SELECT * FROM recordings WHERE note_id = ?", note_id)[0]
@@ -225,7 +232,9 @@ def process(db, files, note_id, transcriber, extractor):
         from . import inbox  # here, because inbox imports this module
         labels = {}
         lines = [(note_id, seq, labels.setdefault(s.speaker, f"Speaker {len(labels) + 1}"), s.start, s.end, s.text) for seq, s in enumerate(segments)]
+        db.execute("UPDATE jobs SET stage = 'finding' WHERE note_id = ?", (note_id,))
         said = inbox.ask(db, note_id, segments, extractor)
+        db.execute("UPDATE jobs SET stage = 'tagging' WHERE note_id = ?", (note_id,))
         db.execute("BEGIN")
         db.execute("UPDATE notes SET heard_by = ? WHERE id = ?", (getattr(transcriber, "name", None), note_id))
         db.execute("DELETE FROM transcript_lines WHERE note_id = ?", (note_id,))
@@ -242,12 +251,12 @@ def process(db, files, note_id, transcriber, extractor):
 
 
 def view(db, reader, note):
-    job = db.execute("SELECT state, error FROM jobs WHERE note_id = ?", (note["id"],)).fetchone()
+    job = db.execute("SELECT state, error, stage FROM jobs WHERE note_id = ?", (note["id"],)).fetchone()
     voices = rows(db, "SELECT label, name, person_id, confirmed_by FROM voices WHERE note_id = ?", note["id"])
     suggested = [row[0] for row in db.execute("SELECT name FROM series_names WHERE workspace_id = ? AND project_id = ? AND series = ? ORDER BY name",
                                               (note["workspace_id"], note["project_id"] or "", note["title"].casefold()))]
     gone = db.execute("SELECT audio_deleted_at FROM recordings WHERE note_id = ?", (note["id"],)).fetchone()
-    return {**note, "audio_deleted": bool(gone and gone[0]), "names_confirmed": bool(note["names_confirmed"]), "held": bool(note["held"]),
+    return {**note, "audio_deleted": bool(gone and gone[0]), "names_confirmed": bool(note["names_confirmed"]), "held": bool(note["held"]), "shared": note["shared"], "stage": job[2] if job else None,
             "state": "not_transcribed" if job and job[1] == NO_SPEECH else job[0] if job else "uploading", "error": job[1] if job else None,
             "lines": [{"seq": r["seq"], "speaker": r["speaker"], "start": r["start_s"], "end": r["end_s"], "text": r["text"]}
                       for r in rows(db, "SELECT * FROM transcript_lines WHERE note_id = ? ORDER BY seq", note["id"])
@@ -277,7 +286,7 @@ def listing(db, reader, project_id, project_open):
                      "FROM notes n LEFT JOIN jobs j ON j.note_id = n.id "
                      "WHERE n.workspace_id = ? AND (? IS NULL OR n.project_id = ?) ORDER BY n.created_at DESC, n.rowid DESC",
                  reader.workspace_id, project_id, project_id)
-    return [{**{key: n[key] for key in ("id", "title", "type", "project_id", "created_at", "state", "created_by", "people", "tasks",
+    return [{**{key: n[key] for key in ("id", "title", "type", "project_id", "shared", "created_at", "state", "created_by", "people", "tasks",
                                         "to_decide", "drafts", "seconds")},
              "names": [row[0] for row in db.execute("SELECT name FROM voices WHERE note_id = ?", (n["id"],))],
              **({"minutes_left": left} if n["state"] == "running" and (left := minutes_left(db, n["id"])) else {})} for n in found if may_read(reader, n, project_open)]
@@ -349,3 +358,43 @@ def move_line(db, reader, note, seq, speaker):
     if db.execute("UPDATE transcript_lines SET speaker = ? WHERE note_id = ? AND seq = ?", (speaker, note["id"], seq)).rowcount != 1:
         raise Refused(404, "Not found")
     audit(db, reader.workspace_id, reader.user_id, "note.line", note["id"])
+
+
+def set_visibility(db, reader, note, body, project_open):
+    """The recorder or an admin makes a note private, moves it to a project, or opens it to the workspace."""
+    if not may_name(reader, note):
+        raise Refused(403, "Only the recorder or an admin changes who can see a note")
+    if note["type"] in ("one_to_one", "voice_memo"):
+        raise Refused(400, "A 1:1 or a voice memo stays private")
+    level, project_id = body.get("level"), note["project_id"]
+    if level == "me":
+        project_id = None
+    elif level == "project":
+        project_id = body.get("project_id")
+        if not isinstance(project_id, str) or not project_open(project_id):
+            raise Refused(404, "Not found")
+    elif level == "workspace":
+        if reader.role not in ("owner", "admin"):
+            raise Refused(403, "Only an admin can share with the whole workspace")
+    else:
+        raise Refused(400, "Choose Only me, Project members or Whole workspace")
+    db.execute("UPDATE notes SET project_id = ?, shared = ? WHERE id = ?",
+               (project_id, "workspace" if level == "workspace" else None, note["id"]))
+    audit(db, reader.workspace_id, reader.user_id, "note.visibility", note["id"])
+
+
+COMMON = {"meeting", "notes", "note", "call", "with", "voice", "memo", "recording", "from", "this", "that", "and", "the"}
+
+
+def suggest_project(db, reader, project_open, body):
+    """A project whose name shares words with the title or text. Plain words, no model. The page decides."""
+    def words(*texts):
+        return {word for text in texts for word in re.findall(r"\w+", fold(text)) if len(word) > 3} - COMMON
+    wanted = words(body.get("title"), body.get("text"))
+    scores = {project["id"]: len(wanted & words(project["name"])) for project in body.get("projects") or []
+              if isinstance(project, dict) and isinstance(project.get("id"), str) and isinstance(project.get("name"), str)}
+    for note in listing(db, reader, None, project_open)[:50]:
+        if note["project_id"] in scores and scores[note["project_id"]]:
+            scores[note["project_id"]] += len(wanted & words(note["title"]))
+    best = max(scores, key=scores.get, default=None)
+    return {"project_id": best if best and scores[best] else None}

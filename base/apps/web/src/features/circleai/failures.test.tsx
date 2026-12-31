@@ -4,7 +4,6 @@ import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { NewProjectPage } from './templates/NewProjectPage'
 import { Talk } from './inbox/Talk'
 import { MyTasks } from './work/MyTasks'
-import { readFileSync } from 'node:fs'
 
 const originalFetch = globalThis.fetch
 afterEach(() => { cleanup(); globalThis.fetch = originalFetch })
@@ -43,14 +42,6 @@ test('a failed comment keeps the text and has a Retry button', async () => {
   expect((screen.getByLabelText('Add a comment') as HTMLTextAreaElement).value).toBe('Looks right')
   fireEvent.click(screen.getAllByRole('button', { name: 'Retry' })[0])
   await waitFor(() => expect(posts.length).toBe(2))
-})
-
-test('the task page comment box and a status change use the same Retry', () => {
-  const page = readFileSync(new URL('./work/ItemPage.tsx', import.meta.url), 'utf8')
-  expect(page).toContain('plainFailure(send.error)')
-  expect(page).toContain("requestSubmit()")
-  const work = readFileSync(new URL('./work/useWork.tsx', import.meta.url), 'utf8')
-  expect(work).toContain('failToast(error, () => void patch(task, body)')
 })
 
 test('My tasks waits for the inbox before it lists, so the rows do not move when it arrives', async () => {

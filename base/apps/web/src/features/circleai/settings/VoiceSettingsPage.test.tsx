@@ -91,7 +91,10 @@ test('Test with a sample sends the draft, shows the result and saves nothing', a
   expect(calls.map((call) => [call.method, call.url.split('/settings/')[1], JSON.parse(call.body)])).toEqual([['POST', 'voice/test', { 'voice.tier': 'device' }]])
 })
 
-test('the Ask voice row is hidden until Ask has a microphone', async () => {
+test('the Ask voice row shows only when a speech model is set', async () => {
   await show(true)
+  expect(screen.getByText('Voice questions in Ask')).toBeTruthy()
+  cleanup()
+  await show(true, 'none', null)
   expect(screen.queryByText('Voice questions in Ask')).toBeNull()
 })

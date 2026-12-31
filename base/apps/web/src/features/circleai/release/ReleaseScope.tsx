@@ -110,6 +110,7 @@ export function ReleaseScope({ workspaceId, projectId, gate, manager, onSelect }
             {milestones.filter((m) => current.milestone_ids.includes(m.id)).map((m) => (
               <li key={m.id} className="flex min-h-9 items-center gap-2 text-sm">
                 <span className="flex-1">{m.name}</span>
+                {m.target_at ? <span className="text-xs text-muted-foreground">{fullDay(m.target_at)}</span> : null}
                 <span className="text-xs tabular-nums text-muted-foreground">{tn(counts[m.id] ?? 0, '{count} task', '{count} tasks')}</span>
               </li>
             ))}
@@ -134,6 +135,7 @@ export function ReleaseScope({ workspaceId, projectId, gate, manager, onSelect }
                       <label className="flex flex-1 items-center gap-2">
                         <Checkbox disabled={Boolean(taken)} checked={ids.includes(m.id)} onCheckedChange={(on) => setPicked(on ? [...ids, m.id] : ids.filter((id) => id !== m.id))} />
                         <span className="flex-1">{m.name}</span>
+                {m.target_at ? <span className="text-xs text-muted-foreground">{fullDay(m.target_at)}</span> : null}
                       </label>
                       <span className="text-xs tabular-nums text-muted-foreground">{tn(counts[m.id] ?? 0, '{count} task', '{count} tasks')}</span>
                       {taken ? <span className="text-xs text-muted-foreground">{t('In {release}', { release: taken.name })}</span> : null}

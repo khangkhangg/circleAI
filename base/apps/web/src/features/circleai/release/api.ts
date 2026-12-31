@@ -71,7 +71,7 @@ export function useReleaseAction(workspaceId: string, projectId: string) {
   const client = useQueryClient()
   const refresh = useQualityRefresh(workspaceId, projectId)
   return useMutation({
-    mutationFn: ({ action, body }: { action: 'sign' | 'signers' | 'check' | 'record' | 'build'; body: object }) =>
+    mutationFn: ({ action, body }: { action: 'sign' | 'signers' | 'check' | 'record' | 'build' | 'nudge'; body: object }) =>
       ai<{ ok?: boolean }>(path(workspaceId, projectId, `release/${action}`), 'POST', body),
     onSuccess: () => {
       refresh() // a new build or tick must skip the service's cache, or the page shows the old build until reload

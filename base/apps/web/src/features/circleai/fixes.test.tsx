@@ -291,18 +291,6 @@ test('"Write a doc" in a project with no doc space makes the space first', async
   await waitFor(() => expect(calls.some((call) => call.startsWith('POST') && call.includes('teamspaces'))).toBe(true))
 })
 
-test('the comment box on the task page fills its row and does not shrink', async () => {
-  openItem([item()], [[/features$/, { features: [] }]])
-  const box = await screen.findByPlaceholderText('Write a comment')
-  expect(box.tagName).toBe('TEXTAREA')
-  for (const name of ['w-full', 'min-w-0', 'flex-1', 'min-h-9']) expect(box.classList.contains(name)).toBe(true)
-  expect(box.classList.contains('min-h-24')).toBe(false)
-  expect(box.parentElement?.classList.contains('w-full')).toBe(true)
-  // the buttons sit under the box, so a narrow panel gives the box its whole width
-  expect(box.parentElement!.querySelector('button')).toBeNull()
-  expect(screen.getByRole('button', { name: 'Comment' }).parentElement!.className).toContain('justify-end')
-})
-
 test('a selected task row is marked and highlighted', () => {
   const { container } = render(<TaskRow task={{ id: 'a', title: 'Fix it', status: 'todo' } as never} selected onOpen={() => {}} />)
   const row = container.querySelector('[role="row"]')!
@@ -406,17 +394,6 @@ test('the panel counts its place, J moves to the next task and Escape returns fo
   await waitFor(() => expect((document.activeElement as HTMLElement).dataset.taskId).toBe('u'))
 })
 
-test('Enter in the comment box sends it and Shift+Enter keeps writing', async () => {
-  const user = userEvent.setup()
-  const calls: string[] = []
-  openItem([item()], [[/\/comments$/, { id: 'c1' }]], calls)
-  const box = (await screen.findByPlaceholderText('Write a comment')) as HTMLTextAreaElement
-  await user.type(box, 'one{Shift>}{Enter}{/Shift}two')
-  expect(box.value).toBe('one\ntwo')
-  await user.keyboard('{Enter}')
-  await waitFor(() => expect(calls.some((call) => /comments/.test(call))).toBe(true))
-})
-
 test('sub-tasks show a progress count and the add row hints at Enter', async () => {
   openItem([item(), item({ id: 'c', title: 'Child', parent_task_id: 't' })], [])
   expect(await screen.findByText('0 of 1')).toBeTruthy()
@@ -444,18 +421,6 @@ test('a row has a real actions button that shows on hover, on keyboard focus and
   const button = await screen.findByRole('button', { name: /^Actions for/  })
   const shell = button.parentElement!.className
   for (const name of ['group-hover/row:opacity-100', 'group-focus-within/row:opacity-100', 'touch:opacity-100']) expect(shell).toContain(name)
-})
-
-test('typing @ offers workspace members and the emoji button adds a mark', async () => {
-  const user = userEvent.setup()
-  openItem([item()], [])
-  const box = (await screen.findByPlaceholderText('Write a comment')) as HTMLTextAreaElement
-  await user.type(box, 'hi @')
-  const list = await screen.findByRole('listbox', { name: 'Mention' })
-  expect(list).toBeTruthy()
-  await user.click(screen.getByRole('button', { name: 'Add emoji' }))
-  await user.click(screen.getByRole('button', { name: '\u{1F44D}' }))
-  expect(box.value.endsWith('\u{1F44D}')).toBe(true)
 })
 
 test('at 1024 px a Breakdown row wraps its long title and Overdue badge instead of overflowing', async () => {

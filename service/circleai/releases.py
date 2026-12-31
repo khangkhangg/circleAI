@@ -1,5 +1,6 @@
 """Releases: named records with a launch date, a status and a scope of milestones plus an optional label.
 quality.py counts only the tasks in the selected release's scope."""
+import hashlib
 import json
 import uuid
 from datetime import date, datetime, timezone
@@ -133,3 +134,22 @@ def put_scope(db, base, reader, project_id, release_id, body):
                 json.dumps({"milestones": [known[i] for i in scope], "label": label}), json.dumps(names)))
     audit(db, reader.workspace_id, reader.user_id, "release.scope", release_id)
     return {"ok": True, "cleared": names}
+
+
+def nudge(db, base, reader, project_id, body, today=None):
+    """Tell the owner of one release blocker it is waiting. One notice per person and blocker a day; a repeat re-opens it."""
+    from . import quality
+    quality.staff(reader)
+    found = next((b for b in quality.release(db, base, reader, project_id, today)["blockers"]
+                  if (b["kind"], b["title"]) == (body.get("kind"), body.get("title"))), None)
+    if not found:
+        raise Refused(404, "That blocker is gone")
+    if not found["owner"]:
+        raise Refused(409, "No owner yet, assign it first")
+    day = (today or date.today()).isoformat()
+    db.execute("INSERT OR REPLACE INTO quality_notices VALUES (?, ?, ?, ?, ?, ?, ?, NULL)",
+               (found["owner"]["id"], reader.workspace_id, project_id, f"nudge-{found['kind']}-{hashlib.md5(found['title'].encode()).hexdigest()[:8]}-{day}"[:80],
+                "Release blocker: " + found["title"], json.dumps([f"{base.members.get(reader.user_id) or 'Someone'} is waiting on this for the release.", found["detail"]]),
+                datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")))
+    audit(db, reader.workspace_id, reader.user_id, "release.nudge", project_id)
+    return {"ok": True}

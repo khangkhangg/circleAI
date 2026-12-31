@@ -178,6 +178,7 @@ export function useWork(projectId: string, { board = true }: { board?: boolean }
     milestones: milestones.data ?? [],
     members: members.data ?? [], assignable,
     project: projects.data?.find((item) => item.id === projectId),
+    featureCounts: features.data?.counts ?? {},
     featureIds: new Set(features.data?.features ?? []),
     aiIds: new Set(features.data?.ai ?? []),
     private: features.data?.private ?? {},

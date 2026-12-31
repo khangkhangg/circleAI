@@ -205,7 +205,7 @@ export function WorkPage() {
   useCommand('task.create', () => setParams((old) => { old.set('new', 'task'); return old }), { enabled: work.workspace.role !== 'guest' })
   const milestoneId = params.get('milestone')
   const milestoneName = work.milestones.find((m) => m.id === milestoneId)?.name
-  const groups = buildWork(work.all, work.featureIds, work.milestones, work.statuses, today).filter((group) => !milestoneId || group.milestone?.id === milestoneId)
+  const groups = buildWork(work.all, work.featureIds, work.milestones, work.statuses, today, work.featureCounts).filter((group) => !milestoneId || group.milestone?.id === milestoneId)
   const current = groups.find((group) => group.milestone && group.done < group.total) ?? groups[0]
   const open = (id: string, byDefault: boolean) => byDefault !== toggled.has(id)
   const picked = params.get('task')

@@ -285,7 +285,9 @@ def for_note(db, note_id, transcriber, extractor):
                      (workspace, project)).fetchone()
     if off and is_remote(speech["base_url"]):
         return Blocked(), extractor
-    return Speech(speech, spoken(db, workspace, owner)), Language(language).extract if language else extractor
+    chosen = db.execute("SELECT language FROM recordings WHERE note_id = ?", (note_id,)).fetchone()[0]
+    heard = spoken(db, workspace, owner) if chosen is None else None if chosen == "auto" else chosen
+    return Speech(speech, heard), Language(language).extract if language else extractor
 
 
 def test(db, reader, part):

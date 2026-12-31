@@ -28,10 +28,10 @@ export async function setUpMatrix(workspaceId: string, databaseId: string) {
   const runBy = await add('Run by', 'person')
   const evidence = await add('Evidence', 'files')
   const bug = await add('Linked bug', 'text')
-  // 7 columns that fit the page width, Result next to the other short ones; the rest stay a click away
+  // 7 columns that fit the page width, Result right after Case; the rest stay a click away
   const col = (property: { id: string }, width: number, hidden = false) => ({ property_id: property.id, width, hidden })
   const columns = [
-    col(title, 140), col(feature, 100), ...(tags ? [col(tags, 90)] : []), col(role, 76), col(result, 88), col(build, 64), col(bug, 90),
+    col(title, 140), col(result, 88), col(build, 64), col(bug, 90), col(feature, 100), ...(tags ? [col(tags, 90)] : []), col(role, 76),
     col(runBy, 120, true), col(evidence, 120, true),
   ]
   const view = detail.views.find((item) => item.type === 'table') ?? detail.views[0]

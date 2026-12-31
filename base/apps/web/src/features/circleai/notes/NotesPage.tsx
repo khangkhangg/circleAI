@@ -20,6 +20,7 @@ import { FilterChips, StatusBadge } from '../components/labels'
 import { rowState, TableHeader } from '../components/lists'
 import { EmptyState, ListSkeleton, LoadFailure, PageLoading } from '../components/states'
 import { TYPE_LABEL, useNotes, type NoteSummary, type NoteType } from './api'
+import { SpeechBanner } from './SpeechBanner'
 import { VisibilityChip } from './VisibilityChip'
 import { locale, t, tn } from '@/features/circleai/i18n'
 
@@ -96,6 +97,7 @@ export function NotesPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
       <PageTitle>{t('Notes')}</PageTitle>
+      <SpeechBanner />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <FilterChips value={type} onChange={setType} chips={[...CHIPS.map((chip) => ({ id: chip.id, label: chip.label, count: chip.id === 'all' ? all.length + docs.length : all.filter((note) => note.type === chip.id).length })).filter((chip) => chip.count > 0 || chip.id === 'all' || chip.id === type).map((chip) => ({ id: chip.id, label: `${t(chip.label)} ${chip.count}` })), ...(projectId ? [{ id: 'doc', label: t('Docs {length}', { length: docs.length }) }] : [])]} />
         {add ? <HeaderActions>{add}{addTemplate}</HeaderActions> : null}

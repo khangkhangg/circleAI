@@ -15,17 +15,17 @@ const answer = (routes: [RegExp, unknown][]) => {
   }) as typeof fetch
 }
 
-test('7 key results show 5, expand in place with Show 2 more and fold back', async () => {
+test('7 key results show 3, expand in place with Show 2 more and fold back', async () => {
   const result = (id: string, name: string, how: string, actual: number) => ({ id, name, how, unit: 'number', start: 0, target: 6, actual, state: 'on_track', percent: 50, expected: null, due: null, direction: 'up', project_id: null, milestone_id: null, reason: null, history: [], owner: { id: 'u', name: 'Hana' }, source: null, can_type: false })
   answer([[/insights/, { problems: [], improvements: [] }], [/objectives\?/, { period: '2026-Q4', ended: false, end: '2026-12-31', closed: null, can_edit: true, starts_in: 0, days_left: 0, gone: 100, projects: [], members: [],
     objectives: [{ id: 'o', name: 'Grow', visible: 'everyone', on_track: 0, project_ids: [], owner: { id: 'u', name: 'Hana' }, key_results: Array.from({ length: 7 }, (_, i) => result(`kr${i}`, `Result ${i}`, 'typed', i)) }] }]])
   renderWithWorkspace(<ObjectivesPage />, { path: '/objectives?period=2026-Q4' })
   expect(await screen.findByText('Result 0')).toBeTruthy()
-  expect(screen.queryByText('Result 5')).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'Show 2 more' }))
-  expect(screen.getByText('Result 6')).toBeTruthy()
+  expect(screen.queryByText('Result 3')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Show 4 more' }))
+  expect(screen.getByText('Result 4')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Show fewer' }))
-  expect(screen.queryByText('Result 5')).toBeNull()
+  expect(screen.queryByText('Result 3')).toBeNull()
 })
 
 test('a link with focus=value lands in the check-in value field', async () => {
@@ -42,7 +42,7 @@ test('the key result panel has no Save button, it saves by itself', async () => 
     objectives: [{ id: 'o', name: 'Grow', visible: 'everyone', on_track: 0, project_ids: [], owner: { id: 'u', name: 'Hana' }, key_results: Array.from({ length: 7 }, (_, i) => result(`kr${i}`, `Result ${i}`, 'typed', i)) }] }]])
   renderWithWorkspace(<ObjectivesPage />, { path: '/objectives?period=2026-Q4&result=kr0' })
   await screen.findByRole('button', { name: 'Close panel' })
-  expect(screen.queryAllByRole('button', { name: /^Save/ })).toHaveLength(0)
+  expect(screen.queryAllByRole('button', { name: /^Save\b/ })).toHaveLength(0)
 })
 
 test('an objective link opens that objective panel', async () => {

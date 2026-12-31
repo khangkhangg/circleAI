@@ -89,6 +89,8 @@ def run_hourly(db_path, files):
             from . import intake  # here, not at the top: intake needs settings, which needs this file
             intake.sweep(db, files)
             quality.weekly(db)
+            from . import inbox, mail  # here, not at the top: both import notes
+            mail.remind(db, inbox.now())  # D4: no orbit here, so an Inbox notice only
         except Exception as error:  # 1 bad recording must not end deletion for good
             print(f"Audio deletion failed: {error}", file=sys.stderr)
             if db.in_transaction:

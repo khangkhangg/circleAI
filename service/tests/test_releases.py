@@ -101,6 +101,23 @@ class Releases(unittest.TestCase):
         past = quality.release(self.db, base, HANA, "p1", TODAY, rid)["past"][0]
         self.assertEqual(past["evidence"]["release"]["name"], "v1.4")
 
+    def test_nudge_tells_the_blocker_owner_once_a_day(self):
+        self.items[0]["assignee_ids"] = ["daniel"]
+        body = {"kind": "bug", "title": "Crash"}
+        releases.nudge(self.db, self.base(), HANA, "p1", body, TODAY)
+        releases.nudge(self.db, self.base(), HANA, "p1", body, TODAY)
+        got = quality.notices(self.db, DANIEL)
+        self.assertEqual(len(got), 1)
+        self.assertIn("Crash", got[0]["title"])
+        self.assertEqual(quality.notices(self.db, HANA), [])
+
+    def test_nudge_needs_an_owner_and_a_real_blocker(self):
+        for bad in ({"kind": "bug", "title": "Crash"}, {"kind": "bug", "title": "Nope"}):
+            with self.assertRaises(Refused):
+                releases.nudge(self.db, self.base(), HANA, "p1", bad, TODAY)
+        with self.assertRaises(Refused):
+            releases.nudge(self.db, self.base(LUKAS), LUKAS, "p1", {"kind": "bug", "title": "Crash"}, TODAY)
+
 
 if __name__ == "__main__":
     unittest.main()

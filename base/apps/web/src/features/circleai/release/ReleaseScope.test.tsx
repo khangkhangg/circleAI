@@ -2,6 +2,7 @@ import { afterEach, expect, test } from 'bun:test'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { Route, Routes } from 'react-router'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
+import { fullDay } from './dayTime'
 import { ReleasePage } from './ReleasePage'
 
 const original = globalThis.fetch
@@ -59,6 +60,7 @@ test('scope rows show task counts and a summary of what is outside', async () =>
   serve({ releases: [{ id: 'r1', name: 'v1.4', launch_date: null, status: 'planned', label: null, milestone_ids: ['m1'] }], task_counts: { m1: 3 }, task_total: 5 })
   expect(await screen.findByText('3 tasks in scope, 2 outside')).toBeTruthy()
   expect(screen.getByText('3 tasks')).toBeTruthy()
+    expect(screen.getByText(fullDay('2027-02-01'))).toBeTruthy()
 })
 
 test('Edit scope opens a dialog that previews the count and saves with Save scope', async () => {

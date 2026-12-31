@@ -147,7 +147,10 @@ export function IntakeBuilder({ form, projectName, milestones, channels, isOwner
               <div className="flex flex-wrap items-center gap-2">
                 <svg aria-hidden viewBox="0 0 8 14" className="h-3.5 w-2 shrink-0 cursor-grab fill-current text-muted-foreground">{[2, 7, 12].flatMap((y) => [1.5, 6.5].map((x) => <circle key={`${x}${y}`} cx={x} cy={y} r="1" />))}</svg>
                 <Input aria-label={t('Field label')} className="min-h-10 min-w-32 flex-1 basis-32" value={field.label} maxLength={120} onChange={(event) => setField(index, { label: event.target.value })} />
-                <select aria-label={t('Field type')} className="min-h-10 w-28 shrink-0 rounded-md border border-control-edge bg-surface px-2 text-sm" value={field.type} onChange={(event) => setField(index, { type: event.target.value as FieldType })}>
+                <select aria-label={t('Field type')} className="min-h-10 w-28 shrink-0 rounded-md border border-control-edge bg-surface px-2 text-sm" value={field.type} onChange={(event) => {
+                const type = event.target.value as FieldType
+                setField(index, { type, ...(type === 'file' && !field.label.trim() ? { label: t('Attachment') } : {}) })
+              }}>
                   {TYPES().map(([id, label]) => <option key={id} value={id}>{label}</option>)}
                 </select>
                 <label className="flex h-10 shrink-0 items-center gap-1 rounded-md bg-hover px-2 text-xs">

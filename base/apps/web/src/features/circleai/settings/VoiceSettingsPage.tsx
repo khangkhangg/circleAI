@@ -266,7 +266,11 @@ function Voice({ view }: { view: VoiceView }) {
             <SegmentedControl label={t('AI project suggestion')} className="w-full" value={text('suggest_project')} onValueChange={(next) => put('suggest_project', next)}
               options={[{ value: 'off', label: t('Off') }, { value: 'suggest', label: t('Suggest only') }]} />
           </Row>
-        {/* Voice questions in Ask: hidden until the Ask page has a microphone (GAPS 31 Dec) */}
+        {tier !== 'none' ? (
+          <Row title={t('Voice questions in Ask')} mine hint={t('A spoken question is turned into text. Keep the recording, or delete it at once.')}>
+            <SegmentedControl label={t('Voice questions in Ask')} className="w-full" value={text('keep_ask_audio')} onValueChange={(next) => put('keep_ask_audio', next)} options={[{ value: 'delete', label: t('Delete once text') }, { value: 'keep', label: t('Keep recording') }]} />
+          </Row>
+        ) : null}
           <Row title={t('Auto-tag rule')} mine hint={t('Tags are only suggested. Nothing is tagged on its own.')}>
             <SegmentedControl label={t('Auto-tag rule')} className="w-full" value={text('auto_tag')} onValueChange={(next) => put('auto_tag', next)}
               options={[{ value: 'suggest', label: t('Suggest only') }, { value: 'ask', label: t('Ask each time') }, { value: 'off', label: t('Off') }]} />

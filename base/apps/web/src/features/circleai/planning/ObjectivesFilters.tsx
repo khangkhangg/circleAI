@@ -1,10 +1,12 @@
+import { useState } from 'react'
 import { cn } from '@/lib/utils'
+import { Input } from '@/components/ui/input'
 import { SearchPicker } from '@/components/common/SearchPicker'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { t } from '@/features/circleai/i18n'
 import { ChevronDownIcon, CloseIcon } from '../shell/icons'
-import type { Objective } from './api'
+import { usePlanning, useSave, type Objective } from './api'
 import { count } from './words'
 
 /** "Showing 3 of 12 objectives". The screen reader hears it when a filter changes it. */
@@ -84,5 +86,31 @@ export function PickedChips({ objectives, picked, onChange, max = 2 }: { objecti
         {t('Clear objectives')}
       </Button>
     </div>
+  )
+}
+
+/** The filters of this page kept under a name, one list per person on the server. */
+export function SavedViews({ workspaceId, query, onApply }: { workspaceId: string; query: string; onApply: (query: string) => void }) {
+  const views = usePlanning<{ views: { name: string; query: string }[] }>(workspaceId, 'settings/saved-views').data?.views ?? []
+  const save = useSave(workspaceId)
+  const [name, setName] = useState('')
+  const put = (next: typeof views) => save.mutate({ path: 'settings/saved-views', method: 'PUT', body: { views: next }, quiet: true })
+  return (
+    <Popover>
+      <PopoverTrigger render={<Button variant="outline" className="touch:min-h-11" />}>{t('Saved views')}</PopoverTrigger>
+      <PopoverContent align="end" className="w-72 p-1">
+        {views.map((view) => (
+          <div key={view.name} className="flex items-center">
+            <button type="button" className="min-h-control flex-1 truncate rounded-md px-2 text-left text-sm hover:bg-hover touch:min-h-11" onClick={() => onApply(view.query)}>{view.name}</button>
+            <Button variant="ghost" size="icon" aria-label={t('Delete {name}', { name: view.name })} onClick={() => put(views.filter((item) => item !== view))}><CloseIcon className="size-3" aria-hidden /></Button>
+          </div>
+        ))}
+        {views.length ? null : <p className="px-2 py-1 text-sm text-muted-foreground">{t('No saved views yet.')}</p>}
+        <form className="flex gap-2 p-1" onSubmit={(event) => { event.preventDefault(); if (name.trim() && query) { put([...views.filter((item) => item.name !== name.trim()), { name: name.trim(), query }]); setName('') } }}>
+          <Input value={name} onChange={(event) => setName(event.target.value)} maxLength={60} placeholder={t('Name this view')} aria-label={t('Name this view')} />
+          <Button type="submit" disabled={!name.trim() || !query} title={query ? undefined : t('Choose a filter first')}>{t('Save view')}</Button>
+        </form>
+      </PopoverContent>
+    </Popover>
   )
 }

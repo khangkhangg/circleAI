@@ -5,6 +5,7 @@ import { SearchPicker } from '@/components/common/SearchPicker'
 import { Button } from '@/components/ui/button'
 import { DOC_TEMPLATES } from '@/features/docs/templates/templates'
 import { t } from '@/features/circleai/i18n'
+import { isPrd } from './doclines'
 import type { Task } from '@/features/tasks/api/models'
 import { TaskDescriptionEditor, type TaskDescriptionHandle } from '@/features/tasks/components/TaskDescriptionEditor'
 
@@ -76,6 +77,7 @@ export function DescriptionField({ workspaceId, task, readOnly, onSaved }: { wor
         if (event.target instanceof HTMLElement) event.target.blur()
       }}
     >
+      {isPrd(task.description) ? <span className="mb-1 inline-block rounded-full bg-hover px-2 text-xs text-muted-foreground">{t('PRD')}</span> : null}
       <TaskDescriptionEditor ref={editor} workspaceId={workspaceId} task={task} readOnly={readOnly} onTemplate={() => setChoosing(true)} />
       {readOnly ? null : <TemplateChooser open={choosing} onOpenChange={setChoosing} onPick={(id) => void insert(id, true)} />}
       {empty && !readOnly ? (
