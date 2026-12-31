@@ -90,7 +90,8 @@ function Voice({ view }: { view: VoiceView }) {
     setSlow(false)
     test.reset()
     setDraft((now) => {
-      const next = { ...now, ...patch }
+      // Not set yet starts clean: no old address, model or key stays in the draft
+      const next = patch.tier === 'none' ? { ...patch } : { ...now, ...patch }
       for (const [name, value] of Object.entries(patch)) if (value === String(saved(name) ?? '')) delete next[name]
       return next
     })

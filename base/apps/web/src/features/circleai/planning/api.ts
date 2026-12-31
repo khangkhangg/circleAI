@@ -73,8 +73,21 @@ export interface Insight {
 }
 export interface InsightList { problems: Insight[]; improvements: Insight[]; due: Insight[]; summary?: string; partial?: boolean; skipped?: number }
 
+/** A page read that never answers ends in an error with Try again, not in a skeleton that turns forever. */
+const SLOW_MS = 45_000
+
+async function withinLimit<T>(outer: AbortSignal, run: (stop: AbortSignal) => Promise<T>): Promise<T> {
+  const stop = new AbortController()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  outer.addEventListener('abort', () => stop.abort())
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => { stop.abort(); reject(Object.assign(new Error(t('This took too long. Try again.')), { status: 408 })) }, SLOW_MS)
+  })
+  try { return await Promise.race([run(stop.signal), late]) } finally { clearTimeout(timer) }
+}
+
 export function usePlanning<T>(workspaceId: string, path: string, enabled = true, keep = false) {
-  const query = useQuery<T, Error>({ queryKey: ['circleai', 'planning', workspaceId, path], queryFn: () => ai<T>(`${workspaceId}/${path}`), enabled, retry: retryBusy, retryDelay, staleTime: 5_000, placeholderData: keep ? keepPreviousData : undefined })
+  const query = useQuery<T, Error>({ queryKey: ['circleai', 'planning', workspaceId, path], queryFn: ({ signal }) => withinLimit(signal, (stop) => ai<T>(`${workspaceId}/${path}`, 'GET', undefined, undefined, stop)), enabled, retry: retryBusy, retryDelay, staleTime: 5_000, placeholderData: keep ? keepPreviousData : undefined })
   // a refetch that fails keeps the page that loaded: the error shows only when there is nothing to show
   return query.isError && query.data !== undefined ? ({ ...query, isError: false } as unknown as typeof query) : query
 }

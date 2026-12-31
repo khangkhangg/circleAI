@@ -818,11 +818,8 @@ html .bn-mobile-formatting-toolbar {
 .work-list [class*='grid-cols-'] {
   transition: grid-template-columns var(--dur-base) var(--ease-out);
 }
-/* the task side panel at 1440 leaves ~760px: Owner and Progress stay, the columns just tighten */
-@container work (40rem <= width < 48rem) {
-  .work-list > * { --work-columns: 44px minmax(12rem, 1fr) 128px 140px 100px; --group-columns: minmax(12rem, 1fr) 150px 128px 44px; --task-columns: 44px minmax(12rem, 1fr) 96px 128px; }
-}
-@container work (width < 40rem) {
+/* the side panel at 1440 leaves ~716px: under 48rem Owner and Progress give way, so no column is cut */
+  @container work (width < 48rem) {
   .work-list > * { --work-columns: 44px minmax(0, 1fr) 128px; --group-columns: minmax(0, 1fr) 128px 128px 44px; --task-columns: 44px minmax(0, 1fr) 140px; --milestone-columns: minmax(0, 1fr) 96px 144px 128px; --scope-columns: minmax(15rem, 1fr) 11rem minmax(0, 18rem); }
 }
 /* With the side panel open the list can be under 30rem: the title keeps 8rem, the due date and the milestone chip give way first */
@@ -836,7 +833,7 @@ html .bn-mobile-formatting-toolbar {
 @media (max-width: 40rem) {
   :root { --memory-columns: minmax(0, 1fr) 48px 96px; }
 }
-@custom-variant narrow-list (@container work (width < 40rem));
+@custom-variant narrow-list (@container work (width < 48rem));
 @custom-variant tight-list (@container work (width < 30rem));
 
 /* dark values for Orbit's Appearance setting; no board draws dark, so the pairs are only contrast checked */

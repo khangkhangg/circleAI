@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { SearchPicker } from '@/components/common/SearchPicker'
@@ -106,11 +107,11 @@ export function SavedViews({ workspaceId, query, onApply }: { workspaceId: strin
           </div>
         ))}
         {views.length ? null : <p className="px-2 py-1 text-sm text-muted-foreground">{t('No saved views yet.')}</p>}
-        <form className="flex gap-2 p-1" onSubmit={(event) => { event.preventDefault(); if (name.trim() && query) { put([...views.filter((item) => item.name !== name.trim()), { name: name.trim(), query }]); setName('') } }}>
+        <form className="flex gap-2 p-1" onSubmit={(event) => { event.preventDefault(); if (name.trim() && query) { put([...views.filter((item) => item.name !== name.trim()), { name: name.trim(), query }]); setName(''); toast.success(t('View saved')) } }}>
           <Input value={name} onChange={(event) => setName(event.target.value)} maxLength={60} placeholder={t('Name this view')} aria-label={t('Name this view')} />
           <Button type="submit" disabled={!name.trim() || !query} title={query ? undefined : t('Choose a filter first')}>{t('Save view')}</Button>
         </form>
-        {name.trim() && !query ? <p className="px-2 pb-1 text-xs text-muted-foreground">{t('Choose a filter first')}</p> : null}
+        {!query ? <p className="px-2 pb-1 text-xs text-muted-foreground">{t('Choose a filter first')}</p> : null}
       </PopoverContent>
     </Popover>
   )

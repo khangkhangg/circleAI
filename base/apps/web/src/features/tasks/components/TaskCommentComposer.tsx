@@ -41,8 +41,13 @@ export function TaskCommentComposer({
   /** A reply field mounts its editor when it is first used (a thread list would mount one per thread). */
   const [active, setActive] = useState(!compact)
   const focusOnMount = useRef(false)
+  const restore = useRef<unknown[] | null>(null)
   const setEditor = useCallback((handle: PageEditorHandle | null) => {
     editorRef.current = handle
+    if (handle && restore.current) {
+      handle.insertAtCursor(restore.current)
+      restore.current = null
+    }
     if (handle && focusOnMount.current) {
       focusOnMount.current = false
       handle.focus()
@@ -61,12 +66,15 @@ export function TaskCommentComposer({
     const content = trimBlocks(editorRef.current?.getContent() ?? [])
     if (sending.current || pending || uploads > 0 || isEmptyRichText(content)) return
     sending.current = true
+    // clear at once; a failed send puts the text back
+    setDraftKey((key) => key + 1)
+    setHasContent(false)
     try {
       await onSend(content)
-      setDraftKey((key) => key + 1)
-      setHasContent(false)
     } catch {
-      // the draft stays; the caller shows the error
+      restore.current = content
+      setDraftKey((key) => key + 1)
+      setHasContent(true)
     } finally {
       sending.current = false
     }

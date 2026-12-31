@@ -28,7 +28,7 @@ export function ReleasesPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 px-6 py-6">
       <PageTitle>{t('Releases')}</PageTitle>
-      {releases.length === 0 ? <p className="flex flex-wrap gap-x-2 text-sm text-muted-foreground"><span>{t('No releases yet')}</span>{manager ? <Link to={`/tasks/projects/${projectId}/settings`} className="text-primary underline">{t('Turn on release tracking')}</Link> : <span>{t('Ask a manager to turn on release tracking.')}</span>}</p> : (
+      {releases.length === 0 ? <p className="flex flex-wrap gap-x-2 text-sm text-muted-foreground"><span>{t('No releases yet')}</span>{manager ? <Link to={`/projects/${projectId}/home`} className="text-primary underline">{t('Set a launch date')}</Link> : <span>{t('Ask a manager to turn on release tracking.')}</span>}</p> : (
         <div role="table" aria-label={t('Releases')}>
           <TableHeader className={GRID} narrowHidden={[]} columns={[t('Version'), t('Launch date'), t('Scope'), t('Status')]} />
           {releases.map((r) => {

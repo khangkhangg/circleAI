@@ -14,14 +14,14 @@ function put(url: string, body: Blob, onSent: (bytes: number) => void) {
   })
 }
 
-export async function ai<T>(path: string, method = 'GET', body?: Blob | object, onSent?: (bytes: number) => void): Promise<T> {
+export async function ai<T>(path: string, method = 'GET', body?: Blob | object, onSent?: (bytes: number) => void, signal?: AbortSignal): Promise<T> {
   const raw = body instanceof Blob
   const url = `/ai/workspaces/${path}`
   const send = () => raw && onSent ? put(url, body, onSent) : fetch(url, {
     method,
     credentials: 'same-origin',
     headers: body ? { 'Content-Type': raw ? 'application/octet-stream' : 'application/json' } : undefined,
-    body: raw ? body : body && JSON.stringify(body),
+    body: raw ? body : body && JSON.stringify(body), signal,
   })
   let response = await send()
   // a busy or rate limited server recovers in a moment. Only reads are sent again: a write may have happened

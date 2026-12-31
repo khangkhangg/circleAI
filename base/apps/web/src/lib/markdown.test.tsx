@@ -255,3 +255,9 @@ test('a labeled link written as a path opens that page of the app', () => {
   const link = view.getByRole('link', { name: 'Open in Inbox' })
   expect(link.getAttribute('href')).toBe('/inbox?tab=tickets')
 })
+
+test('a stored hard break (backslash at the line end) shows as a line break, not a backslash', () => {
+  const { container } = preview('Line one\\\nLine two')
+  expect(container.textContent).toBe('Line oneLine two')
+  expect(container.querySelectorAll('p').length).toBe(2)
+})

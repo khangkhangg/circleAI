@@ -41,7 +41,7 @@ function Row({ node, closed, onToggle, selected, onSelect, tab, flash, onFocus, 
             </button>
           ) : <span className="size-6 shrink-0" aria-hidden />}
           <ProgressRing percent={node.score} tone={ringTone(node.state)} />
-          <button type="button" onClick={onSelect} className="flex min-w-0 flex-col text-left">
+          <button type="button" onClick={onSelect} className="flex min-w-0 flex-col text-left touch:min-h-11 touch:justify-center">
             <span className="font-semibold wrap-break-word">{node.name}</span>
             {node.sub ? <span className="text-xs text-muted-foreground">{node.sub}</span> : null}
           </button>

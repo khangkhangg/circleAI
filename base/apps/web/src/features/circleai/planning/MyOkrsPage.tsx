@@ -106,7 +106,7 @@ export function MyOkrsPage() {
     }
     return (
       <div key={result.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border py-2 text-sm touch:min-h-12">
-        <Link to={`/objectives?result=${result.id}`} className="flex min-w-0 flex-1 basis-64 flex-col">
+        <Link to={`/objectives?result=${result.id}`} className="flex min-w-0 flex-1 basis-64 flex-col touch:min-h-11 touch:justify-center">
           <span className="wrap-break-word font-medium">{result.name}</span>
           <span className="text-xs text-muted-foreground">
             {withObjective ? `${objective.name}, ` : ''}{result.actual === null ? t('No value yet') : `${amount(result.actual, result.unit)}${result.target === null ? '' : ` / ${amount(result.target, result.unit)}`}`}

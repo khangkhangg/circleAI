@@ -489,7 +489,7 @@ export function renderMarkdownBlocks(text: string, keyPrefix: string, mentionTok
 
     blocks.push(
       <p key={`${keyPrefix}-p-${i}`} className="min-h-5">
-        {renderMarkdownText(line, `${keyPrefix}-p-${i}`, mentionTokens, options)}
+        {renderMarkdownText(line.replace(/\\$/, ''), `${keyPrefix}-p-${i}`, mentionTokens, options)}
       </p>,
     )
     i += 1

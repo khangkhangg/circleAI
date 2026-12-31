@@ -506,3 +506,24 @@ Proposed by the Neo voice full flow. None of these change an existing rule. The 
 3. A voice input that heard nothing says "Heard nothing, try again" and keeps the box focused. Test: stop a silent recording, one message shows.
 4. A server address field is checked when saved, shows one error line, and the test button shows its own result next to it. Test: save `http://127.0.0.1:9/v1`, one message, no duplicate.
 5. A radio or checkbox row is 44 px tall at 390 and on touch, not only the 16 px box. Test: voice settings at 390, every radio row is 44 px or more.
+
+## Proposed Walbox additions (31 Dec 2026, Neo B)
+
+1. A comment keeps its line breaks on screen: the stored text uses a plain newline and the view uses `white-space: pre-wrap`. Test: Shift+Enter in a comment, send, no backslash shows and two lines show.
+2. A link that says "Turn on X" must turn X on, or land on a screen that has the switch. Test: click it, the switch is visible.
+3. A busy answer shows one sentence ("Busy, trying again in 5 s"), never a second sentence that blames the session. Test: trigger a 429, read the page.
+4. A page banner about a background service (speech model) shows only where that service matters, and can be closed. Test: open Docs, no speech banner.
+5. Table columns of a template keep the order of its use: the name, the result, the linked item, then the detail columns.
+
+## Proposed Walbox additions (31 Dec 2026, Neo A 280a057)
+
+1. A row link that is a whole row (key result, project) is 44 px high at 390 with touch. Test: measure the link boxes on My OKRs, 36 px fails.
+2. A hard line break in a comment is stored and shown as a line break, never as a visible "\". Test: Shift+Enter in a comment, read the saved text.
+3. A disabled Save shows its reason as one visible line, not only a tooltip. Test: Saved views with no filter.
+4. A settings address that cannot be reached is checked when saved and the message sits beside the field. Test: save an address on a closed port.
+5. A slow send gives a pending row at once, so Enter never looks dead. Test: Enter in a task comment on a slow server, the text shows as sending within 100 ms.
+
+## Proposed Walbox additions (31 Dec, Neo C)
+1. A server address field is checked when it is saved, and the error shows on the field, not only in a banner.
+2. A suggestion that guesses from a title shows nothing when it shares no word with the choices.
+3. A confirm that widens who can see something keeps the other choices when the person cancels.

@@ -3,7 +3,7 @@ import { afterEach, expect, test } from 'bun:test'
 import { cleanup, render } from '@testing-library/react'
 import { ListSkeleton } from './states'
 import { GroupHeader } from './lists'
-import { KeyResultRow } from './okr'
+import { KR_COLS, KeyResultRow, OWNER_CELL } from './okr'
 import { ProgressBar } from './labels'
 
 afterEach(cleanup)
@@ -149,3 +149,28 @@ test('N7-03 a group row keeps its progress count 8 px clear of the add button', 
   expect(count.className).not.toContain('min-w-16')
   expect(count.closest('.font-semibold')!.className).toContain('pr-2')
 })
+
+test('JB-1 a key result row has the owner cell of the header and the objective row, and no right padding', () => {
+  const { container } = render(<KeyResultRow name="Tasks done" actual="14" target="22" percent={64} pace={70} source="" owner="Maya" />)
+  const row = container.querySelector('[data-key-result]')!
+  expect(row.className).not.toMatch(/(^|\s)(px|pr)-/)
+  expect(row.firstElementChild!.className).toContain(KR_COLS)
+  expect(container.querySelector('[data-col="owner"]')!.className).toContain(OWNER_CELL)
+  const page = source('../planning/ObjectivesPage.tsx')
+  expect(page).toContain(`data-col="owner" className={OWNER_CELL}`)
+  expect(page).toContain(`data-col="owner" className={cn(OWNER_CELL, 'truncate')}`)
+})
+
+test('JB-2 the touch rows give their links 44 px', () => {
+  expect(source('../planning/MyOkrsPage.tsx')).toContain('basis-64 flex-col touch:min-h-11')
+  expect(source('../planning/projectFlags.tsx')).toContain('touch:min-h-11')
+  expect(source('../planning/AlignmentTree.tsx')).toContain('text-left touch:min-h-11')
+  expect(source('./okr.tsx')).toContain('font-normal touch:min-w-11')
+})
+
+test('JB-4 Saved views shows its reason as text whenever no filter is set, and toasts View saved', () => {
+  const filters = source('../planning/ObjectivesFilters.tsx')
+  expect(filters).toContain('{!query ? <p')
+  expect(filters).toContain("toast.success(t('View saved'))")
+})
+

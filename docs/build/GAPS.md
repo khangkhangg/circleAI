@@ -10378,3 +10378,100 @@ Top failures: no proposals and no reason given (VF-04), accepted project lost on
 Not tested: offline banner (Neo cannot go offline, a fake offline event showed nothing), permission tags on the note (none shown, no model), Vietnamese screen strings (the screen language is an account setting, not changed), touch emulation at 390, a real microphone (Neo has a virtual one, so the permission prompt text was not seen), proposal quote proof.
 
 Improvement ideas: show the speech model and where it ran on the note page ("Transcribed on 127.0.0.1 in 3 s"); let Test with a sample show the transcribed words, not only counts; hide the project suggestion once the title is changed.
+
+## Neo verify B 280a057 (31 Dec)
+
+Build: local QA stack at http://127.0.0.1:5291, rebuilt from main 280a057 (bundle `index-1WEj-7XJ.js`; the old one was `index-Byimnfq-.js`). Disk was full during the rebuild (58 MB free), so I deleted `qa-local/dl/go.zip` and `gopath/pkg/mod/cache/download` (re-downloadable). Data was kept. Tool: Neo at 1440 for pictures, Neo `setViewportSize` for the width sweep. Account: owner. Own data is named `UX test b 2026-12-31 ...` (project, objective, key result, 4 tasks) and was left in the local env, not deleted. Pictures: `docs/build/shots-pi/2026-12-31-neo-b-local/`.
+
+| id | check | width | result | numbers | picture | sev | fix |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| NB-01 | New project from Product release preset | 1440 | Pass | 4 milestones, 6 tasks, Undo toast | home-1440.png | - | - |
+| NB-02 | Home launch date edit | 1440 | Fail | "No launch date" is plain text. "Turn on release tracking" on Releases opens Settings General, which has no release switch | releases-empty-1440.png | medium | Make the link turn tracking on, or hide it |
+| NB-03 | Quick add 4 tasks in a row | 1440 | Pass | 4 Enter presses, about 0.6 s each, focus stays in the box, group reads "4 tasks" and "0 of 4" | work-panel-1440.png | - | - |
+| NB-04 | Comment Shift+Enter | 1440 | Fail | The posted comment reads `Line one of review\ Line two`: a literal backslash and no line break | comment-backslash.png | medium | Render comment text with `whitespace-pre-wrap` and store the break as `\n`, not a markdown `\` |
+| NB-05 | Comment @ mention and Enter sends | 1440 | Pass | list showed 1 match for "@Pri", chip "@Priya Nair" kept after send, box cleared | comment-backslash.png | - | - |
+| NB-06 | Owner and due pickers | 1440 | Pass | Owner Minh Tran, "fri" gives "Fri 1 Jan by Friday" | work-panel-1440.png | - | - |
+| NB-07 | Trash from the panel menu | 1440 | Pass | panel closes, URL returns to the list, Undo brings the task back | - | - | - |
+| NB-08 | Row "..." menu, Move menu, board drag, trash from row | 1440 | Not tested | Neo has no hover or drag | - | - | - |
+| NB-09 | Task panel over the list | 1440 | Fail | List is about 716 px wide under the panel: Due, Progress and the row actions are cut off | work-panel-1440.png | medium | Side panel pushes the list (Walbox proposal 5), or the list drops columns first |
+| NB-10 | Inbox Tickets and Spam tabs | 1440 | Pass | Tabs To decide, Assigned, Mentions, Tickets, Applied by AI. Tickets has Tickets and Spam 0 | - | - | - |
+| NB-11 | Add key result with Target "80%" | 1440 | Pass | Row shows at once with "of 80", dialog closes | objectives-new-1440.png | - | - |
+| NB-12 | Archive objective | 1440 | Pass | red Archive confirm, 1 visible toast with Undo (the DOM holds 2 copies for the screen reader), panel closes | archive-confirm.png, archive-toast.png | - | - |
+| NB-13 | Test matrix column order | 1440 | Fail | Order is Case, Result, Build, Linked bug, Feature, Platform, Role. Headers show "B...", "Linke...", "Platfor..." | test-matrix-1440.png | low | Move Linked bug to third, widen Build and Linked bug |
+| NB-14 | Width sweep, 11 pages at 1440, 1280, 1200, 1024, 768, 390 | all | Pass | sideways scroll 0 on document and main for project Home, Work, Roadmap, Notes, Objectives, Projects, Insights, Inbox, Docs, Voice settings. Controls under 44 px high: 0 at 1024 and below, 1 to 7 at 1200 and up (Objectives 597, Projects 96, desktop density) | - | - | - |
+| NB-15 | Busy state after about 70 page loads in 4 minutes | 1440 | Fail | Objectives showed "The server is busy. Trying again..." and "The server could not verify this session." at once, then a manual Try again | - | medium | One message: busy and retrying. Never say "could not verify" for a 429 |
+| NB-16 | Speech banner "did not answer ... 127.0.0.1 cannot be reached" | 1440 | Fail | Shows on every page above the header, including Docs and Objectives, and pushes the header down 36 px | objectives-new-1440.png | low | Show it only on Notes and Record, or let it be closed |
+| NB-17 | Undo toast position | 1440 | Fail | Toast sits over the account name at the bottom of the sidebar | archive-toast.png | low | Dock toasts bottom right |
+
+Counts: pass 9, fail 7 (NB-02, 04, 09, 13, 15, 16, 17), not tested 10 (NB-08 plus the list below).
+
+Not tested: public intake form submissions and Spam rules (no form exists in the new project, New form needs its own pass), hold and delete a ticket, release Nudge, Release page scope dates, Home launch date change and restore, 24 hour note reminder, Work counts, PRD label, board drag, row menus, Vietnamese text, the Notion and Linear verdict at 390, and pictures at 390 (only measured). Voice flow: not repeated here, see "Neo voice full flow 624cf5a".
+
+Improvement ideas: show the member picker row load ("Over by 59 p") in full words; let Test matrix open with one starter row; give the Releases empty state a real "Create release" action.
+
+Walbox rules: NB-09 breaks proposed rule 5 (panel width), NB-15 breaks proposed 3 (retry) and 7 (busy keeps the page), NB-17 breaks the one-toast rule 19 spacing intent. NB-04 and NB-13 are new.
+
+## Neo verify A 280a057 (31 Dec)
+Build 280a057, bundle index-BFb7hCvI.js read in the page, Pi through the tunnel at http://localhost:5275. Neo drove the board, comments, key results, archive, saved views, voice settings and inbox. Playwright (`zz-a-280a057.spec.js`, removed after the run) made the widths 1440, 1280, 1024, 768, 390 (touch at 390) at height 520. Pictures in docs/build/shots-pi/2026-12-31-neo-a-280a057/, numbers in measure.txt. 429 seen: 0. Own data "UX test 2026-12-31 ..": 5 tasks trashed, 1 objective archived (with its key result), saved view deleted.
+
+| Id | Check | Width | Result | Numbers | Picture | Sev | Fix |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| A-01 | Pinned height after scrolling 5000 px, Objectives, My OKRs, Projects, Alignment, Decisions | 1440, 1280, 1024, 768, 390 | Pass | 44 px (control row only) at every width. My OKRs and Projects were 149-153 and 68-100 | pin-my-okrs-1440.png, pin-projects-1440.png | - | - |
+| A-02 | Pinned height Workload | 1440, 1280 | Not tested | Page is too short at height 520 to scroll | pin-workload-1440.png | - | - |
+| A-03 | Pinned height Workload | 1024, 768, 390 | Pass | 0 to 2 px, title and tabs scroll away | pin-workload-1024.png | - | - |
+| A-04 | Pinned height Insights | 390 | Pass | 2 px | pin-insights-390.png | - | - |
+| A-05 | Insights first load | 1440 to 768 | Fail | Still a skeleton after 40 s at 4 of 5 widths, so pin not measured | pin-insights-1440.png | medium | Insights request is too slow on the Pi |
+| A-06 | Objectives pinned part at 768 | 768 | Partly | One run 49 px (scroller starts at 49), others 44 | pin-objectives-768.png | low | Keep the pinned row at 44 |
+| A-07 | Heights: title row 56, tabs 40 (44 below 1024), one h1, no sideways scroll | all 7 pages x 5 | Partly | h1 box 28 px high on every page, tab strip 40 above 1024 and 44 at 1024 and below, 1 h1, scrollWidth equals clientWidth everywhere | pin-*.png | - | Title row 56 not read separately |
+| A-08 | Stuck shadow | 1440 to 390 | Pass | Shadow present on the stuck row (objectives, my-okrs, projects, alignment, decisions) | pin-decisions-1440.png | - | - |
+| A-09 | Owner column x, objectives vs key result rows | 1440, 1280, 1200, 1024, 768 | Fail | Header and 27 objective avatars share x (1264, 1104, 1024, 824, 568). 67 key result avatars sit 8 px left of them (1256, 1096, 1016, 816, 560). Was 20 px at 768 | owner-1440.png, owner-768.png | medium | Give key result rows the same owner cell width as objective rows |
+| A-10 | Key result row after Add (panel dialog) | 1440 | Pass | Row visible in the first sample at 1.1 s, dialog closed at 1.9 s (was 5.1 s). Row also shows in the panel list | kr-added.png | - | - |
+| A-11 | Target "80%" | 1440 | Pass | Accepted, key result created | kr-added.png | - | - |
+| A-12 | Archive an objective | 1440 | Pass | Red Archive confirm, then exactly 1 toast with 1 Undo button for 8 s of samples. Confirm text says undo lasts 10 s | archive-toast.png | - | - |
+| A-13 | Save view | 1440 | Pass | Disabled until a filter is set (tooltip "Choose a filter first", no visible line) and a name is typed. Saved, kept after reload, apply sets ?filter=at-risk, Delete removes it. No toast after saving | - | low | Show the reason as a line, add a "Saved" toast |
+| A-14 | My OKRs first paint | 1440 | Pass | First sample at 1.98 s: skeleton, and no "0 key results" text before data | myokrs-final.png | - | - |
+| A-15 | Projects load | 1440 | Pass | 50 of 417 rows after 5.6 s (was 26.7 s), header not stuck | pin-projects-1440.png | - | - |
+| A-16 | Board: add 5 tasks quickly (38, 60, 91, 119, 250 chars; last two Vietnamese, 334 bytes) | 1440 | Pass | All 5 saved, banner "Adding 2 tasks..." showed, gone after 6 s, no error on 334 bytes | board-add.png | - | - |
+| A-17 | Task comment keys | 1440 | Partly | Enter sends and Shift+Enter adds a line (both worked). The "@Ro" picker lists 3 members. Send is slow on the Pi (box clears after 4 to 7 s). A saved Shift+Enter line shows a literal backslash ("review comment\" then the next line) | comment-sent.png, comment-mention.png | medium | Render a hard break as a line break, not "\" |
+| A-18 | Move to trash from the panel | 1440 | Pass | Panel closes, no "You cannot see this task.", toast with Undo | - | - | - |
+| A-19 | Voice settings bad address `http://127.0.0.1:9/v1` | 1440 | Partly | It saves ("Saved") and one banner says "did not answer ... 127.0.0.1 cannot be reached". One message, no duplicate, but not refused before saving | voice-bad-address.png | low | Check the address when saving, show the line next to the field |
+| A-20 | Voice settings reset | 1440 | Pass | Set back to Not set yet and reloaded, banner gone. The address field now holds the bad address, not the 11434 default | - | low | Reset the address with the provider |
+| A-21 | Note page: no model line, transcript length | 1440 | Partly | Note with a sample shows "No speech model is set" and "Transcript 00:52 long" (not 00:00). The "No language model set, so no proposals" line and the Notes list cell were not tested: they need a new upload and none was made | - | - | - |
+| A-22 | Touch 44 px at 390, voice settings | 390 touch | Pass | Label rows are not under 44. Only the 16 px radio boxes inside them are | touch-settings-voice.png | - | - |
+| A-23 | Touch 44 px at 390, planning pages | 390 touch | Fail | My OKRs 110 key result links 342 x 36. Objectives 10 "Target of ..." buttons 36 x 44. Projects 22 "N proposals waiting" links 102 x 16. Alignment 17 controls (59 x 40, 125 x 36, 170 x 40). Workload, Insights, Decisions 0 | touch-my-okrs.png, touch-projects.png, touch-alignment.png | medium | Raise row links to 44 px high and the Target button to 44 wide |
+| A-24 | Home launch date edit | - | Not tested | None of 5 projects checked has a launch line | - | - | - |
+| A-25 | Inbox quiet rows, Spam tab | 1440 | Pass | Tickets tab lists 63, Spam 0 is a sub tab inside it. Nothing submitted | inbox.png | - | - |
+| A-26 | Responsive pass at 1280, 1200, 1024, 768 on the board, panel and objectives | 1280 to 768 | Partly | Objectives pages tested at all five widths with no sideways scroll. The board, panel and voice pages were seen at 1440 only | - | - | - |
+
+Counts: 26 checks, pass 14, partly 6, fail 3 (A-05, A-09, A-23), not tested 3 (A-02, A-21 half, A-24).
+Top failures: key result avatars 8 px off the objective avatars at every width (A-09), under-44 px links on My OKRs, Projects and Alignment at 390 (A-23), Insights still loading after 40 s (A-05).
+Improvement ideas: show a pending comment at once, since Enter feels dead for 4 to 7 s; one row template for objective and key result owner cells.
+Not tested: Neo cannot resize, so Playwright made all widths; the 44 px check used Playwright touch. Go limit and Release Nudge not tried. Voice upload skipped by order.
+
+## Neo voice local 280a057 (31 Dec)
+Build: local stack http://127.0.0.1:5291, bundle `index-1WEj-7XJ.js` rebuilt from 280a057 (the first one, `index-Byimnfq-.js`, was older). Whisper small on 127.0.0.1:11434, 66 s clip `voice-test.wav`. Tools: Neo for the first look at voice settings (its overlay blocks real clicks and a script click did not Save), Playwright for every click and picture. Pictures: `docs/build/shots-pi/2026-12-31-neo-c-local/`. Own data deleted, voice reset to Not set yet.
+
+| Id | Check | Width | Result | Numbers | Picture | Sev | Fix |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| C-01 | Bad address `http://127.0.0.1:8/v1` refused on Save | 1440 | Fail | Save shows "Saved"; only the top banner "speech model did not answer" follows | c-settings-bad-address-1440 | medium | Check the address before Save and show the error on the field |
+| C-02 | Test with a sample, English | 1440 | Pass | 4 s clip, 13 words, took 2.3 s (4.5 s on the first try) | c-settings-saved-1440 | none | none |
+| C-03 | Save persists after reload | 1440 | Pass | address and English kept | c-settings-saved-1440 | none | none |
+| C-04 | Radio rows height | 1440, 390 | Pass | 32 px at 1440, 44 px or more at 390 | c-settings-390 | none | none |
+| C-05 | Project suggestion from title | 1440, 390 | Partly | "Meridian patient portal" title offered Meridian. Title "voice-test" offered unrelated "UX test b ... Sprint 14 patient app release" | c-upload-390 | medium | Offer nothing when the title shares no word with a project |
+| C-05b | Accept opens the share question, Cancel | 1440 | Pass | Cancel also clears the project, note stays Only me | c-upload-accept-share-1440 | low | Keep the project, only refuse the widening |
+| C-06 | Upload to note, progress | 1440 | Pass | note opens 0.6 s after click, stages Uploaded, Transcribing, Finding tasks, Tagging, Ready | c-note-1440 | none | none |
+| C-07 | Transcript accuracy and time | 1440 | Pass | 66 s clip, transcript 8.7 s after click, no wrong word found by eye in about 110 words, private sentence kept | c-note-1440 | none | none |
+| C-08 | Project kept after Accept and Share | 1440 | Pass | note shows Project members, Meridian | c-note2-1440 | none | none |
+| C-09 | Ask microphone, silent recording | 1440 | Pass | one message "Nothing heard. Try again closer to the microphone." | c-ask-silent-1440 | none | none |
+| C-10 | Offline banner | 1440 | Fail or not triggered | offline mode and a browser offline event, 8 s, no banner | c-offline-1440 | medium | Show the banner on the browser offline event, test with real network loss |
+| C-11 | Make private | 1440 | Pass | confirm text names who loses access, project resets to none | c-note2-private-1440 | none | none |
+| C-12 | Widen to project members | 1440 | Pass | confirm "Share with project members?", chip shows Project members | c-note2-widen-confirm-1440 | none | none |
+| C-13 | Delete note | 1440 | Pass | red confirm rgb(180,35,24), says it cannot be undone, note gone | c-note-delete-confirm-1440 | none | none |
+| C-R | Layout at 1440, 1280, 1200, 1024, 768, 390 on voice settings, upload, note, notes list | all | Pass | scrollWidth minus clientWidth is 0 everywhere | c-settings-768, c-note-390 | none | none |
+| C-T | Tap targets at 390 | 390 | Fail | "Notes" breadcrumb 39 wide, "Open AI models" link 20 px high on the note page | c-note-390 | low | Make both 44 px |
+| C-AI | Tasks, deadline change, decision, discard, Save and Discard, draft counts | 1440 | Not tested | no language model in this environment, so "No language model set, so no proposals." on the note and the list | c-note-1440 | needs owner | Give the local stack a model to test proposals |
+
+Counts: 17 checks, 12 pass, 4 fail (C-01, C-05, C-10, C-T), 1 not tested (C-AI). Whisper: 2.3 s for a 4 s clip, 8.7 s for a 66 s clip on this PC.
+Needs a model from the owner: one language model address and key in AI models for the local stack. I do not have one and did not ask for one.
+Not tested: Vietnamese speech and screen strings, touch Ask microphone at 390, real microphone, permission tags on a project note for another member.
+Other findings: on the note page "Who can see this" and "Delete note" are plain text lines stacked under the title, not a chip and a menu (low). The empty address box on voice settings shows its example in grey that looks like a real value (low). Local disk was 100% full during the run, so the first Go rebuild failed and orbit.exe was gone until I freed 76 MB (the Go zip in `qa-local/dl`) and rebuilt.

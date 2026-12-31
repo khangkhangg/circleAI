@@ -31,7 +31,7 @@ export async function setUpMatrix(workspaceId: string, databaseId: string) {
   // 7 columns that fit the page width, Result right after Case; the rest stay a click away
   const col = (property: { id: string }, width: number, hidden = false) => ({ property_id: property.id, width, hidden })
   const columns = [
-    col(title, 140), col(result, 88), col(build, 64), col(bug, 90), col(feature, 100), ...(tags ? [col(tags, 90)] : []), col(role, 76),
+    col(title, 120), col(result, 84), col(build, 104), col(bug, 120), col(feature, 88), ...(tags ? [col(tags, 96)] : []), col(role, 72),
     col(runBy, 120, true), col(evidence, 120, true),
   ]
   const view = detail.views.find((item) => item.type === 'table') ?? detail.views[0]

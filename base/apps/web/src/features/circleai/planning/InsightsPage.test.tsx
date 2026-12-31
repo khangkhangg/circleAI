@@ -1,5 +1,5 @@
-import { afterEach, expect, test } from 'bun:test'
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { afterEach, expect, test, vi } from 'bun:test'
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { InsightsPage } from './InsightsPage'
 import { expectHeader } from '@/test/header'
@@ -85,3 +85,16 @@ test('the header is concept A: one h1, the 7 tabs, one 44 px control row', async
   renderWithWorkspace(<InsightsPage />, { path: '/insights' })
   await expectHeader('Insights')
 })
+
+test('JB-3 a call that never answers ends in an error with Try again', async () => {
+  vi.useFakeTimers()
+  try {
+    globalThis.fetch = ((_url: unknown, init?: RequestInit) => new Promise((_, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('aborted'))))) as unknown as typeof fetch
+    renderWithWorkspace(<InsightsPage />, { path: '/insights' })
+    await act(async () => { vi.advanceTimersByTime(46_000) })
+    await act(async () => { vi.advanceTimersByTime(100) })
+    expect(screen.getByText('This took too long. Try again.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+  } finally { vi.useRealTimers() }
+})
+

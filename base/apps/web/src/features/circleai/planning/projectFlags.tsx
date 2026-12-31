@@ -12,7 +12,7 @@ export function projectFlags(row: ProjectFacts, show: readonly ('late' | 'links'
   if (show.includes('links') && row.link_blocked) out.push(<span key="links" className={QUIET}>{t('Blocked by links: {n1}', { n1: row.link_blocked })}</span>)
   if (show.includes('feeds') && row.feeds_at_risk) out.push(<span key="feeds" className={QUIET}>{t('Feeds an at-risk key result')}</span>)
   if (show.includes('proposals') && row.proposals_waiting) {
-    out.push(<Link key="proposals" to="/inbox?tab=decide" onClick={(event) => event.stopPropagation()} className={`${QUIET} hover:text-foreground hover:underline`}>{tn(row.proposals_waiting, '{count} proposal waiting', '{count} proposals waiting')}</Link>)
+    out.push(<Link key="proposals" to="/inbox?tab=decide" onClick={(event) => event.stopPropagation()} className={`${QUIET} hover:text-foreground hover:underline touch:inline-flex touch:min-h-11 touch:items-center`}>{tn(row.proposals_waiting, '{count} proposal waiting', '{count} proposals waiting')}</Link>)
   }
   return out
 }
