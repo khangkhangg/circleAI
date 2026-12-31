@@ -1,3 +1,4 @@
+import { t } from '@/features/circleai/i18n'
 import type { ReactNode } from 'react'
 import { cn } from 'cn'
 import { InfoTip } from '@/components/common/InfoTip'
@@ -27,7 +28,7 @@ function withAccessLevel<S extends string>(resource: ScopeResource<S>, scopes: r
 /** The access section of the OAuth consent page and the API token form: one row per resource. */
 export function AccessPicker<S extends string>({ id, resources, scopes, onChange }: { id: string; resources: ScopeResource<S>[]; scopes: S[]; onChange: (scopes: S[]) => void }) {
   return <div role="group" aria-labelledby={id} className="grid gap-3">
-    <span id={id} className="sr-only">Access</span>
+    <span id={id} className="sr-only">{t('Access')}</span>
     {resources.map((resource) => {
       const level = accessLevel(resource, scopes)
       return <div key={resource.name} className="grid gap-3">
@@ -54,7 +55,7 @@ export function AccessPicker<S extends string>({ id, resources, scopes, onChange
 /** Without `onAllChange` there is no "All projects" choice: only the listed projects can be picked. */
 export function ProjectPicker({ id, projects, selected, onChange, all = false, onAllChange, empty }: { id: string; projects: { id: string; name: string }[]; selected: string[]; onChange: (ids: string[]) => void; all?: boolean; onAllChange?: (all: boolean) => void; empty?: string }) {
   return <div role="group" aria-labelledby={id} className="grid gap-3">
-    <span id={id} className="sr-only">Projects</span>
+    <span id={id} className="sr-only">{t('Projects')}</span>
     {onAllChange ? <Label className="flex items-center gap-2">
       <Checkbox checked={all} onCheckedChange={(checked) => onAllChange(Boolean(checked))} />
       All projects, including future ones

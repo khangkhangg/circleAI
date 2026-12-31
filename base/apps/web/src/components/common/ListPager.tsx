@@ -1,3 +1,4 @@
+import { t } from '@/features/circleai/i18n'
 import { useState } from 'react'
 import { ArrowRight } from 'reicon-react'
 import { Tip } from '@/components/common/Tip'
@@ -41,7 +42,7 @@ export function ListPager({ total, page, lastPage, perPage, setPage, setPerPage 
             setPage(1)
           }}
         >
-          <SelectTrigger aria-label="Items per page" size="sm" className="w-16 px-2">
+          <SelectTrigger aria-label={t('Items per page')} size="sm" className="w-16 px-2">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -51,12 +52,12 @@ export function ListPager({ total, page, lastPage, perPage, setPage, setPerPage 
       </div>
       <div className="flex items-center gap-1">
         <Tip label="Previous page">
-          <Button type="button" variant="outline" size="icon-sm" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+          <Button type="button" variant="outline" size="icon-sm" aria-label={t('Previous page')} disabled={page <= 1} onClick={() => setPage(page - 1)}>
             <ArrowRight className="size-3.5 rotate-180" />
           </Button>
         </Tip>
         <Tip label="Next page">
-          <Button type="button" variant="outline" size="icon-sm" aria-label="Next page" disabled={page >= lastPage} onClick={() => setPage(page + 1)}>
+          <Button type="button" variant="outline" size="icon-sm" aria-label={t('Next page')} disabled={page >= lastPage} onClick={() => setPage(page + 1)}>
             <ArrowRight className="size-3.5" />
           </Button>
         </Tip>

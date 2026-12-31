@@ -389,18 +389,19 @@ def set_visibility(db, reader, note, body, project_open):
     audit(db, reader.workspace_id, reader.user_id, "note.visibility", note["id"])
 
 
-COMMON = {"meeting", "notes", "note", "call", "with", "voice", "memo", "recording", "from", "this", "that", "and", "the"}
+COMMON = {"meeting", "notes", "note", "call", "with", "voice", "memo", "recording", "from", "this", "that", "and", "the",
+          "test", "tests", "testing", "new", "for", "you", "are", "but", "not", "our", "can", "get", "how", "was", "has"}
 
 
 def suggest_project(db, reader, project_open, body):
-    """A project whose name shares words with the title or text. Plain words, no model. The page decides."""
+    """A project whose name shares a real word (3+ letters, not a stop word) with the title or text. Notes already in it do not count."""
     def words(*texts):
-        return {word for text in texts for word in re.findall(r"\w+", fold(text)) if len(word) > 3} - COMMON
-    wanted = words(body.get("title"), body.get("text"))
+        plain = unicodedata.normalize("NFD", " ".join(texts).replace("đ", "d").replace("Đ", "D")).casefold()
+        plain = "".join(c for c in plain if not unicodedata.combining(c))
+        return {word for word in re.findall(r"[^\W\d_]+", plain) if len(word) > 2} - COMMON
+
+    wanted = words(body.get("title") or "", body.get("text") or "")
     scores = {project["id"]: len(wanted & words(project["name"])) for project in body.get("projects") or []
               if isinstance(project, dict) and isinstance(project.get("id"), str) and isinstance(project.get("name"), str)}
-    for note in listing(db, reader, None, project_open)[:50]:
-        if note["project_id"] in scores and scores[note["project_id"]]:
-            scores[note["project_id"]] += len(wanted & words(note["title"]))
     best = max(scores, key=scores.get, default=None)
     return {"project_id": best if best and scores[best] else None}

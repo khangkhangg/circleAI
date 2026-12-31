@@ -70,6 +70,8 @@ class Voice(unittest.TestCase):
         self.assertEqual(suggest(title="Kickoff for the Lumen relaunch")["project_id"], "p1")
         self.assertIsNone(suggest(title="Weekly sync")["project_id"])
         self.assertEqual(suggest(title="x", text="the meridian login")["project_id"], "p2")
+        self.assertEqual(suggest(title="Mer\u00eddian", projects=[{"id": "p3", "name": "MERIDIAN"}])["project_id"], "p3")
+        self.assertIsNone(suggest(title="UX test voice", projects=[{"id": "p4", "name": "Sprint 14 patient app release test"}])["project_id"])
 
     def test_the_upload_language_is_sent_and_a_failed_job_names_its_step(self):
         self.device()

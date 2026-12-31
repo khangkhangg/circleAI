@@ -10475,3 +10475,34 @@ Counts: 17 checks, 12 pass, 4 fail (C-01, C-05, C-10, C-T), 1 not tested (C-AI).
 Needs a model from the owner: one language model address and key in AI models for the local stack. I do not have one and did not ask for one.
 Not tested: Vietnamese speech and screen strings, touch Ask microphone at 390, real microphone, permission tags on a project note for another member.
 Other findings: on the note page "Who can see this" and "Delete note" are plain text lines stacked under the title, not a chip and a menu (low). The empty address box on voice settings shows its example in grey that looks like a real value (low). Local disk was 100% full during the run, so the first Go rebuild failed and orbit.exe was gone until I freed 76 MB (the Go zip in `qa-local/dl`) and rebuilt.
+
+## Neo settings api github ai 31 Dec
+
+Tool: Neo (1440, 1024, 768, 390) at localhost:5275 through the tunnel. Pictures: `docs/build/shots-pi/2026-12-31-neo-settings-harness/`. Build commit on `/settings` not read. Walbox rules checked: 5, 8, 36 from the first draft, plus proposed rules 1, 2 (voice audit) and 9 (voice audit).
+
+Passes
+- Create token, Revoke with a confirm, and "secret shown once" all work. The token "UX test 2026-12-31 harness" (tasks and docs write, all projects) was created and revoked, list shows "No active API tokens".
+- With that token on `/api/public/v1`: `GET /me` 200, projects 200, statuses 200, task create 201, task move 200, task delete 204, doc create 201, doc delete (to trash) 204. Chat read and mail read gave 403 as the token had no scope for them, so scopes work. The calls ran from the page with fetch, so the token never left the browser.
+- No sideways scroll on all three pages at 1024, 768 and 390.
+
+Findings (severity, screen, width, picture, fix)
+- High, API & MCP, all: the connect text says "claude mcp add ... orbit http://localhost:5275/mcp". The name is "orbit" not CircleAI, and the address is whatever host the page is opened from, so a person on the tunnel gets a link that no other machine can use. Fix: use one public base URL setting, and name the server circleai.
+- High, API & MCP, 1440, `api-1440-create-token-dialog-disabled.png`: Create token stays grey with no reason. The "All projects" box is off by default, so a person who picks Write on Tasks sees a dead button. Fix: show "Pick a project or All projects" under the button (proposed rule 3, voice audit).
+- Medium, same dialog: the project list holds 686 projects with no search and many equal names ("PW test 2026-12-23 quality" 21 times). Fix: search field and a second line (proposed rules 6, Neo a032a32).
+- Medium, same dialog: the Tasks and Docs access pickers and the project list scroll inside a dialog that also scrolls, so Chat and Mail sit below the fold. Fix: put the project list behind a "Choose projects" popover.
+- Medium, API & MCP, 390, `api-390.png`: command lines break in the middle of words ("--tr / ansport"). Fix: let the code block scroll sideways, keep Copy visible.
+- Medium, API: no endpoint list or link to `docs/public-api.md` on the page, and `GET /tasks?limit=2` and `GET /docs?limit=2` gave 400. Fix: link the API reference and show the limit range in the answer.
+- High, GitHub, all, `github-390.png`: the page only registers a GitHub App. It has no status (registered or not, installed on which repositories), no way to see commits or pull requests, and no link to the project setting that connects a repository. Fix: show App state, a repository list and a "Connect to project" link.
+- Medium, AI models, 1440, `ai-1440.png`: providers are None, Local address, OpenAI, DeepSeek, Gemini, Groq, OpenRouter. There is no Anthropic or Claude choice and no way to run a task agent. This page holds "answers and summaries" only. Fix: add an Anthropic provider (or say Claude works through OpenRouter) and a separate "Agents" section.
+- Low, AI models: the Speech to text block is a notice plus a second provider selector although speech moved to Voice to text. Fix: remove the duplicate or make it a link.
+- Low, AI models and API at 390: the small controls are under 44 px (3 on AI models). Fix: 44 px rule below 640 (Walbox 40).
+- Not tested: connecting a real AI model, registering a real GitHub App, the provider list (the Neo overlay covers a select), hover, drag, touch, 1280 and 1200.
+
+What blocks Claude Code Desktop from working with CircleAI
+- It can create and move tasks and create docs through a token or MCP, and the token path works. Chat and mail need their own scopes.
+- It cannot be the AI model of the app (no Anthropic provider).
+- It cannot commit to GitHub through CircleAI, because the GitHub page has no repository or commit feature. Claude Code would commit with its own git and gh, outside the app.
+- The MCP address from the page works only on the tunnel host.
+- The app has no multi-agent run, queue or "agent" owner type, so a harness (Hatchet, or a runner calling the public API) would have to live outside it.
+
+Counts: 3 pages, 12 findings, 8 API calls passed, 0 failed. Rubric C01 to C93 not run in full.

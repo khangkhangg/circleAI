@@ -85,6 +85,7 @@ function Voice({ view }: { view: VoiceView }) {
   const saved = (name: string) => view.values[`voice.${name}`]?.value
   const get = (name: string) => (name in draft ? draft[name] : saved(name))
   const choose = (patch: Record<string, string>) => {
+    setAfterSave(false)
     setKeyError('')
     setAddressError('')
     setSlow(false)
@@ -103,7 +104,10 @@ function Voice({ view }: { view: VoiceView }) {
   const models = view.models[provider] ?? []
   const locked = !view.admin
   const keySet = get('api_key') === 'set'
-  const result = test.data
+  const [afterSave, setAfterSave] = useState(false)
+  // after Save the check result is shown beside Saved, not as a second message
+  const result = afterSave ? undefined : test.data
+  const checked = afterSave ? test.data : undefined
   const spoken = text('language') === 'auto' ? '' : text('language') === 'vi' ? t('Vietnamese') + ': ' : t('English') + ': '
   const model = text('model')
 
@@ -137,9 +141,11 @@ function Voice({ view }: { view: VoiceView }) {
   const submit = () => {
     if (needsKey) return setKeyError(t('Type the API key'))
     if (badAddress()) return
-    save.mutate(body(), { onSuccess: clear })
+    const hadAddress = 'address' in draft
+    save.mutate(body(), { onSuccess: () => { clear(); if (hadAddress) { setAfterSave(true); test.mutate({}) } } })
   }
   const runTest = () => {
+    setAfterSave(false)
     if (needsKey) return setKeyError(t('Type the API key'))
     if (badAddress()) return
     setSlow(false)
@@ -350,7 +356,7 @@ function Voice({ view }: { view: VoiceView }) {
           ) : save.isSuccess ? (
             <>
               <CheckIcon className="size-3.5 text-ok" />
-              {t('Saved')}
+              {checked && !checked.ok ? t('Saved, but this address did not answer: {why}', { why: checked.error ?? '' }) : t('Saved')}
             </>
           ) : null}
         </span>

@@ -1,3 +1,4 @@
+import { OfflineBanner } from '../notes/OfflineBanner'
 import { useVoice } from '../notes/voice'
 import { AskMic } from './AskMic'
 import { SECTION_TITLE } from '../components/SectionTitle'
@@ -181,6 +182,7 @@ export function AnswerPage() {
   )
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto xl:flex-row xl:overflow-hidden">
+      <OfflineBanner />
       <div className="flex min-w-0 flex-col gap-4 p-6 xl:flex-1 xl:overflow-y-auto">
         <div>
           <h1 className="text-xl font-semibold">{answer.question}</h1>

@@ -527,3 +527,11 @@ Proposed by the Neo voice full flow. None of these change an existing rule. The 
 1. A server address field is checked when it is saved, and the error shows on the field, not only in a banner.
 2. A suggestion that guesses from a title shows nothing when it shares no word with the choices.
 3. A confirm that widens who can see something keeps the other choices when the person cancels.
+
+## Proposed Walbox additions (31 Dec 2026, Neo settings api github ai)
+
+1. A command or address shown for copy comes from one public base URL setting, never from the address of the open browser tab, and the product name in it is the product name on screen.
+2. A dialog with a disabled primary button shows the missing field in one line under the button, and a required choice such as "All projects" is named in that line.
+3. A code block on a phone scrolls sideways and keeps its Copy button in view. It never breaks a command in the middle of a word.
+4. An integration page shows status first (not set up, set up, last used) and what the integration can do, before the setup form.
+5. A settings page for a model says which jobs use it (summaries, answers, agents) and lists every vendor the app supports on one line.

@@ -5447,4 +5447,11 @@ export const vi: Record<string, string> = {
   'Type an address such as http://127.0.0.1:11434/v1': 'Nhập địa chỉ dạng http://127.0.0.1:11434/v1',
   // JB batch
   'This took too long. Try again.': 'Việc này mất quá lâu. Hãy thử lại.',
+  // JD batch
+  'You are offline. Recordings stay on this device until you are back.': 'Bạn đang ngoại tuyến. Bản ghi âm nằm trên thiết bị này cho đến khi bạn có mạng trở lại.',
+  'Saved, but this address did not answer: {why}': 'Đã lưu, nhưng địa chỉ này không trả lời: {why}',
+  // GA 31 Dec
+  'Items per page': 'Số dòng mỗi trang',
+  'Previous page': 'Trang trước',
+  'Next page': 'Trang sau',
 }

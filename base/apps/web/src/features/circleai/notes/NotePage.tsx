@@ -1,3 +1,4 @@
+import { OfflineBanner } from './OfflineBanner'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ai } from '../work/api'
@@ -141,6 +142,7 @@ export function NotePage() {
     <div className="flex min-h-0 flex-1">
     <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
       <SpeechBanner />
+<OfflineBanner />
       {canName && note.names_confirmed && !panelOpen ? <HeaderActions><Button variant="ghost" onClick={() => setShown(true)}>{t('Change names')}</Button></HeaderActions> : null}
       {note.state === 'not_transcribed' ? <Banner tone="note" action={<><Link className="text-primary hover:underline" to="/settings/ai">{t('Set up a model')}</Link><Button variant="outline" onClick={() => run.mutate({ path: 'retry' })}>{t('Try again')}</Button></>}>{t('Not transcribed. No speech model is set up, so the audio is kept without text.')}</Banner> : null}
         {note.state === 'failed' ? <Banner tone="error" action={<Button variant="outline" onClick={() => run.mutate({ path: 'retry' })}>{t('Try again')}</Button>}>{t('The transcript failed. The audio is safe.')}</Banner> : null}
@@ -156,7 +158,7 @@ export function NotePage() {
           {drafts.length && !note.names_confirmed ? <p className="font-medium">{drafts.length} {drafts.length === 1 ? t('draft') : t('drafts')}, {labels.filter((label) => !note.voices[label]).length} {t('voices to name')}</p> : null}
       </header>
       {note.state !== 'done' ? <RecordingProgress state={note.state} stage={note.stage} /> : null}
-      {note.state === 'done' && note.no_model && !items.length ? <Banner tone="note" action={workspace.role === 'owner' || workspace.role === 'admin' ? <Link className="text-primary hover:underline" to="/settings/ai">{t('Open AI models')}</Link> : undefined}>{t('No language model set, so no proposals.')}</Banner> : null}
+      {note.state === 'done' && note.no_model && !items.length ? <Banner tone="note" action={workspace.role === 'owner' || workspace.role === 'admin' ? <Link className="text-primary hover:underline touch:inline-flex touch:min-h-11 touch:items-center" to="/settings/ai">{t('Open AI models')}</Link> : undefined}>{t('No language model set, so no proposals.')}</Banner> : null}
         {note.state === 'done' && !note.heard_by ? <Banner tone="warning">{t('Sample transcript. No speech model is set, so this is not what your recording says.')}</Banner> : null}
       {note.audio_deleted ? <Banner tone="note">{t('The audio was deleted. Only the 10-second proof clips still play.')}</Banner> : null}
       {note.held && note.can_name ? (

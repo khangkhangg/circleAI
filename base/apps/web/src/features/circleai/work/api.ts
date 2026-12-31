@@ -23,13 +23,23 @@ export async function ai<T>(path: string, method = 'GET', body?: Blob | object, 
     headers: body ? { 'Content-Type': raw ? 'application/octet-stream' : 'application/json' } : undefined,
     body: raw ? body : body && JSON.stringify(body), signal,
   })
-  let response = await send()
+  const reach = async () => {
+    try {
+      const reached = await send()
+      window.dispatchEvent(new Event('circleai:reached'))
+      return reached
+    } catch (failure) {
+      if (failure instanceof TypeError) window.dispatchEvent(new Event('circleai:unreached'))
+      throw failure
+    }
+  }
+  let response = await reach()
   // a busy or rate limited server recovers in a moment. Only reads are sent again: a write may have happened
   for (const wait of [400, 1200]) {
     if (method !== 'GET' || ![429, 500, 502, 503, 504].includes(response.status)) break
     const asked = Number(response.headers.get('Retry-After')) * 1000
     await new Promise((done) => setTimeout(done, Math.min(asked || wait, 10_000)))
-    response = await send()
+    response = await reach()
   }
   if (!response.ok) {
     const message = ((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? t('The CircleAI service cannot be reached')
