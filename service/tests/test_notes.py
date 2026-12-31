@@ -106,6 +106,11 @@ class Notes(unittest.TestCase):
         self.assertEqual((status, note["state"]), (200, "done"))
         self.assertEqual([(line["speaker"], line["start"]) for line in note["lines"]], [("Speaker 1", 0), ("Speaker 2", 9)])
 
+    def test_a_note_says_when_no_language_model_is_set_so_it_has_no_proposals(self):
+        note_id = self.upload()["note_id"]
+        self.assertTrue(self.note(note_id)[1]["no_model"])
+        self.assertTrue(self.call("GET", "/notes")[1]["notes"][0]["no_model"])
+
     def test_a_running_note_tells_the_minutes_left_from_the_measured_speed(self):
         first, second = self.upload()["note_id"], self.upload()["note_id"]
         db = connect(self.db_path)

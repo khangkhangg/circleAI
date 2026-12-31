@@ -70,6 +70,8 @@ export function useWork(projectId: string, { board = true }: { board?: boolean }
   const [addError, setAddError] = useState<string>()
   const [lost, setLost] = useState<Parameters<typeof addNow>[]>([])
   const [waiting, setWaiting] = useState<string>()
+  // every add that is typed but not yet saved, so a burst of quick adds stays visible
+  const [queued, setQueued] = useState<string[]>([])
   const statusList: TaskStatusDef[] = statuses.data ?? []
   const all: TaskRecord[] = tasks.data?.pages.flatMap((page) => page.items) ?? []
   const nameOf = (task: TaskRecord) => members.data?.find((member) => member.id === task.assignee_ids[0])?.name
@@ -156,11 +158,12 @@ export function useWork(projectId: string, { board = true }: { board?: boolean }
   // C310: quick adds run one after another, so the server stores them in the order typed
   const queue = useRef<Promise<unknown>>(Promise.resolve())
   function add(...args: Parameters<typeof addNow>) {
+    setQueued((old) => [...old, args[0]])
     const run = queue.current.then(() => addNow(...args)).then((made) => {
       // C317: a line that did not save stays listed until it is retried, so the next add cannot hide it
       if (!made) setLost((old) => [...old, args])
       return made
-    })
+    }).finally(() => setQueued((old) => { const at = old.indexOf(args[0]); return at < 0 ? old : old.filter((_, index) => index !== at) }))
     queue.current = run.catch(() => {})
     return run
   }
@@ -198,6 +201,7 @@ export function useWork(projectId: string, { board = true }: { board?: boolean }
     addError,
     lost,
     retry,
+    queued,
     adding: waiting ?? (create.isPending || mark.isPending ? create.variables?.title : undefined),
     mark,
   }

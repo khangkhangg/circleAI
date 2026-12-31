@@ -20,7 +20,7 @@ import { writeClipboard } from '@/lib/clipboard'
 import { PANEL_HEADING } from '../components/SectionTitle'
 import { StatusBadge } from '../components/labels'
 import { CheckIcon, CloseIcon, MoreIcon, PlusIcon, TrashIcon } from '../shell/icons'
-import { useSave, type Objective, type Objectives } from './api'
+import { useAddKeyResult, useSave, type Objective, type Objectives } from './api'
 import { Comments } from './Comments'
 import { Ring } from './KeyResultProgress'
 import { keyResultStatus, todayIso } from './keyResultStatus'
@@ -144,10 +144,10 @@ export function ObjectivePanel({ objective, data, onClose, onDelete, onOpenResul
   onClose: () => void
   onDelete: () => void
   onOpenResult: (id: string) => void
-  onAdd?: (name: string, target: string) => void // shortcut: unused, the panel saves itself; drop it from ObjectivesPage
 }) {
   const { workspace } = useWorkspace()
   const save = useSave(workspace.id)
+  const addKeyResult = useAddKeyResult(workspace.id, data.period)
   const queryClient = useQueryClient()
   const phone = useIsPhone()
   const [sheet, setSheet] = useState(false)
@@ -246,7 +246,7 @@ export function ObjectivePanel({ objective, data, onClose, onDelete, onOpenResul
           <span className="sr-only">{t('Saved')}</span>
         </span>
       ) : null}
-      footer={canEdit ? <AddKeyResult open={adding} setOpen={setAdding} onAdd={(name, target) => save.mutateAsync({ path: `objectives/${objective.id}/key-results`, body: { name, target }, quiet: true })} /> : undefined}
+      footer={canEdit ? <AddKeyResult open={adding} setOpen={setAdding} onAdd={(name, target) => addKeyResult(objective.id, name, target, true)} /> : undefined}
     >
       <div className="flex flex-col gap-5">
         {canEdit ? (

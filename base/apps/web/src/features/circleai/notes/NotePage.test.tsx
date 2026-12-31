@@ -56,6 +56,12 @@ test('the header says who can see the note, from its project', async () => {
   expect(await screen.findByText('Only you')).toBeTruthy()
 })
 
+test('a note with no language model says why it has no proposals, and its length is the stored one', async () => {
+  open({ no_model: true, seconds: 66, lines: [{ seq: 1, speaker: 'A', start: 0, end: 0, text: 'Hello' }] })
+  expect(await screen.findByText('No language model set, so no proposals.')).toBeTruthy()
+  expect(screen.getByText('01:06 long')).toBeTruthy()
+})
+
 test('the recording player reads its length before Play', async () => {
   open({})
   await screen.findByText('Weekly sync')

@@ -152,3 +152,10 @@ test('the header is concept A: one h1, the 7 tabs, one 44 px control row', async
   renderWithWorkspace(<MyOkrsPage />, { path: '/my-okrs' })
   await expectHeader('My OKRs')
 })
+
+test('while loading no zero card shows, and the header scrolls with the list', async () => {
+  serve(three())
+  renderWithWorkspace(<MyOkrsPage />, { path: '/my-okrs' })
+  expect(screen.queryByText(/Average of 0/)).toBeNull()
+  expect(await screen.findByText(/Average of 3 key results/)).toBeTruthy()
+})

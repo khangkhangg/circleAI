@@ -80,11 +80,13 @@ function Voice({ view }: { view: VoiceView }) {
   // Choices of the provider card stay a draft until Save changes: nothing is stored by looking at a card.
   const [draft, setDraft] = useState<Record<string, string>>({})
   const [keyError, setKeyError] = useState('')
+  const [addressError, setAddressError] = useState('')
   const [slow, setSlow] = useState(false)
   const saved = (name: string) => view.values[`voice.${name}`]?.value
   const get = (name: string) => (name in draft ? draft[name] : saved(name))
   const choose = (patch: Record<string, string>) => {
     setKeyError('')
+    setAddressError('')
     setSlow(false)
     test.reset()
     setDraft((now) => {
@@ -112,6 +114,7 @@ function Voice({ view }: { view: VoiceView }) {
     setKey('')
     setReplacing(false)
     setKeyError('')
+    setAddressError('')
     setSlow(false)
     test.reset()
   }
@@ -119,12 +122,25 @@ function Voice({ view }: { view: VoiceView }) {
     clear()
     save.reset()
   }
+  // an address typed here must be a web address with a host; the draft stays when it is not
+  const badAddress = () => {
+    if (!('address' in draft) || !(tier === 'device' || (tier === 'cloud' && provider === 'compound'))) return false
+    try {
+      if (/^https?:$/.test(new URL(text('address')).protocol)) return false
+    } catch {
+      // not an address at all
+    }
+    setAddressError(t('Type an address such as http://127.0.0.1:11434/v1'))
+    return true
+  }
   const submit = () => {
     if (needsKey) return setKeyError(t('Type the API key'))
+    if (badAddress()) return
     save.mutate(body(), { onSuccess: clear })
   }
   const runTest = () => {
     if (needsKey) return setKeyError(t('Type the API key'))
+    if (badAddress()) return
     setSlow(false)
     test.mutate(body())
   }
@@ -144,12 +160,12 @@ function Voice({ view }: { view: VoiceView }) {
       <p className="text-sm text-muted-foreground">{t('Where recordings and spoken questions become text. This is the one place.')}</p>
       <h2 className="text-xl font-semibold">{t('Where should voice be turned into text?')}</h2>
       <RadioGroup aria-label={t('Where should voice be turned into text?')} value={tier} onValueChange={(next) => choose({ tier: String(next) })} className="grid gap-3 md:grid-cols-3">
-        <label className={`flex min-h-control flex-col gap-3 rounded-lg border p-4 ${tier === 'device' ? 'border-primary bg-selected' : 'border-input bg-card'}`}>
+        <label className={`flex min-h-control max-sm:min-h-11 flex-col gap-3 rounded-lg border p-4 ${tier === 'device' ? 'border-primary bg-selected' : 'border-input bg-card'}`}>
           <span className="flex items-center gap-2 text-base font-semibold"><RadioGroupItem value="device" disabled={locked} />{t('On this device')}</span>
           <span className="w-fit rounded-md border border-primary bg-selected px-1.5 text-xs font-semibold">{t('Recommended if offline')}</span>
           <ul className="flex flex-col gap-2"><Bullet>{t('Audio never leaves this server')}</Bullet><Bullet>{t('Free. Works with no internet')}</Bullet><Bullet>{t('Slower than real time on a Pi')}</Bullet></ul>
         </label>
-        <label className={`flex min-h-control flex-col gap-3 rounded-lg border p-4 ${tier === 'cloud' ? 'border-primary bg-selected' : 'border-input bg-card'}`}>
+        <label className={`flex min-h-control max-sm:min-h-11 flex-col gap-3 rounded-lg border p-4 ${tier === 'cloud' ? 'border-primary bg-selected' : 'border-input bg-card'}`}>
           <span className="flex items-center gap-2 text-base font-semibold"><RadioGroupItem value="cloud" disabled={locked} />{t('Your own cloud account')}</span>
           <span className="w-fit rounded-md border border-primary bg-selected px-1.5 text-xs font-semibold">{t('Recommended if no setup')}</span>
           <ul className="flex flex-col gap-2"><Bullet>{t('Audio goes to the provider you pick')}</Bullet><Bullet>{t('You pay the provider, no server to run')}</Bullet><Bullet>{t('Gemini first. Groq is the cheap option')}</Bullet></ul>
@@ -164,7 +180,7 @@ function Voice({ view }: { view: VoiceView }) {
           </label>
         </div>
       <label
-          className={`flex min-h-control items-center gap-3 rounded-lg border px-4 py-2 text-sm md:col-span-3 ${tier === 'none' ? 'border-primary bg-selected' : 'border-input bg-card'}`}
+          className={`flex min-h-control max-sm:min-h-11 items-center gap-3 rounded-lg border px-4 py-2 text-sm md:col-span-3 ${tier === 'none' ? 'border-primary bg-selected' : 'border-input bg-card'}`}
         >
           <RadioGroupItem value="none" disabled={locked} />
           <span className="font-medium">{t('Not set yet')}</span>
@@ -196,6 +212,7 @@ function Voice({ view }: { view: VoiceView }) {
           {provider === 'compatible' ? (
             <label className="flex flex-col gap-1 text-sm font-medium">{t('Address')}
               <Input value={text('address')} disabled={locked} placeholder="http://127.0.0.1:11434/v1" onChange={(event) => choose({ address: event.target.value })} />
+{addressError ? <span role="alert" className="flex items-center gap-2 text-sm font-normal text-destructive"><WarnIcon className="size-3.5" />{addressError}</span> : null}
             </label>
           ) : null}
           {view.warnings.map((line) => (
@@ -232,7 +249,7 @@ function Voice({ view }: { view: VoiceView }) {
         <Card title={t('On this device')}>
           <RadioGroup aria-label={t('Model')} value={text('local_model')} onValueChange={(next) => choose({ local_model: String(next) })} className="grid gap-2">
             {view.local_models.map((item) => (
-              <label key={item.id} className="flex min-h-control items-center gap-3 rounded-md border border-input px-3 py-2 text-sm">
+              <label key={item.id} className="flex min-h-control max-sm:min-h-11 items-center gap-3 rounded-md border border-input px-3 py-2 text-sm">
                 <RadioGroupItem value={item.id} disabled={locked} />
                 <span className="font-medium">{t(item.name)}, {mb(item.mb)}</span>
                 <span className="text-muted-foreground">{t(item.note)}</span>
@@ -241,6 +258,7 @@ function Voice({ view }: { view: VoiceView }) {
           </RadioGroup>
           <label className="flex flex-col gap-1 text-sm font-medium">{t('Address of your speech server')}
             <Input value={text('address')} disabled={locked} placeholder="http://127.0.0.1:11434/v1" onChange={(event) => choose({ address: event.target.value })} />
+{addressError ? <span role="alert" className="flex items-center gap-2 text-sm font-normal text-destructive"><WarnIcon className="size-3.5" />{addressError}</span> : null}
           </label>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <Button variant="outline" disabled={locked || download.isPending} onClick={() => download.mutate({})}>{t('Download')}</Button>
@@ -347,7 +365,7 @@ function Voice({ view }: { view: VoiceView }) {
         )}
       </div>
       <p className="text-sm text-muted-foreground">
-        {t('The older speech form is still on')} <Link className="underline" to="/settings/ai">{t('AI models')}</Link>.
+        {t('The older speech form is still on')} <Link className="underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center" to="/settings/ai">{t('AI models')}</Link>.
       </p>
     </div>
   )

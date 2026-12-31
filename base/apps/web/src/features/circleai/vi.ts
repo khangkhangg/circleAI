@@ -5426,7 +5426,7 @@ export const vi: Record<string, string> = {
   'Transcribing': 'Đang chuyển thành chữ',
   'Finding tasks': 'Đang tìm việc cần làm',
   'Tagging': 'Đang gắn thẻ',
-  'Nothing was heard. Try again, closer to the microphone.': 'Không nghe thấy gì. Hãy thử lại, gần micro hơn.',
+  'Nothing heard. Try again closer to the microphone.': 'Không nghe thấy gì. Hãy thử lại, gần micro hơn.',
   'The microphone is not available. Allow it for this site, or type the question.': 'Không dùng được micro. Hãy cho phép micro cho trang này, hoặc gõ câu hỏi.',
   'Stop and ask': 'Dừng và hỏi',
   'Ask by voice': 'Hỏi bằng giọng nói',
@@ -5439,4 +5439,9 @@ export const vi: Record<string, string> = {
   '{count} items': '{count} mục',
   // FX4 batch
   'Target must be a number': 'Mục tiêu phải là một số',
+  'Adding {count} tasks...': 'Đang thêm {count} nhiệm vụ...',
+  // VG batch
+  'No language model set, so no proposals.': 'Chưa có mô hình ngôn ngữ nên không có đề xuất.',
+  'Set one in settings.': 'Hãy đặt trong Cài đặt.',
+  'Type an address such as http://127.0.0.1:11434/v1': 'Nhập địa chỉ dạng http://127.0.0.1:11434/v1',
 }

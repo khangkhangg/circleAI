@@ -7,6 +7,20 @@ import { plainFailure } from '../components/failure'
 import { MicIcon } from '../shell/icons'
 import { ai } from '../work/api'
 
+/** True when no sample of the clip is louder than room noise. A clip the browser cannot decode counts as loud. */
+async function silent(blob: Blob) {
+  if (typeof AudioContext === 'undefined' || !blob.size) return !blob.size
+  const context = new AudioContext()
+  try {
+    const sound = await context.decodeAudioData(await blob.arrayBuffer())
+    return sound.getChannelData(0).every((value) => Math.abs(value) < 0.01)
+  } catch {
+    return false
+  } finally {
+    void context.close()
+  }
+}
+
 /** Record a spoken question. The service turns it into text and deletes the audio unless this person keeps it. */
 export function AskMic({ projectId, onText }: { projectId: string; onText: (text: string) => void }) {
   const { workspace } = useWorkspace()
@@ -15,7 +29,7 @@ export function AskMic({ projectId, onText }: { projectId: string; onText: (text
   const [problem, setProblem] = useState('')
   const hear = useMutation({
     mutationFn: (blob: Blob) => ai<{ text: string }>(`${workspace.id}/ask-audio?type=${encodeURIComponent(blob.type.split(';')[0])}&project=${encodeURIComponent(projectId)}`, 'POST', blob),
-    onSuccess: ({ text }) => (text ? onText(text) : setProblem(t('Nothing was heard. Try again, closer to the microphone.'))),
+    onSuccess: ({ text }) => (/[\p{L}\p{N}]/u.test(text) ? onText(text) : setProblem(t('Nothing heard. Try again closer to the microphone.'))),
   })
   const why = problem || (hear.error ? plainFailure(hear.error) : '')
   async function toggle() {
@@ -29,7 +43,8 @@ export function AskMic({ projectId, onText }: { projectId: string; onText: (text
       next.onstop = () => {
         stream.getTracks().forEach((track) => track.stop())
         setListening(false)
-        hear.mutate(new Blob(parts, { type: next.mimeType }))
+        const blob = new Blob(parts, { type: next.mimeType })
+      void silent(blob).then((quiet) => (quiet ? setProblem(t('Nothing heard. Try again closer to the microphone.')) : hear.mutate(blob)))
       }
       recorder.current = next
       next.start()

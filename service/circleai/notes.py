@@ -250,6 +250,11 @@ def process(db, files, note_id, transcriber, extractor):
         db.execute("UPDATE jobs SET state = 'failed', error = ? WHERE note_id = ?", (getattr(error, "message", str(error))[:500], note_id))
 
 
+def no_model(db, workspace_id):
+    """No language model is set, so a finished note has no proposals and says why."""
+    return not settings.get(db, workspace_id).get("language")
+
+
 def view(db, reader, note):
     job = db.execute("SELECT state, error, stage FROM jobs WHERE note_id = ?", (note["id"],)).fetchone()
     voices = rows(db, "SELECT label, name, person_id, confirmed_by FROM voices WHERE note_id = ?", note["id"])
@@ -262,7 +267,7 @@ def view(db, reader, note):
                       for r in rows(db, "SELECT * FROM transcript_lines WHERE note_id = ? ORDER BY seq", note["id"])
                       if reader.role != "guest"],  # D149: guests read no transcript lines
             "voices": {voice.pop("label"): voice for voice in voices}, "suggested": suggested,
-            "can_name": may_name(reader, note)}
+            "can_name": may_name(reader, note), "no_model": no_model(db, note["workspace_id"])}
 
 
 def minutes_left(db, note_id):
@@ -286,9 +291,10 @@ def listing(db, reader, project_id, project_open):
                      "FROM notes n LEFT JOIN jobs j ON j.note_id = n.id "
                      "WHERE n.workspace_id = ? AND (? IS NULL OR n.project_id = ?) ORDER BY n.created_at DESC, n.rowid DESC",
                  reader.workspace_id, project_id, project_id)
+    off = no_model(db, reader.workspace_id)
     return [{**{key: n[key] for key in ("id", "title", "type", "project_id", "shared", "created_at", "state", "created_by", "people", "tasks",
                                         "to_decide", "drafts", "seconds")},
-             "names": [row[0] for row in db.execute("SELECT name FROM voices WHERE note_id = ?", (n["id"],))],
+             "no_model": off, "names": [row[0] for row in db.execute("SELECT name FROM voices WHERE note_id = ?", (n["id"],))],
              **({"minutes_left": left} if n["state"] == "running" and (left := minutes_left(db, n["id"])) else {})} for n in found if may_read(reader, n, project_open)]
 
 

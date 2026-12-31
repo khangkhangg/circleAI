@@ -82,7 +82,7 @@ export function useOptimisticRemove<T = never>() {
       ghost(id)
       if (newId) ghost(newId)
       mark(id, false)
-    })())
+    })(), undefined, undefined, undefined, `remove-${id}`)
   }
   return { hidden, ghosts, restoring, remove }
 }

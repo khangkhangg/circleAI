@@ -10304,3 +10304,77 @@ Counts of 30 rows: pass 8 (NF-01, 05, 06, 11, 12, 14, 17, 28), partly 2 (NF-26, 
 Not tested: flow 5 comment composer (Enter, Shift+Enter, @ picker), board drag and move menu, PRD label on a templated feature; flow 6 Spam tab and ticket manager rules; flow 7 Home launch date edit, Release page and Nudge (not changed, to protect real data); flow 8 429 pill and first-load 429 (no 429 happened); saved view apply and delete; Leads and "+N more" chips; row Move up and Move to top; hover and touch at 44 px; Neo clicks (Neo could not set the viewport, so every picture is from Playwright). Playwright ran at fine pointer, so touch target counts are not valid.
 
 Improvement ideas: one owner cell template shared by objective rows, key result rows and the header at every width; show a key result immediately after Add with a pending row; allow "%" in Target and ask for the unit once; add Delete to the objective row menu; tell the saved view button why it is grey.
+
+## Neo verify headers and fixes 624cf5a (31 Dec)
+Build 624cf5a, bundle index-B7zMg4Sg.js, read on /settings through the tunnel. Pi only. Widths set with Playwright setViewportSize (touch checks with hasTouch and isMobile at 390); Neo confirmed the build, the 7 tabs and 1 h1 on /objectives. Numbers are in measure.jsonl, pictures in docs/build/shots-pi/2026-12-31-neo-624cf5a/ (P1-*, P1b-*, P1c-*, Q*). 429 count: 0.
+
+| Id | Check | Result | Picture | Sev | Fix |
+| --- | --- | --- | --- | --- | --- |
+| HD-01 | One h1, first in main, 7 tabs in the same order, aria-current on the active tab (7 pages x 5 widths) | Pass | P1-*-1440.png | - | - |
+| HD-02 | Active tab in view at 390 | Pass when loaded at 390 (touch). Fail after a resize without reload (Insights, Decisions) | P1-insights-390.png | low | Re-run scrollIntoView on resize |
+| HD-03 | No sideways scroll, 7 pages x 5 widths | Pass (main and page scrollWidth equal clientWidth) | P1-*-390.png | - | - |
+| HD-04 | Pinned height after 2000 px scroll, target 45 | Pass 44 on Objectives, Alignment, Insights, Decisions at all widths | P1b-objectives-1440-h520.png | - | - |
+| HD-05 | Pinned height Projects | Fail 68 at 1440, 100 at 1280, 96 at 1024 (second sticky table header proj-sticky). 44 at 768 and 390 | P1-projects-1440-scrolled.png | medium | Stop pinning the column header, or fold it into the control row |
+| HD-06 | Pinned height My OKRs and Workload | Fail 149 at 1440 and 1280, 153 at 1024, 768 and 390. Title row, tabs and control row never scroll away, only an inner list scrolls | P1b-my-okrs-1440-h520.png, P1b-workload-390-h520.png | high | Let the page scroll as one, like Objectives |
+| HD-07 | Stuck shadow only while stuck | Fail: box-shadow none and class absent while stuck at top 0 on Projects, Objectives, Insights at 1440 and 390 | P1-projects-1440-scrolled.png | low | Check the IntersectionObserver probe inside the scroll container |
+| HD-08 | Concept A sizes | Partly. Title row 64 (88 on Objectives at 1024 and below) against 56. Tab strip 41 (45 at 1024 and below) against 40 and 44. Control row 44 matches. h1 20/600 and subtitle 13 match. Primary is a 44 px icon at 390 | P1-objectives-1024.png | low | Subtitle popover button makes the Objectives row 88: keep it 32 px high |
+| HD-09 | Touch targets at 390 with touch | Pass: no header or control row element under 44 x 44 on all 7 pages | P1t-*-390.png | - | - |
+| HD-10 | Tab order and focus ring | Pass: skip link lands in main, then 7 tabs, primary, control row; every stop has a ring. Before that the sidebar has more than 90 tab stops | - | low | Collapse the project tree out of the tab order |
+| HD-11 | Workload actions menu below 1280 | Pass: Set capacity and Rebalance at 1440 and 1280, one 44 px "..." from 1024 down | P1-workload-1024.png | - | - |
+| HD-12 | Insights dot only with a count | Pass (dot and sr-only count on the tab) | P1-insights-1440.png | - | - |
+| OB-01 | Owner column x, 15 avatars at 1440, 1280, 1200, 1024 | Pass: header and all rows share one x (1264, 1104, 1024, 824) | P1c-owner-1440.png | - | - |
+| OB-02 | Owner column at 768 | Fail: objective rows x 568, key result rows and header 588 (20 px off) | P1c-owner-768.png | medium | Same owner cell for objective rows; put + and ... in their own columns |
+| OB-03 | Owner at 390 | Not applicable: stacked rows, no header; objective avatar x 190, key result x 140 | P1c-owner-390.png | low | One card template |
+| OB-04 | Key result names at 768 | Fail: "Tasks done in a ..." cut to 4 words | P1c-owner-768.png | low | Give the name column more room |
+| FL-01 | Add key result from the panel | Partly: the POST answers in 77 ms, the form clears and focus stays, but the row shows in panel and list only after 5.1 s (refetch). In one run it was missing after 14 s | Q4c-ok.png, Q1-kr-added.png | medium | Show a pending row at once |
+| FL-02 | Failure keeps text | Pass: forced 500, name and "80%" stay, toast "Not saved. Try again." | Q4b-fail.png | - | - |
+| FL-03 | Target "80%" | Pass: accepted | Q4c-ok.png | - | - |
+| FL-04 | "+" on an objective | Pass: opens New key result dialog with the objective chosen, no error toast | Q1-plus.png | - | - |
+| FL-05 | Saved view: name, filter, reload, apply, delete | Pass. Save view is disabled with no reason line, and no toast after saving | Q5-list.png | low | One line "Change a filter first" |
+| FL-06 | Alignment counts | Pass: 13 of 417 serve, Not aligned 404, 13 + 404 = 417, line "28 objectives and 417 projects" | Q3-alignment.png | - | - |
+| FL-07 | Board: add 20, 60, 91 and 120 char (Vietnamese) titles | Pass: 4 cards in 308 to 428 ms, focus stays in the box, no 422 (Go limit not live) | Q6-added.png | - | - |
+| FL-08 | Move a task | Not tested: status picker not reached by script | - | - | - |
+| FL-09 | Comment composer | Fail on keys: Enter adds a new line, it does not send (send is the arrow button). Shift+Enter newline works, "@Ma" lists Maya Okafor | Q7-sent.png, Q7-mention.png | medium | Make Enter send, or show the hint |
+| FL-10 | PRD label | Partly: template inserts the PRD outline, the PRD chip shows only after reopening the task | Q7-prd.png, Q10-prd-reopen.png | low | Show the chip at once |
+| FL-11 | Inbox quiet rows, Tickets, Spam tab | Pass: quiet one-line rows, Tickets tab lists 63, Spam 0 sits inside it. No ticket submitted | Q8-inbox.png | - | - |
+| FL-12 | Home launch date edit | Not tested: no project among 8 has a launch link (Meridian has no releases) | - | - | - |
+| FL-13 | Release Nudge | Not tested: sends an inbox notice and has no Undo | - | - | - |
+| FL-14 | First-load 429 and busy pill | Not tested: no 429 seen in any run | - | - | - |
+| FL-15 | My OKRs first paint | Fail: skeleton rows show, but the side cards already read "Average of 0 key results", "Owner of 0 objectives" | Q8-myokrs-early.png | medium | Hide the counts until data arrives |
+| FL-16 | Projects load | Pass: "Still working..." in 0 of 80 samples. The list showed at 26.7 s | - | medium | Slow on the Pi with 417 projects |
+| FL-17 | Move to trash from the task panel | Fail: panel stays open with "You cannot see this task.", no dialog | Q10-after-trash.png | medium | Close the panel and return to the board |
+| FL-18 | Archive objective | Pass: Undo stays 10.4 s. Fail: the toast shows twice | Q11-archived.png | low | One toast |
+
+Counts: pass 21, fail 14 (HD-02 partly, HD-05, 06, 07, 08, OB-02, 04, FL-01, 09, 10, 15, 17, 18 and the 390 owner n/a), not tested 4 (FL-08, 12, 13, 14). Own data "UX test 2026-12-31 ..." removed: 4 tasks trashed, saved view deleted, objective archived (no Delete exists).
+Improvement ideas: one scroll model for all 7 pages; a Delete action for objectives; Enter to send in the task composer.
+
+## Neo voice full flow 624cf5a (31 Dec)
+
+Build: Pi through the tunnel at http://localhost:5275, bundle `index-B7zMg4Sg.js`. `/settings` does not show a commit, so 624cf5a is assumed, not read. Tool: Neo for every picture and click (screenshots copied from Neo's saved files). Playwright was not used, so no touch emulation. Neo's overlay blocks real clicks on some controls, so a few clicks were made with page script. Audio: Windows Zira, 66 s English, 3 tasks, a deadline change, a decision and one private sentence. Whisper small ran on this PC (faster-whisper, CPU) behind the reverse tunnel. Pictures: `docs/build/shots-pi/2026-12-31-neo-voice/v2-*.png`. Own data "UX test 2026-12-31 voice 1" was deleted. Settings were restored (voice "Not set yet", language Vietnamese as found).
+
+| Id | Check | Width | Result | Numbers | Picture | Sev | Fix |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| VF-01 | Voice settings: On this device, English, address, Save, Test with a sample | 1440 | Pass | "Sample, 4 seconds, English: 13 words, 214 words a minute, took 1.5 s on 127.0.0.1" in 2.9 s | v2-settings-voice-bad-address-1440.png | none | none |
+| VF-02 | Upload wav, title, who can see, progress | 1440 | Pass | Upload to note page 2.1 s, stage list Uploaded, Transcribing, Finding tasks, Tagging, Ready, transcript on screen at 3.1 s (polled every 1 s, faster than the 15 s measured by curl, not explained) | v2-upload-suggest-1440.png | none | none |
+| VF-03 | Transcript accuracy against the script | 1440 | Pass | 120 words, 1 difference ("OK" for "Okay"), word error 0.8%. Names, days and the private sentence all correct | v2-note-transcript-1440.png | none | none |
+| VF-04 | Proposals: tasks, deadline change, decision | 1440 | Fail | 0 proposals, 0 drafts. No language model is set, and the note page and the Notes list Result cell say nothing | v2-notes-list-1440.png | high | Say "No language model set, so no proposals" on the note and in the list |
+| VF-05 | Project suggestion from the title, Accept | 1440 | Fail | Upload page showed "This sounds like PW test 2026-12-26 note", Accept filled the project, but the saved note says "No project (only you)" | v2-note-transcript-1440.png | high | Send the accepted project with the upload |
+| VF-06 | Suggestion banner after Accept | 1440 | Fail | The banner and its two buttons stay on screen after Accept | v2-upload-suggest-1440.png | low | Hide it once accepted |
+| VF-07 | Who can see this, widening | 1440 | Pass | Choosing Whole workspace asks "Every member ... will see this note ..." with Cancel. Cancelled, nothing widened. Note started as Only you | none | none | none |
+| VF-08 | Delete own note | 1440 | Pass | Confirm names audio and transcript, danger button, note gone from the list (84 to 83). No Undo, by design of the text "cannot be undone" | v2-note-delete-confirm-1440.png | none | none |
+| VF-09 | Responsive breaks, 4 pages (voice settings, upload, note, project Ask) | 1440, 1280, 1200, 1024, 768, 390 | Pass | scrollWidth minus clientWidth is 0 on every page at every width. Sidebar 260 px at all widths down to 1024 | v2-settings-voice-390.png, v2-upload-390.png, v2-note-390.png, v2-ask-390.png | none | none |
+| VF-10 | Ask microphone button | 1440, 390 | Fail | Idle "Ask by voice" 32 px at 1440. One click starts recording ("Stop and ask", blue). Stop shows "Turning your question into text..." for 1.5 s, then an empty box and no message | v2-ask-mic-recording-1440.png | medium | Say "Heard nothing, try again" when the text is empty |
+| VF-11 | Wrong address | 1440 | Fail | `http://127.0.0.1:9/v1` saves ("Saved") with no check, then a top banner says "did not answer ... cannot be reached". `not an address` shows the red line "Type an address such as ..." twice | v2-settings-voice-bad-address-1440.png | medium | Show the error once, and check reachability when saving |
+| VF-12 | 44 px targets at 390 | 390 | Fail | 8 radio boxes on voice settings and 4 on upload are 16 x 16 px, "Open AI models" is 20 px high. Not tested with touch emulation (Neo cannot) | v2-settings-voice-390.png | medium | Make the whole label row 44 px |
+| VF-13 | Reset at the end | 1440 | Pass | Voice "Not set yet", language Vietnamese (as found), reloaded and confirmed. `/settings/privacy` Speech model row reads "None set. Audio is kept and not turned into text." | v2-privacy-none-set-1440.png | none | none |
+| VF-14 | Transcript header length | 1440, 390 | Fail | Header "00:00 long" while the player reads 0:00 / 1:06 | v2-note-390.png | low | Use the known length |
+
+Counts: 14 checks, pass 7, fail 7, not tested 4.
+
+Quality numbers: upload 2.1 s to the note page, transcript 3.1 s after the click, word error 0.8%, proposal quality not judged because none were made. With language Vietnamese the English sample test took 12.4 s and read 17 words, against 1.5 s and 13 words in English.
+
+Top failures: no proposals and no reason given (VF-04), accepted project lost on upload (VF-05), silent empty voice question (VF-10).
+
+Not tested: offline banner (Neo cannot go offline, a fake offline event showed nothing), permission tags on the note (none shown, no model), Vietnamese screen strings (the screen language is an account setting, not changed), touch emulation at 390, a real microphone (Neo has a virtual one, so the permission prompt text was not seen), proposal quote proof.
+
+Improvement ideas: show the speech model and where it ran on the note page ("Transcribed on 127.0.0.1 in 3 s"); let Test with a sample show the transcribed words, not only counts; hide the project suggestion once the title is changed.

@@ -160,7 +160,7 @@ export function MyOkrsPage() {
   const loading = (found.isPending || portfolio.isPending) && !found.isError
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
       <PageHead page="my-okrs" title={loading || !readOnly ? t('My OKRs') : title} subtitle={loading ? <span aria-hidden="true" className="inline-block h-4 w-56 animate-pulse rounded-full bg-sunken align-middle" /> : readOnly ? subtitle : <><span>{title}</span>{' · '}{subtitle}</>} primary={<PrimaryAction label={t('New objective')} render={<Link to="/objectives?new=1" />} />} />
 <ControlRow count={<span aria-live="polite" className="text-sm text-muted-foreground">
             {loading ? <span className="inline-block h-4 w-56 animate-pulse rounded-full bg-hover align-middle" /> : t('Showing {a} and {b}', {
@@ -173,7 +173,7 @@ export function MyOkrsPage() {
             )}<label className="inline-flex items-center gap-2 text-sm touch:min-h-11">
             <Switch checked={dueOnly} onCheckedChange={setDueOnly} />{t('Due this week only')}
           </label><Choose icon={<CalendarIcon className="size-4" aria-hidden />} label={t('Period')} value={period} onChange={setPeriod} options={periods(new Date()).map((p): [string, string] => [p, periodName(p)])} /></>} trailing={<ViewSwitch label={t('View')} views={[{ id: 'objective', label: t('By objective') }, { id: 'due', label: t('By due date') }]} value={view} onChange={setView} />} />
-      <div className="flex min-h-0 flex-1 flex-wrap content-start gap-8 overflow-y-auto px-6 py-4">
+      <div className="flex flex-1 flex-wrap content-start gap-8 px-6 py-4">
         {found.isError ? (
           <div className="min-w-0 flex-1 basis-96"><LoadFailure error={found.error as Error} onRetry={() => void found.refetch()} /></div>
         ) : loading ? (
@@ -218,7 +218,7 @@ export function MyOkrsPage() {
             <LastCheckIns results={results} />
           </div>
         )}
-        <MyOkrsAside results={results} quarters={quarters} last={lastQuarter} teams={teams} owned={ownedIds.size} tasks={linked.size} done={[...linked.values()].filter((task) => task.done).length} />
+        {loading ? <div aria-hidden="true" className="h-48 w-80 max-w-full animate-pulse rounded-lg bg-sunken" /> : <MyOkrsAside results={results} quarters={quarters} last={lastQuarter} teams={teams} owned={ownedIds.size} tasks={linked.size} done={[...linked.values()].filter((task) => task.done).length} />}
       </div>
     </div>
   )

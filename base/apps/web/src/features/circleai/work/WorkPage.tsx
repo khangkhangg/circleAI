@@ -224,7 +224,7 @@ export function WorkPage() {
       const description = kids > 0 ? t('{n1} tasks and their {n2} sub-tasks are deleted.', { n1: chosen.length, n2: kids }) : t('They move to the trash.')
       if (!(await confirmAction({ title: t('Delete {n1} tasks?', { n1: chosen.length }), description, confirmLabel: t('Delete'), danger: true }))) return
     }
-    await Promise.all(chosen.map((task) => work.remove(task)))
+    await Promise.all(chosen.map((task) => work.remove(task).then(() => { if (task.id === picked) closePeek(picked) })))
     undoRemove(chosen.map((task) => task.id), chosen[0]?.title)
   }
   const deleteTicked = async () => {
@@ -633,7 +633,7 @@ export function WorkPage() {
           {(Object.keys(filter) as Field[]).map((field) => <ConditionChip key={field} field={FIELDS[field]} value={choices[field].find(([id]) => id === filter[field])?.[1] ?? ''} onRemove={() => setFilter(({ [field]: _, ...rest }) => rest)} />)}
         </div>
       ) : null}
-      {work.adding ? <LoadingText className="text-sm">{t('Adding "{adding}"...', { adding: work.adding })}</LoadingText> : null}
+      {work.queued.length > 1 ? <LoadingText className="text-sm">{t('Adding {count} tasks...', { count: work.queued.length })}</LoadingText> : work.adding ? <LoadingText className="text-sm">{t('Adding "{adding}"...', { adding: work.adding })}</LoadingText> : null}
       {missing ? null : work.addError ? <Banner tone="error">{work.addError}</Banner> : null}
       {missing ? null : work.lost.map((item) => <Banner key={item[0] + String(work.lost.indexOf(item))} tone="error" action={<Button variant="outline" aria-label={t('Retry "{title}"', { title: item[0] })} onClick={() => work.retry(item)}>{t('Retry')}</Button>}>{t('"{title}" was not added.', { title: item[0] })}</Banner>)}
       {missing || work.failed ? null : work.featureError ? <Banner tone="warning">{t('Features cannot load. {featureError}.', { featureError: work.featureError })}</Banner> : null}

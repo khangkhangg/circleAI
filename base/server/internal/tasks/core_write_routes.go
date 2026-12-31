@@ -122,7 +122,7 @@ func createInput(body *createTaskBody) (CreateTask, error) {
 	if input.StatusID, err = ParseID(body.StatusID); err != nil {
 		return CreateTask{}, err
 	}
-	if input.Title, err = httpx.Text(body.Title, 500, 500, "title"); err != nil {
+	if input.Title, err = httpx.Text(body.Title, 500, 2000, "title"); err != nil {
 		return CreateTask{}, err
 	}
 	if input.Description, err = httpx.Bounded(body.Description, 100_000, 100_000, "description"); err != nil {
@@ -265,7 +265,7 @@ func taskUpdate(taskID string, body *taskUpdateBody) (TaskUpdate, error) {
 		return TaskUpdate{}, err
 	}
 	if body.Title != nil {
-		title, err := httpx.Text(*body.Title, 500, 500, "title")
+		title, err := httpx.Text(*body.Title, 500, 2000, "title")
 		if err != nil {
 			return TaskUpdate{}, err
 		}

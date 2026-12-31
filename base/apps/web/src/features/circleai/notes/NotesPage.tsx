@@ -27,11 +27,12 @@ import { locale, t, tn } from '@/features/circleai/i18n'
 const CHIPS: { id: NoteType | 'all'; label: string }[] = [{ id: 'all', label: 'All' }, { id: 'meeting', label: 'Meetings' }, { id: 'one_to_one', label: '1:1s' }, { id: 'voice_memo', label: 'Voice memos' }]
 const GRID = 'grid-cols-(--note-columns) gap-3 px-3'
 
-function Result({ note }: { note: NoteSummary }) {
+function Result({ note, admin }: { note: NoteSummary; admin: boolean }) {
   if (note.state === 'failed') return <span className="text-destructive">{t('Transcript failed')}</span>
   if (note.state === 'not_transcribed') return <span className="text-muted-foreground">{t('Not transcribed')}</span>
   if (note.state === 'done') {
     const counts = [note.tasks ? `${note.tasks} ${note.tasks === 1 ? 'task' : 'tasks'}` : '', note.drafts ? tn(note.drafts, '{count} draft', '{count} drafts') : '', note.to_decide ? t('{to_decide} to decide', { to_decide: note.to_decide }) : ''].filter(Boolean)
+    if (!counts.length && note.no_model) return <span className="text-muted-foreground">{t('No language model set, so no proposals.')}{admin ? ` ${t('Set one in settings.')}` : ''}</span>
     return <span>{counts.join(', ')}</span>
   }
   return <span><StatusBadge kind="processing" /></span>
@@ -110,7 +111,7 @@ export function NotesPage() {
             <span role="cell" className="flex min-w-0 items-center gap-2 max-sm:flex-col max-sm:items-start max-sm:gap-0.5"><span className="truncate font-medium" title={pageTitle(note)}>{pageTitle(note)}</span><VisibilityChip note={note} /></span>
             <span role="cell" className="truncate whitespace-nowrap tabular-nums">{new Date(note.created_at).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })}, {new Date(note.created_at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}{note.seconds ? t(', {n1} min', { n1: Math.ceil(note.seconds / 60) }) : ''}</span>
             <span role="cell" className="truncate">{note.names?.length && note.names.length <= 2 ? note.names.join(' and ') : note.people ? t('{people} people', { people: note.people }) : ''}</span>
-            <span role="cell"><Result note={note} /></span>
+            <span role="cell"><Result note={note} admin={workspace.role === 'owner' || workspace.role === 'admin'} /></span>
           </Link>
         ) })),
         ...(type === 'all' || type === 'doc' ? docs : []).map((page) => ({ at: page.updated_at, people: 0, row: (

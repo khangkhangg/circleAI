@@ -17,7 +17,7 @@ import { t } from '@/features/circleai/i18n'
 
 /**
  * A comment or reply field: rich text with @mentions, the slash menu and inline files (paste, drop, paperclip).
- * Cmd/Ctrl+Enter sends. The draft stays while the task is open.
+ * Enter or Cmd/Ctrl+Enter sends, Shift+Enter is a new line. The draft stays while the task is open.
  */
 export function TaskCommentComposer({
   workspaceId,
@@ -127,7 +127,7 @@ export function TaskCommentComposer({
             ariaLabel={compact ? t('Reply') : t('Comment')}
             editable={!pending}
             onChange={(content) => setHasContent(!isEmptyRichText(content))}
-            submitShortcut={() => void send()}
+            submitShortcut={() => void send()} enterSends
             uploadFile={uploadFile}
             mentions={mentions}
             sideMenu={false}

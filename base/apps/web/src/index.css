@@ -1095,10 +1095,10 @@ html[lang='vi'] .work-list > * { --milestone-columns: minmax(0, 1fr) 132px 200px
 }
 
 /* Objectives columns: the header, objective rows and key result rows share this template (okr.tsx KR_COLS). Progress shows from 56rem. */
-.kr-cols { --kr-columns: minmax(9rem, 1fr) 11.5rem 7.5rem 4rem; }
-@container (min-width: 48rem) { .kr-cols { --kr-columns: minmax(9rem, 1fr) 11.5rem 7.5rem minmax(0, 8rem) 4rem; } }
-@container (min-width: 56rem) { .kr-cols { --kr-columns: minmax(9rem, 1fr) 11.5rem 6.5rem 7.5rem minmax(0, 12rem) 4rem; } }
-@container (min-width: 64rem) { .kr-cols { --kr-columns: minmax(9rem, 1fr) 11.5rem 9rem 7.5rem minmax(0, 12rem) 4rem; } }
+.kr-cols { --kr-columns: minmax(9rem, 1fr) 10.5rem 6.5rem 4.5rem; }
+@container (min-width: 48rem) { .kr-cols { --kr-columns: minmax(9rem, 1fr) 11.5rem 7.5rem minmax(0, 8rem) 4.5rem; } }
+@container (min-width: 56rem) { .kr-cols { --kr-columns: minmax(9rem, 1fr) 11.5rem 6.5rem 7.5rem minmax(0, 12rem) 4.5rem; } }
+@container (min-width: 64rem) { .kr-cols { --kr-columns: minmax(9rem, 1fr) 11.5rem 9rem 7.5rem minmax(0, 12rem) 4.5rem; } }
 
 /* Projects list: the header and every row use this one template (N7-01). Narrow lists show rank, project, progress, state, due. */
 .proj-cols { --proj-rank: 2rem; display: flex; flex-wrap: wrap; gap: 0 0.5rem; margin-bottom: -1px; /* the row's 1 px border stays inside 64 */ }

@@ -13,8 +13,8 @@ test('the Actual track holds the number and the target slot, and the Owner track
   const lines = css.match(/--kr-columns: [^;]+;/g) ?? []
   expect(lines.length).toBe(4)
   for (const line of lines) {
-    expect(line).toContain('11.5rem')
-    expect(line).toMatch(/ 4rem;$/)
+    expect(line).toContain(line === lines[0] ? '10.5rem' : '11.5rem') // the narrow template trades 1rem of this track so it fits at 768
+    expect(line).toMatch(/ 4.5rem;$/)
   }
 })
 

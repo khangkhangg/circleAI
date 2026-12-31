@@ -481,3 +481,30 @@ test('N12-03 the load strip shows on List and Timeline, not only on the Board', 
     cleanup()
   }
 })
+
+test('trashing the open task from its list row closes its panel', async () => {
+  const calls: string[] = []
+  answer([task({ id: 'a', title: 'Old' })], calls)
+  page('/projects/p1/work?task=a', <WorkPage />, '/projects/:projectId/work')
+  const panels = () => document.querySelectorAll('[data-testid="task-panel"], .animate-panel-enter').length
+  const until = async (check: () => boolean, what: string) => { for (let i = 0; i < 60 && !check(); i++) await new Promise((resolve) => setTimeout(resolve, 50)); if (!check()) throw new Error(what) }
+  await until(() => panels() > 0, 'panel did not open')
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'Actions for Old' }))
+  await user.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+  await until(() => calls.some((call) => call.startsWith('DELETE')), 'no delete call')
+  await until(() => panels() === 0, 'panel stayed open')
+})
+
+test('quick adds waiting behind the one in flight are counted in the banner', async () => {
+  answer([])
+  const base = globalThis.fetch
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (input instanceof Request && input.method === 'POST') return new Promise<Response>(() => {})
+    return base(input, init)
+  }) as typeof fetch
+  page('/projects/p1/work?new=task', <WorkPage />, '/projects/:projectId/work')
+  const field = await screen.findByPlaceholderText('New task')
+  await userEvent.setup().type(field, 'One{Enter}Two{Enter}Three{Enter}')
+  expect(await screen.findByText('Adding 3 tasks...')).toBeTruthy()
+})

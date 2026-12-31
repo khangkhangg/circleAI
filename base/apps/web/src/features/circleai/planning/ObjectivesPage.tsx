@@ -17,7 +17,7 @@ import { useCurrentUser } from '@/features/auth/api'
 import { Avatar, StatusBadge } from '../components/labels'
 import { followNote } from './confidence'
 import { GroupHeader } from '../components/lists'
-import { KR_COLS, KeyResultRow } from '../components/okr'
+import { KR_COLS, KeyResultRow, OWNER_CELL } from '../components/okr'
 import { ListSkeleton, LoadFailure } from '../components/states'
 import { useOptimisticRemove } from '../home/optimisticRemove'
 import { PanelSkeleton, ResultPanel } from './KeyResultPanel'
@@ -27,7 +27,7 @@ import { useDeferredDelete } from './useDeferredDelete'
 import { useRailWhile } from '../shell/panelRail'
 import { useCommand } from '@/shortcuts/useCommand'
 import { PANEL } from '../work/work'
-import { usePlanning, useSave, type InsightList, type KeyResult, type Objective, type Objectives, type Portfolio } from './api'
+import { useAddKeyResult, usePlanning, useSave, type InsightList, type KeyResult, type Objective, type Objectives, type Portfolio } from './api'
 import { distinctKeyResults } from './myKeyResults'
 import { Choose } from './common'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -78,6 +78,7 @@ export function ObjectivesPage() {
   const found = usePlanning<Objectives>(workspace.id, path)
   const insights = usePlanning<InsightList>(workspace.id, `insights?period=${currentPeriod(new Date())}`).data
   const save = useSave(workspace.id)
+  const addKeyResult = useAddKeyResult(workspace.id, period)
   const saveCheckIn = useCheckIn(path)
   const presetBusy = useRef(new Set<string>())
   const queryClient = useQueryClient()
@@ -312,13 +313,13 @@ export function ObjectivesPage() {
             ) : (
             <div className="flex flex-col">
               <div aria-hidden className="flex items-center gap-2 bg-sunken @max-2xl:hidden">
-              <div data-head className={cn(KR_COLS, 'min-w-0 flex-1 px-2 py-1 text-sm font-medium text-muted-foreground')}>
+              <div data-head className={cn(KR_COLS, 'min-w-0 flex-1 pl-2 py-1 text-sm font-medium text-muted-foreground')}>
                 <span data-col="name" className="min-w-0 truncate pl-6">{t('Key result')}</span>
                 <span data-col="actual" className="min-w-0 truncate pr-20 text-right">{t('Actual')}</span>
                 <span data-col="progress" className="hidden @4xl:block">{t('Progress')}</span>
                 <span data-col="state" className="min-w-0 truncate">{t('State')}</span>
                 <span data-col="setby" className="hidden min-w-0 truncate @3xl:block">{t('Set by')}</span>
-                <span data-col="owner" className="min-w-0 truncate">{t('Owner')}</span>
+                <span data-col="owner" className={cn(OWNER_CELL, 'truncate')}>{t('Owner')}</span>
               </div>
               <span className="w-control shrink-0" />
               <span className="w-control shrink-0" />
@@ -402,8 +403,7 @@ export function ObjectivesPage() {
           <EscapeCloses onClose={closePanel} />
           {selected ? <ResultPanel key={selected.id} fresh={picked.fresh} result={selected} data={data} onClose={closePanel} onCheckIn={checkIn} onDelete={() => del('key-results', selected)} />
             : <ObjectivePanel key={objective?.id} objective={objective!} data={data} onClose={closePanel} onDelete={() => del('objectives', objective!)}
-          onOpenResult={(id) => setPicked({ result: id })}
-          onAdd={(name, target) => save.mutate({ path: `objectives/${objective?.id}/key-results`, body: { name, target } }, { onSuccess: () => void found.refetch() })} />}
+          onOpenResult={(id) => setPicked({ result: id })} />}
         </div>
       ) : null}
       <Dialog open={newKr} onOpenChange={(open) => { if (!open) closeKr() }}>
@@ -415,7 +415,7 @@ export function ObjectivesPage() {
             const objectiveId = krObjective ?? data.objectives.find((item) => item.key_results.some((row) => row.id === cursor))?.id ?? data.objectives[0]?.id
             const target = plain(String(new FormData(event.currentTarget).get('target')).trim())
             if (!name || !target || !objectiveId) return
-            save.mutate({ path: `objectives/${objectiveId}/key-results`, body: { name, target } }, { onSuccess: () => { void found.refetch(); closeKr() } })
+            addKeyResult(objectiveId, name, target).then(closeKr, () => {}) // a failure toasts and keeps the typed text
           }}>
             <Choose label={t('Objective')} value={krObjective ?? data.objectives.find((item) => item.key_results.some((row) => row.id === cursor))?.id ?? data.objectives[0]?.id ?? ''} onChange={setKrObjective} options={data.objectives.map((item): [string, string] => [item.id, item.name])} />
             <Input aria-label={t('Name')} name="name" required autoFocus placeholder={t('Name')} />
@@ -498,6 +498,4 @@ function EscapeCloses({ onClose }: { onClose: () => void }) {
 /** Below 1100 px the panel is a 24 rem sheet on the right with a scrim, so the list keeps its columns behind it. */
 const OVERLAY = 'max-panel:left-auto max-panel:w-96 max-panel:max-w-full max-panel:shadow-lg'
 
-// the header grid ends in a 4rem owner track inside px-2, so an objective row gives its owner the same 4.5rem and the avatars line up under the label
-const OWNER_CELL = 'w-18 shrink-0'
 const ROWS_SHOWN = 3

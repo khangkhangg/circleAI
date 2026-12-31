@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test'
-import { cleanup, screen, within } from '@testing-library/react'
+import { act, cleanup, screen, within } from '@testing-library/react'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { ControlRow, PageHead, PrimaryAction } from './PageFrame'
 
@@ -80,5 +80,41 @@ test('below 1280 px the filters fold into a sheet whose badge shows the chosen c
     expect(screen.queryByRole('button', { name: 'Team' })).toBeNull()
   } finally {
     window.matchMedia = original
+  }
+})
+
+test('the title row is 56 px, the tab strip owns no border, and the tabs are 44 px below 1024', () => {
+  show()
+  const h1 = screen.getByRole('heading', { level: 1 })
+  const title = h1.closest('.page-head-title')!
+  expect(title.className).toContain('h-14')
+  expect(title.className).not.toContain('min-h-14')
+  const nav = screen.getByRole('navigation', { name: 'Workspace pages' })
+  expect(nav.className).not.toContain('border-b')
+  expect(within(nav).getAllByRole('link')[0].className).toContain('max-lg:h-11')
+})
+
+test('the stuck shadow shows only while the row is stuck', () => {
+  const original = globalThis.IntersectionObserver
+  let report: (visible: boolean) => void = () => {}
+  globalThis.IntersectionObserver = class {
+    constructor(callback: (entries: unknown[]) => void) {
+      report = (visible) => callback([{ isIntersecting: visible }])
+    }
+    observe() {}
+    disconnect() {}
+  } as unknown as typeof IntersectionObserver
+  try {
+    show()
+    const row = document.querySelector('[data-control-row]')!
+    // the probe sits fully above the row, so a stuck row pushes it out of view instead of touching the edge
+    expect(row.firstElementChild?.className).toContain('-top-2')
+    expect(row.className).not.toContain('stuck-shadow')
+    act(() => report(false))
+    expect(row.className).toContain('stuck-shadow')
+    act(() => report(true))
+    expect(row.className).not.toContain('stuck-shadow')
+  } finally {
+    globalThis.IntersectionObserver = original
   }
 })

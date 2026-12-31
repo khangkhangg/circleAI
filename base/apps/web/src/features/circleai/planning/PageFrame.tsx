@@ -32,14 +32,14 @@ export function PageTabs({ page, insights }: { page: PageId; insights?: number }
     ...(manager ? ([['workload', t('Workload')]] as [PageId, string][]) : []),
   ]
   return (
-    <nav ref={nav} aria-label={t('Workspace pages')} className="page-head-tabs flex min-w-0 items-stretch gap-4 overflow-x-auto border-b border-border px-6 max-sm:px-3">
+    <nav ref={nav} aria-label={t('Workspace pages')} className="page-head-tabs flex min-w-0 items-stretch gap-4 overflow-x-auto px-6 max-sm:px-3">
       {pages.map(([id, label]) => (
         <Link
           key={id}
           to={`/${id}`}
           aria-current={id === page ? 'page' : undefined}
           className={cn(
-            'relative inline-flex h-10 shrink-0 items-center whitespace-nowrap border-b-2 px-1 text-sm font-medium touch:h-11 max-sm:h-11',
+            'relative inline-flex h-10 shrink-0 items-center whitespace-nowrap border-b-2 px-1 text-sm font-medium touch:h-11 max-lg:h-11 max-sm:h-11',
             focusRing,
             id === page ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
           )}
@@ -62,8 +62,8 @@ export function PageTabs({ page, insights }: { page: PageId; insights?: number }
 /** Concept A header: title row (h1, one subtitle line, secondary and primary actions) then the tab strip. Only the control row below it pins. */
 export function PageHead({ page, title, subtitle, primary, secondary, insights }: { page: PageId; title: string; subtitle?: ReactNode; primary?: ReactNode; secondary?: ReactNode; insights?: number }) {
   return (
-    <header className="page-head shrink-0">
-      <div className="page-head-title flex min-h-14 min-w-0 flex-col justify-center px-6 py-2 max-sm:px-3">
+    <header className="page-head shrink-0 border-b border-border">
+      <div className="page-head-title flex h-14 min-w-0 flex-col justify-center overflow-hidden px-6 max-sm:px-3">
         <h1 title={title} className="truncate text-xl font-semibold leading-7">{title}</h1>
         {subtitle ? <div className="min-w-0 truncate text-sm text-muted-foreground">{subtitle}</div> : null}
       </div>
@@ -124,7 +124,7 @@ export function ControlRow({ count, filters, active = 0, trailing, fold = true, 
         className,
       )}
     >
-      <span ref={probe} aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-px h-px" />
+      <span ref={probe} aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-2 h-1" />
       {count ? <div className="min-w-0 truncate whitespace-nowrap text-sm text-muted-foreground">{count}</div> : null}
       {filters && !sheet ? <div className="flex min-w-0 items-center gap-2">{filters}</div> : null}
       {sheet ? (

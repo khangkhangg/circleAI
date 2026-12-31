@@ -49,6 +49,15 @@ test('a member has the admin rows locked', async () => {
   expect(screen.getByRole('button', { name: 'Replace' }).hasAttribute('disabled')).toBe(true)
 })
 
+test('an address that is not a web address is refused once, before anything is saved', async () => {
+  await show(true, 'device')
+  const user = userEvent.setup()
+  await user.type(screen.getByPlaceholderText('http://127.0.0.1:11434/v1'), 'not an address')
+  await user.click(screen.getByRole('button', { name: 'Save changes' }))
+  expect(screen.getAllByText('Type an address such as http://127.0.0.1:11434/v1')).toHaveLength(1)
+  expect(calls.filter((call) => call.method === 'PUT')).toEqual([])
+})
+
 test('choosing a card saves nothing until Save changes, and Discard puts it back', async () => {
   await show(true)
   const user = userEvent.setup()

@@ -488,3 +488,21 @@ Proposed by neo-m. None of these change an existing rule. The owner approves the
 2. A "+" on a parent row opens its add form. It never answers with an error toast.
 3. A disabled Save (Saved views) shows a one line reason ("Change a filter first").
 4. A parent row and its child rows use one owner cell at every width, including the row menu column.
+
+## Proposed Walbox additions (31 Dec, Neo headers 624cf5a)
+
+1. A page header that is one frame scrolls as one: title row and tabs scroll away on every page and only the control row pins. A page with an inner scroll list (My OKRs, Workload) keeps 149 px pinned and fails. Test: scroll 2000 px, pinned height 45 or less.
+2. The sidebar's project list must not put more than about 10 tab stops before the skip target. Test: count Tab presses from the skip link to main without using the skip link (now over 90).
+3. A trashed item closes its panel and returns to the list. Test: Move to trash, no "You cannot see this task." panel.
+4. One action gives one toast. Test: Archive an objective, count toasts, it is 1.
+5. Side summary cards show a skeleton, not zeros, until the data arrives. Test: My OKRs at 250 ms shows no "0 key results".
+
+## Proposed Walbox additions (31 Dec 2026, Neo voice)
+
+Proposed by the Neo voice full flow. None of these change an existing rule. The owner approves them.
+
+1. A choice made from a suggestion (project from the title) must reach the saved record and the suggestion must clear after Accept. Test: accept, upload, the note shows that project.
+2. A record that could have had AI proposals but got none says why in one line ("No language model set, so no proposals"), on the record and in the list column. Test: a note with 0 drafts and no model reads that line, not a blank cell.
+3. A voice input that heard nothing says "Heard nothing, try again" and keeps the box focused. Test: stop a silent recording, one message shows.
+4. A server address field is checked when saved, shows one error line, and the test button shows its own result next to it. Test: save `http://127.0.0.1:9/v1`, one message, no duplicate.
+5. A radio or checkbox row is 44 px tall at 390 and on touch, not only the 16 px box. Test: voice settings at 390, every radio row is 44 px or more.

@@ -157,6 +157,8 @@ export interface PageEditorProps {
   autoFocus?: boolean
   /** Cmd/Ctrl+Enter (send a comment, create a task). */
   submitShortcut?: () => void
+  /** Chat-style: Enter sends, Shift+Enter is a new line (comment composers). */
+  enterSends?: boolean
   /** Escape while no menu is open (cancel an edit). */
   onEscape?: () => void
   /** Hint shown while the document is empty (task profile). */
@@ -222,6 +224,7 @@ function PageEditorInner({
   fileScope,
   autoFocus,
   submitShortcut,
+  enterSends,
   onEscape,
   placeholder,
   sideMenu = true,
@@ -283,7 +286,7 @@ function PageEditorInner({
   const mounted = useRef(true)
   const uploadRef = useRef(uploadFile)
   const openPageRef = useRef(onOpenPage)
-  const keysRef = useRef({ submitShortcut, onEscape })
+  const keysRef = useRef({ submitShortcut, onEscape, enterSends })
   const fileScopeRef = useRef(fileScope)
   const mentionsRef = useRef(mentions)
   useEffect(() => {
@@ -297,9 +300,9 @@ function PageEditorInner({
   useEffect(() => {
     uploadRef.current = uploadFile
     openPageRef.current = onOpenPage
-    keysRef.current = { submitShortcut, onEscape }
+    keysRef.current = { submitShortcut, onEscape, enterSends }
     fileScopeRef.current = fileScope
-  }, [uploadFile, onOpenPage, submitShortcut, onEscape, fileScope])
+  }, [uploadFile, onOpenPage, submitShortcut, onEscape, enterSends, fileScope])
 
   const options = {
     // The task schema is the page schema minus `page`; one editor type serves both (no task code inserts pages).
@@ -578,9 +581,14 @@ function PageEditorInner({
         return
       }
     }
-    const { submitShortcut: submit, onEscape: escape } = keysRef.current
+    const { submitShortcut: submit, onEscape: escape, enterSends: plainEnter } = keysRef.current
     // with Shift it is the page's own shortcut (the new task dialog's "create and add another")
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !event.shiftKey && submit) {
+      event.preventDefault()
+      event.stopPropagation()
+      submit()
+    } else if (plainEnter && submit && event.key === 'Enter' && !event.shiftKey && !event.altKey && !event.nativeEvent.isComposing && event.keyCode !== 229 && !editor.getExtension(SuggestionMenu)?.shown()) {
+      // IME (Vietnamese Telex) uses Enter to commit a word, and the @ picker uses it to pick a person
       event.preventDefault()
       event.stopPropagation()
       submit()

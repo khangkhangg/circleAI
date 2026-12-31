@@ -14,7 +14,7 @@ export interface ProjectData { id?: string; rank: number; name: string; serves: 
 /** C70: line 2 gives the reason. */
 export function ProjectRow({ project, onOpen, onRank, rankMenu, compact, selected, className, flags, money = true }: { money?: boolean; flags?: ReactNode[]; project: ProjectData; onOpen?: () => void; onRank?: () => void; rankMenu?: ReactNode; compact?: boolean; selected?: boolean; className?: string }) {
   return (
-    <div role="row" data-project-row={project.id} onClick={onOpen} className={cn(rowState(selected), 'grid-cols-1 gap-1 px-2 py-0', className)}>
+    <div role="row" data-project-row={project.id} onClick={onOpen} className={cn(rowState(selected), 'grid-cols-1 gap-1 pl-2 py-0', className)}>
       <div className={cn('proj-cols items-center', money && 'proj-cols-money', compact && 'proj-cols-compact')}>
         {rankMenu ?? (onRank ? <Button variant="outline" className="h-8 w-8 min-w-0 touch:min-h-control touch:min-w-control" aria-label={t('Rank {rank}', { rank: project.rank })} onClick={onRank}>{project.rank}</Button> : <span className="w-8 text-center text-muted-foreground touch:w-11">{project.rank}</span>)}
         <button type="button" className={cn('block min-w-0 truncate touch:min-h-11 @max-2xl:basis-3/4 rounded-sm text-left font-medium', focusRing)}>{project.name}</button>
@@ -47,6 +47,8 @@ export function PaceBar({ percent, pace }: { percent: number; pace: number }) {
 }
 
 /** The Objectives columns. The header, the objective rows and the key result rows use one template, so each column has one x. */
+/** The owner cell of the header, objective rows and key result rows: 4.5rem wide (the last kr-cols track), so the avatars line up at every width. */
+export const OWNER_CELL = 'w-18 shrink-0'
 export const KR_COLS =
   'kr-cols flex items-center gap-x-3 @max-2xl:flex-wrap @2xl:grid @2xl:grid-cols-(--kr-columns) @2xl:gap-3'
 
@@ -70,7 +72,7 @@ export function KeyResultRow({ name, tag, actual, target, percent, pace, badge, 
           {percent === undefined ? null : <span className="hidden tabular-nums @max-2xl:inline">{percent}%</span>}
           <span className="min-w-0 flex-1 truncate">{source}</span>
         </span>
-        <span data-col="owner" className="flex min-w-0 shrink items-center gap-2">
+        <span data-col="owner" className={cn(OWNER_CELL, 'flex items-center gap-2')}>
           <Avatar name={owner} />
           <span className="hidden min-w-0 truncate @max-2xl:inline">{owner}</span>
         </span>

@@ -81,7 +81,7 @@ export function UploadPage() {
     retry: false,
     queryFn: () => ai<{ project_id: string | null }>(`${workspace.id}/notes/suggest-project`, 'POST', { title: asked, projects: (projects.data ?? []).map((item) => ({ id: item.id, name: item.name })) }),
   })
-  const offered = hint.data?.project_id && hint.data.project_id !== dismissed ? projects.data?.find((item) => item.id === hint.data?.project_id) : undefined
+  const offered = !project && hint.data?.project_id && hint.data.project_id !== dismissed ? projects.data?.find((item) => item.id === hint.data?.project_id) : undefined
 
   if (workspace.role === 'guest') return <EmptyState locked title={t('Guests cannot upload recordings.')} />
 
@@ -125,7 +125,7 @@ export function UploadPage() {
       <div className="flex w-full max-w-lg flex-col gap-4">
         <PageTitle>{t('Upload a recording')}</PageTitle>
         <SpeechBanner />
-        {widen ? (() => { const words = widenWords(widen, projects.data?.find((item) => item.id === project)?.name ?? '', workspace.name); return <ConfirmDialog title={words.title} action={words.action} onConfirm={() => { setChosen(widen); setWiden(undefined) }} onClose={() => setWiden(undefined)}>{words.body}</ConfirmDialog> })() : null}
+        {widen ? (() => { const words = widenWords(widen, projects.data?.find((item) => item.id === project)?.name ?? '', workspace.name); return <ConfirmDialog title={words.title} action={words.action} onConfirm={() => { setChosen(widen); setWiden(undefined) }} onClose={() => { if (widen === 'project') setProject(''); setWiden(undefined) }}>{words.body}</ConfirmDialog> })() : null}
         {privacy.text ? <PrivacyLine {...privacy} /> : null}
         {file ? (
           percent !== undefined ? <UploadArea file={file.name} percent={percent} error={error} onRetry={() => void send()} onCancel={() => navigate(-1)} /> : (

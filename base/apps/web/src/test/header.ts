@@ -25,4 +25,8 @@ export async function expectHeader(active: string) {
   expect(row.className).toContain('h-11')
   expect(links[0].className).toContain('touch:h-11')
   expect(links[0].className).toContain('max-sm:h-11')
+  // one scroll model: the title row and tabs (one header with the h1) and the control row share one scroller, only the row pins
+  const scroller = h1.closest('.overflow-y-auto')
+  expect(scroller).not.toBeNull()
+  expect(scroller?.contains(row)).toBe(true)
 }

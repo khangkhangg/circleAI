@@ -21,3 +21,31 @@ test('a reply field mounts its editor only when it is used', async () => {
 
   await waitFor(() => expect(view.container.querySelector('.bn-editor')).toBeTruthy(), { timeout: 4000 })
 })
+
+async function openEditor(onSend: () => Promise<unknown>) {
+  const view = render(<TaskCommentComposer workspaceId="workspace-1" taskId="task-1" pending={false} members={[]} onSend={onSend} />)
+  await waitFor(() => expect(view.container.querySelector('.bn-editor')).toBeTruthy(), { timeout: 4000 })
+  const editor = view.container.querySelector('.ProseMirror') as HTMLElement
+  editor.querySelector('p')!.textContent = 'hello'
+  await waitFor(() => expect(view.getByRole('button', { name: 'Send' }).hasAttribute('disabled')).toBe(false), { timeout: 4000 })
+  return editor
+}
+
+test('Enter sends, Shift+Enter and IME Enter do not', async () => {
+  const onSend = mock(async () => {})
+  const editor = await openEditor(onSend)
+  fireEvent.keyDown(editor, { key: 'Enter', shiftKey: true })
+  fireEvent.keyDown(editor, { key: 'Enter', isComposing: true })
+  fireEvent.keyDown(editor, { key: 'Enter', keyCode: 229 })
+  expect(onSend).not.toHaveBeenCalled()
+  fireEvent.keyDown(editor, { key: 'Enter' })
+  await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1))
+})
+
+test('Enter on an empty comment sends nothing', async () => {
+  const onSend = mock(async () => {})
+  const view = render(<TaskCommentComposer workspaceId="workspace-1" taskId="task-1" pending={false} members={[]} onSend={onSend} />)
+  await waitFor(() => expect(view.container.querySelector('.bn-editor')).toBeTruthy(), { timeout: 4000 })
+  fireEvent.keyDown(view.container.querySelector('.ProseMirror')!, { key: 'Enter' })
+  expect(onSend).not.toHaveBeenCalled()
+})

@@ -364,7 +364,7 @@ test('a filter dropdown keeps room for a readable label', async () => {
   expect((await screen.findByRole('combobox', { name: 'View' })).className).toContain('min-w-28')
 })
 
-test('the sticky header measures the column header too, so rows stay below both', async () => {
+test('only the count line header pins: the column header scrolls away with the rows', async () => {
   serve()
   const seen: Element[] = []
   globalThis.ResizeObserver = class {
@@ -380,7 +380,7 @@ test('the sticky header measures the column header too, so rows stay below both'
   renderWithWorkspace(<ProjectsPage />, { path: '/projects/' })
   const line = await screen.findByText('Showing 2 of 40 projects')
   const scroller = line.closest('.overflow-y-auto') as HTMLElement
-  await waitFor(() => expect(scroller.style.getPropertyValue('--proj-top-h')).toBe('64px'))
-  expect(seen.some((element) => element.classList.contains('proj-sticky'))).toBe(true)
+  await waitFor(() => expect(scroller.style.getPropertyValue('--proj-top-h')).toBe('40px'))
+  expect(document.querySelector('.proj-sticky')).toBeNull()
   for (const [key, descriptor] of was) if (descriptor) Object.defineProperty(HTMLElement.prototype, key, descriptor); else delete (HTMLElement.prototype as unknown as Record<string, unknown>)[key]
 })

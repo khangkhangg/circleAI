@@ -121,3 +121,16 @@ test('a project is only offered from the title, and accepting it still asks', as
   await user.click(screen.getByRole('button', { name: 'Accept' }))
   expect(await screen.findByText('Share with project members?')).toBeTruthy()
 })
+
+test('an accepted project hides the banner and is the one the note is filed in', async () => {
+  voice = { suggest_project: 'suggest', auto_tag: 'suggest' }
+  mount()
+  const user = userEvent.setup()
+  await user.upload(document.querySelector('input[type=file]') as HTMLInputElement, new File(['abc'], 'Meridian kickoff.m4a', { type: 'audio/mp4' }))
+  await user.click(await screen.findByRole('button', { name: 'Accept' }))
+  await user.click(await screen.findByRole('button', { name: 'Share' }))
+  expect(screen.queryByText('This sounds like Meridian portal.')).toBeNull()
+  await user.click(screen.getByRole('checkbox'))
+  await user.click(screen.getByRole('button', { name: 'Upload and process' }))
+  await waitFor(() => expect(posted.some((body) => body.includes('"project_id":"p1"') && body.includes('"consent":true'))).toBe(true))
+})

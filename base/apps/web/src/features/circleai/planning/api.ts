@@ -5,6 +5,7 @@ import { useProjects } from '@/features/tasks/api/projects'
 import { canRetry, plainFailure } from '../components/failure'
 import { BUSY_TOAST_ID, isConnectionFailure, retryBusy, retryDelay } from '@/lib/connection'
 import { t } from '@/features/circleai/i18n'
+import { parseNumber } from './parseNumber'
 
 export interface Named { id: string; name: string | null }
 export interface CheckIn { confidence?: 'on_track' | 'at_risk' | 'off_track' | null; id: number; value: number; note: string | null; note_json?: unknown[] | null; by_name: string; by_id?: string | null; at: string; text?: string }
@@ -113,5 +114,27 @@ export function useChannelProjects(workspaceId: string) {
     links,
     projects: [...new Set(Object.values(links))].flatMap((id) => projects?.find((p) => p.id === id) ?? []),
     name: (channelId: string) => projects?.find((p) => p.id === links[channelId])?.name,
+  }
+}
+
+/** The new key result shows in the list and the panel at once as a pending row, takes its real id from the answer, and is removed again if the save fails. */
+export function useAddKeyResult(workspaceId: string, period: string) {
+  const queryClient = useQueryClient()
+  const save = useSave(workspaceId)
+  const key = ['circleai', 'planning', workspaceId, `objectives?period=${period}`]
+  const edit = (objectiveId: string, change: (rows: KeyResult[]) => KeyResult[]) =>
+    queryClient.setQueryData<Objectives>(key, (old) => old && { ...old, objectives: old.objectives.map((row) => (row.id === objectiveId ? { ...row, key_results: change(row.key_results) } : row)) })
+  return async (objectiveId: string, name: string, target: string, quiet = false) => {
+    await queryClient.cancelQueries({ queryKey: key }) // a slower list that was already asked for must not wipe the new row
+    const owner = queryClient.getQueryData<Objectives>(key)?.objectives.find((row) => row.id === objectiveId)?.owner ?? { id: '', name: null }
+    const pending = { id: `pending-${Date.now()}`, name, unit: 'number', how: 'typed', project_id: null, milestone_id: null, start: 0, target: parseNumber(target), actual: null, percent: null, expected: null, state: 'no_value', reason: null, source: null, owner, can_type: true, history: [], moves: [], gap: false, quiet_days: null, admins_only: false, pace: null, parts: null, target_text: target } as KeyResult
+    edit(objectiveId, (rows) => [...rows, pending])
+    try {
+      const made = await save.mutateAsync({ path: `objectives/${objectiveId}/key-results`, body: { name, target }, quiet })
+      edit(objectiveId, (rows) => rows.map((row) => (row.id === pending.id && made.id !== undefined ? { ...row, id: String(made.id) } : row)))
+    } catch (error) {
+      edit(objectiveId, (rows) => rows.filter((row) => row.id !== pending.id))
+      throw error
+    }
   }
 }

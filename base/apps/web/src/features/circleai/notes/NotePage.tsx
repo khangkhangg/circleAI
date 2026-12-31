@@ -123,7 +123,8 @@ export function NotePage() {
   const sample = note.state === 'done' && !note.heard_by
   const labels = [...new Set(note.lines.map((line) => line.speaker))].sort()
   const nameOf = (label: string) => note.voices[label]?.name ?? label
-  const last = note.lines.at(-1)
+  // the stored length, not the last spoken line: a sample transcript ends at 0
+  const length = note.seconds || note.lines.at(-1)?.end || 0
   const items = note.items ?? []
   const waiting = items.filter((item) => item.state === 'proposed')
   const applied = items.filter((item) => item.state === 'applied' || item.state === 'accepted')
@@ -155,7 +156,8 @@ export function NotePage() {
           {drafts.length && !note.names_confirmed ? <p className="font-medium">{drafts.length} {drafts.length === 1 ? t('draft') : t('drafts')}, {labels.filter((label) => !note.voices[label]).length} {t('voices to name')}</p> : null}
       </header>
       {note.state !== 'done' ? <RecordingProgress state={note.state} stage={note.stage} /> : null}
-      {note.state === 'done' && !note.heard_by ? <Banner tone="warning">{t('Sample transcript. No speech model is set, so this is not what your recording says.')}</Banner> : null}
+      {note.state === 'done' && note.no_model && !items.length ? <Banner tone="note" action={workspace.role === 'owner' || workspace.role === 'admin' ? <Link className="text-primary hover:underline" to="/settings/ai">{t('Open AI models')}</Link> : undefined}>{t('No language model set, so no proposals.')}</Banner> : null}
+        {note.state === 'done' && !note.heard_by ? <Banner tone="warning">{t('Sample transcript. No speech model is set, so this is not what your recording says.')}</Banner> : null}
       {note.audio_deleted ? <Banner tone="note">{t('The audio was deleted. Only the 10-second proof clips still play.')}</Banner> : null}
       {note.held && note.can_name ? (
         <section className="flex max-w-3xl flex-col items-start gap-2">
@@ -179,7 +181,7 @@ export function NotePage() {
       {!note.lines.length && note.state !== 'uploading' ? <AudioPlayer src={`/ai/workspaces/${workspace.id}/notes/${note.id}/audio`} /> : null}
       {note.lines.length ? (
         <section className="flex max-w-3xl flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2"><h2 className={SECTION_TITLE}>{t('Transcript')} <span className="text-sm font-normal text-muted-foreground">{last ? t('{n1} long', { n1: clock(last.end) }) : ''}</span></h2><Button variant="ghost" className="ml-auto" aria-expanded={open} onClick={() => setTranscript(!open)}>{open ? t('Close transcript') : t('Open transcript')}</Button>{touch ? null : <span data-key-hint className="text-sm font-normal text-muted-foreground"><Kbd>J</Kbd> <Kbd>K</Kbd> {t('to move,')} <Kbd>Enter</Kbd> {t('to play')}</span>}</div>
+          <div className="flex flex-wrap items-center gap-2"><h2 className={SECTION_TITLE}>{t('Transcript')} <span className="text-sm font-normal text-muted-foreground">{length ? t('{n1} long', { n1: clock(length) }) : ''}</span></h2><Button variant="ghost" className="ml-auto" aria-expanded={open} onClick={() => setTranscript(!open)}>{open ? t('Close transcript') : t('Open transcript')}</Button>{touch ? null : <span data-key-hint className="text-sm font-normal text-muted-foreground"><Kbd>J</Kbd> <Kbd>K</Kbd> {t('to move,')} <Kbd>Enter</Kbd> {t('to play')}</span>}</div>
           <AudioPlayer src={`/ai/workspaces/${workspace.id}/notes/${note.id}/audio`} />
           {(open ? note.lines : []).map((line, index) => (
             <div key={line.seq} data-line={index}><TranscriptLine backs={focus === index} at={clock(line.start)} text={line.text} onPlay={() => clip.toggle(note.id, line.start)} playing={clip.second(note.id, line.start) !== undefined} speaker={note.lines[index - 1]?.speaker === line.speaker ? undefined : canName ? <Button variant="ghost" className="h-auto justify-start px-0 text-muted-foreground hover:bg-transparent hover:underline focus-visible:underline touch:min-h-control" onClick={() => setShown(true)}>{nameOf(line.speaker)}</Button> : nameOf(line.speaker)}>
