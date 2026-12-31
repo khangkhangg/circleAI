@@ -3,6 +3,10 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { ObjectivesPage } from './ObjectivesPage'
+import { wideScreen } from '@/test/wide'
+import { expectHeader } from '@/test/header'
+
+wideScreen()
 
 const originalFetch = globalThis.fetch
 afterEach(() => {
@@ -197,10 +201,10 @@ test('the at-risk line puts a space before "and N more"', async () => {
   expect(line.textContent).toMatch(/Tasks done in a milestone and 2 more$/)
 })
 
-test('chosen objectives sit in the pinned block, two chips and the rest behind +N more', async () => {
+test('chosen objectives sit under the control row, not in it, two chips and the rest behind +N more', async () => {
   show('/objectives?period=2026-Q4&objectives=a,b,c', three())
   const chips = await screen.findByRole('group', { name: 'Objectives' })
-  expect(chips.closest('.sticky')).not.toBeNull()
+  expect(chips.closest('.sticky')).toBeNull()
   expect(within(chips).getAllByRole('button', { name: /^Remove / })).toHaveLength(2)
   expect(within(chips).getByRole('button', { name: '+1 more' })).toBeTruthy()
 })
@@ -227,4 +231,9 @@ test('the pace mark shows on a key result that has not started', async () => {
   show('/objectives?period=2026-Q4', base([row('a', 'Grow', hana, [result('k1', 'First', hana, { percent: 0, actual: 0, pace: 40 })])]))
   await screen.findByText('First')
   expect(document.querySelector('[data-progress] [style*="left: 40%"]')).not.toBeNull()
+})
+
+test('the header is concept A: one h1, the 7 tabs, one 44 px control row', async () => {
+  show('/objectives?period=2026-Q4', base([]))
+  await expectHeader('Objectives')
 })

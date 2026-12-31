@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router'
 import { createApiClient } from '@/api/client'
 import { LoadingScreen } from '@/components/common/LoadingScreen'
-import { firstLoadFailed } from '@/lib/connection'
+import { firstLoadFailed, serverBusy } from '@/lib/connection'
 import { authGateState, unavailableDetail } from './authState'
 import { currentUserQueryOptions, useCurrentUser, useSetupStatus } from './api'
 import { loginDestination, loginPath } from './returnTo'
@@ -20,7 +20,7 @@ export function AuthGate() {
     failed: firstLoadFailed(setup) || firstLoadFailed(user),
   })
   if (state === 'unavailable') {
-    return <OrbitUnavailable detail={unavailableDetail([setup, user])} onRetry={() => { void setup.refetch(); void user.refetch() }} />
+    return <OrbitUnavailable busy={serverBusy([setup, user])} detail={unavailableDetail([setup, user])} onRetry={() => { void setup.refetch(); void user.refetch() }} />
   }
   if (state === 'setup') return <Navigate to="/setup" replace />
   if (state === 'login') clearBootHint()

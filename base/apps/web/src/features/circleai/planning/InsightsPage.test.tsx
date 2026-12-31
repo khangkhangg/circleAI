@@ -2,6 +2,7 @@ import { afterEach, expect, test } from 'bun:test'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { InsightsPage } from './InsightsPage'
+import { expectHeader } from '@/test/header'
 
 const originalFetch = globalThis.fetch
 afterEach(() => {
@@ -77,4 +78,10 @@ test('a full answer has no counting hint', async () => {
   renderWithWorkspace(<InsightsPage />, { path: '/insights' })
   await screen.findByText('Late plan 0')
   expect(screen.queryByText(/Still counting/)).toBeNull()
+})
+
+test('the header is concept A: one h1, the 7 tabs, one 44 px control row', async () => {
+  serve({})
+  renderWithWorkspace(<InsightsPage />, { path: '/insights' })
+  await expectHeader('Insights')
 })

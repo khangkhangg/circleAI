@@ -5,6 +5,9 @@ import { readFileSync } from 'node:fs'
 import { toast } from 'sonner'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { ProjectsPage } from './ProjectsPage'
+import { wideScreen } from '@/test/wide'
+
+wideScreen()
 
 const original = globalThis.fetch
 const originalMedia = window.matchMedia
@@ -183,7 +186,7 @@ test('the count line header is sticky and publishes its height as --proj-head-h'
   const line = await screen.findByText('Showing 2 of 40 projects')
   const head = line.closest('.sticky')
   expect(head?.className).toContain('top-0')
-  expect(head?.className).toContain('z-20')
+  expect(head?.className).toContain('z-10')
   expect(head?.className).toContain('bg-background')
   const scroller = line.closest('.overflow-y-auto') as HTMLElement | null
   await waitFor(() => expect(scroller?.style.getPropertyValue('--proj-head-h')).toMatch(/^\d+(\.\d+)?px$/))
@@ -193,7 +196,7 @@ test('the count line header is sticky and publishes its height as --proj-head-h'
 
 function phoneWidth() {
   window.matchMedia = ((query: string) => ({
-    matches: query.includes('max-width: 639px'), media: query, addEventListener() {}, removeEventListener() {},
+    matches: query.includes('max-width: 639px') || query.includes('max-width: 1279px'), media: query, addEventListener() {}, removeEventListener() {},
   })) as unknown as typeof window.matchMedia
 }
 
@@ -308,7 +311,7 @@ test('the Rank menu is a menu, arrow keys move, Escape closes it and focus goes 
 })
 
 test('on a phone the Filters button opens a dialog that keeps Tab inside and Escape gives focus back', async () => {
-  window.matchMedia = ((query: string) => ({ matches: query.includes('max-width: 639px'), media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
+  window.matchMedia = ((query: string) => ({ matches: query.includes('max-width: 639px') || query.includes('max-width: 1279px'), media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
   serve()
   renderWithWorkspace(<ProjectsPage />, { path: '/projects' })
   const user = userEvent.setup()

@@ -3,6 +3,10 @@ import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { QueryClient } from '@tanstack/react-query'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { stall, WorkloadPage } from './WorkloadPage'
+import { wideScreen } from '@/test/wide'
+import { expectHeader } from '@/test/header'
+
+wideScreen()
 
 const originalFetch = globalThis.fetch
 afterEach(() => { cleanup(); seen.length = 0; globalThis.fetch = originalFetch })
@@ -55,7 +59,7 @@ test('the role is not pulled up over the 44 px name tap box', async () => {
 test('the Objectives tab lists each member with no Nudge button', async () => {
   answer([member('maya', 'Maya Okafor', 12)], ['maya'], grow)
   renderWithWorkspace(<WorkloadPage />, { path: '/workload' })
-  fireEvent.click(await screen.findByRole('tab', { name: 'Objectives' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Objectives' }))
   expect(await screen.findByTitle('At risk, 40%')).toBeTruthy()
   expect(screen.getByText('Grow')).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Nudge' })).toBeNull()
@@ -205,4 +209,10 @@ test('rows that stand in for a read still running are marked as loading', async 
   renderWithWorkspace(<WorkloadPage />, { path: '/workload', client })
   expect(await screen.findByText('Loading this team')).toBeTruthy()
   expect(screen.getByLabelText('Team load').getAttribute('aria-busy')).toBe('true')
+})
+
+test('the header is concept A: one h1, the 7 tabs, one 44 px control row', async () => {
+  answer([member('maya', 'Maya Okafor', 12)])
+  renderWithWorkspace(<WorkloadPage />, { path: '/workload' })
+  await expectHeader('Workload')
 })

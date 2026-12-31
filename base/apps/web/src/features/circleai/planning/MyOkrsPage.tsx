@@ -8,7 +8,7 @@ import { t, tn } from '@/features/circleai/i18n'
 import { StatusBadge, ViewSwitch } from '../components/labels'
 import { PaceBar } from '../components/okr'
 import { EmptyState, ListSkeleton, LoadFailure } from '../components/states'
-import { ClockIcon } from '../shell/icons'
+import { CalendarIcon, ClockIcon } from '../shell/icons'
 import { usePlanning, type MyYear, type Objective, type Objectives, type Portfolio, type KeyResult } from './api'
 import { BADGE } from './resultConstants'
 import { InlineCheckIn } from './InlineCheckIn'
@@ -18,7 +18,8 @@ import { keyResultStatus, todayIso } from './keyResultStatus'
 import { MyOkrsAside } from './MyOkrsAside'
 import { Feeds, LastCheckIns } from './MyOkrsFeeds'
 import { myKeyResults, typedKeyResults } from './myKeyResults'
-import { PlanningHeader, StickyBlock } from './PlanningHeader'
+import { Choose } from './common'
+import { ControlRow, PageHead, PrimaryAction } from './PageFrame'
 import { ProgressRing } from './ProgressRing'
 import { useCheckIn } from './useCheckIn'
 import { amount, currentPeriod, day, periodName, periods } from './words'
@@ -160,31 +161,18 @@ export function MyOkrsPage() {
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <PlanningHeader page="my-okrs" title={loading ? t('My OKRs') : title} subtitle={loading ? <span aria-hidden="true" className="inline-block h-4 w-56 animate-pulse rounded-full bg-sunken align-middle" /> : subtitle} period={{ value: period, onChange: setPeriod, options: periods(new Date()).map((p): [string, string] => [p, periodName(p)]) }} />
-      <StickyBlock>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <span aria-live="polite" className="text-sm text-muted-foreground">
+      <PageHead page="my-okrs" title={loading || !readOnly ? t('My OKRs') : title} subtitle={loading ? <span aria-hidden="true" className="inline-block h-4 w-56 animate-pulse rounded-full bg-sunken align-middle" /> : readOnly ? subtitle : <><span>{title}</span>{' · '}{subtitle}</>} primary={<PrimaryAction label={t('New objective')} render={<Link to="/objectives?new=1" />} />} />
+<ControlRow count={<span aria-live="polite" className="text-sm text-muted-foreground">
             {loading ? <span className="inline-block h-4 w-56 animate-pulse rounded-full bg-hover align-middle" /> : t('Showing {a} and {b}', {
               a: tn(new Set(shown.map((item) => item.objective.id)).size, '{count} objective', '{count} objectives'),
               b: tn(shown.length, '{count} key result', '{count} key results'),
             })}
-          </span>
-          <div className="ml-auto">
-            {loading ? <span className="inline-block h-8 w-24 animate-pulse rounded-full bg-hover" /> : (
+          </span>} active={viewing.length + (dueOnly ? 1 : 0)} filters={<>{loading ? <span className="inline-block h-8 w-24 animate-pulse rounded-full bg-hover" /> : (
               <LeadStack leads={leads} selected={viewing} viewerId={meId}
                 onToggle={(id) => setIds(viewing.length === 1 && viewing[0] === id ? [] : [id])} onClear={() => setIds([])} max={5} />
-            )}
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <label className="inline-flex items-center gap-2 text-sm touch:min-h-11">
+            )}<label className="inline-flex items-center gap-2 text-sm touch:min-h-11">
             <Switch checked={dueOnly} onCheckedChange={setDueOnly} />{t('Due this week only')}
-          </label>
-          <div className="ml-auto">
-            <ViewSwitch label={t('View')} views={[{ id: 'objective', label: t('By objective') }, { id: 'due', label: t('By due date') }]} value={view} onChange={setView} />
-          </div>
-        </div>
-      </StickyBlock>
+          </label><Choose icon={<CalendarIcon className="size-4" aria-hidden />} label={t('Period')} value={period} onChange={setPeriod} options={periods(new Date()).map((p): [string, string] => [p, periodName(p)])} /></>} trailing={<ViewSwitch label={t('View')} views={[{ id: 'objective', label: t('By objective') }, { id: 'due', label: t('By due date') }]} value={view} onChange={setView} />} />
       <div className="flex min-h-0 flex-1 flex-wrap content-start gap-8 overflow-y-auto px-6 py-4">
         {found.isError ? (
           <div className="min-w-0 flex-1 basis-96"><LoadFailure error={found.error as Error} onRetry={() => void found.refetch()} /></div>

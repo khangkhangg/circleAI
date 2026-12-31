@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { ai } from '../work/api'
 import { useProjects } from '@/features/tasks/api/projects'
 import { canRetry, plainFailure } from '../components/failure'
-import { retryBusy, retryDelay } from '@/lib/connection'
+import { BUSY_TOAST_ID, isConnectionFailure, retryBusy, retryDelay } from '@/lib/connection'
 import { t } from '@/features/circleai/i18n'
 
 export interface Named { id: string; name: string | null }
@@ -94,6 +94,7 @@ export function useSave(workspaceId: string) {
     onError: (error, variables) =>
       variables.quiet ? undefined :
       toast.error(plainFailure(error), {
+        id: isConnectionFailure(error) ? BUSY_TOAST_ID : undefined, // an answered request clears it
         duration: Infinity,
         closeButton: true,
         action: canRetry(error) ? { label: t('Try again'), onClick: () => { save.mutate(variables) } } : undefined,

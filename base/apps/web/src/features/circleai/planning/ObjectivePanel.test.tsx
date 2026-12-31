@@ -15,7 +15,7 @@ afterEach(() => {
 const owner = { id: 'u', name: 'Hana' }
 const result = { id: 'kr1', name: 'Result 1', how: 'typed', unit: 'number', start: 0, target: 6, actual: 3, state: 'on_track', percent: 50, expected: null, due: null, direction: 'up', history: [], owner, source: null, project_id: null, objective_id: 'o', can_type: true }
 
-function show(page: React.ReactNode = <ObjectivesPage />) {
+function show(page: React.ReactNode = <ObjectivesPage />, failKr = false) {
   const calls: string[] = []
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://x')
@@ -30,6 +30,7 @@ function show(page: React.ReactNode = <ObjectivesPage />) {
         projects: [{ id: 'p1', name: 'Hotel PMS' }, { id: 'p2', name: 'Portal' }], members: [owner],
       })
     }
+    if (failKr && /key-results$/.test(url.pathname)) return Response.json({ error: 'The server is busy' }, { status: 503 })
     return Response.json({ id: 'kr9', ok: true })
   }) as typeof fetch
   renderWithWorkspace(page, { path: '/objectives?period=2026-Q4&objective=o' })
@@ -133,4 +134,28 @@ test('a key result name with no Target says Set a target first', async () => {
   await user.click(await screen.findByRole('button', { name: /Add a key result/ }))
   await user.type(screen.getByLabelText('Key result name'), 'Rooms sold')
   expect(await screen.findByText('Set a target first')).toBeTruthy()
+})
+
+test('a failed key result save keeps the typed text, says so inline and Retry sends it again', async () => {
+  const calls = show(<ObjectivesPage />, true)
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: /Add a key result/ }))
+  await user.type(screen.getByLabelText('Key result name'), 'Rooms sold')
+  await user.type(screen.getByLabelText('Target'), '10{Enter}')
+  expect(await screen.findByText('Not saved. Try again.', {}, { timeout: 10000 })).toBeTruthy()
+  expect((screen.getByLabelText('Key result name') as HTMLInputElement).value).toBe('Rooms sold')
+  expect((screen.getByLabelText('Target') as HTMLInputElement).value).toBe('10')
+  await user.click(screen.getByRole('button', { name: 'Retry' }))
+  await waitFor(() => expect(calls.filter((call) => call.startsWith('POST /ai/workspaces/workspace-1/objectives/o/key-results')).length).toBe(2))
+})
+
+test('a Target that is not a number keeps what was typed and says so', async () => {
+  show()
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: /Add a key result/ }))
+  await user.type(screen.getByLabelText('Key result name'), 'Rooms sold')
+  await user.type(screen.getByLabelText('Target'), 'abc')
+  await user.click(screen.getByRole('button', { name: 'Add' }))
+  expect(await screen.findByText('Target must be a number')).toBeTruthy()
+  expect((screen.getByLabelText('Target') as HTMLInputElement).value).toBe('abc')
 })

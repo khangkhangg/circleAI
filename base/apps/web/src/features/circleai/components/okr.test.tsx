@@ -161,3 +161,10 @@ test('the Actual number ends at one x: no minimum width, right aligned, unit in 
   expect(cell('18').children[1].textContent).toBe('')
   expect(cell('18').querySelector('span')!.className).toContain('px-1')
 })
+
+test('an unstarted key result at 0% still draws the pace marker where it should be', () => {
+  const { container } = render(<PaceBar percent={0} pace={40} />)
+  const marker = container.querySelector<HTMLElement>('[data-pace-marker]')
+  expect(marker?.style.left).toBe('40%')
+})
+

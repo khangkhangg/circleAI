@@ -2,6 +2,9 @@ import { afterEach, expect, test } from 'bun:test'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import type { Portfolio, ProjectFacts } from './api'
 import { Timeline } from './PortfolioTimeline'
+import { wideScreen } from '@/test/wide'
+
+wideScreen()
 
 afterEach(cleanup)
 

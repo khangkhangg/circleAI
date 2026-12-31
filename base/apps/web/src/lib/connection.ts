@@ -1,3 +1,5 @@
+import type { QueryClient } from '@tanstack/react-query'
+
 import { useSyncExternalStore } from 'react'
 
 /**
@@ -95,6 +97,26 @@ export const retryConnection = connection.retry
 /** The connection status of the app, with the time of the drop. */
 export function useConnection(): ConnectionState {
   return useSyncExternalStore(connection.subscribe, connection.getState)
+}
+
+/** The id of the toast a busy server (429 or 5xx) leaves; a later answered request clears it. */
+export const BUSY_TOAST_ID = 'server-busy'
+
+/** Every failed try got a 429 or a 5xx answer: the server is busy, not away. */
+export function serverBusy(queries: Pick<QueryLike, 'error' | 'failureReason'>[]): boolean {
+  const errors = queries.map((query) => query.error ?? query.failureReason).filter(Boolean)
+  return errors.length > 0 && errors.every((error) => isConnectionFailure(error) && typeof (error as { status?: unknown }).status === 'number')
+}
+
+/**
+ * Any answered read proves the server is back: the listed queries that gave up try again,
+ * so the "Busy, retrying" pill does not outlive the data. Returns the stop function.
+ */
+export function retryGivenUpOnAnswer(client: QueryClient, keys: readonly (readonly unknown[])[]): () => void {
+  return client.getQueryCache().subscribe((event) => {
+    if (event.type !== 'updated' || event.action.type !== 'success') return
+    for (const queryKey of keys) void client.refetchQueries({ queryKey, exact: true, predicate: (query) => query.state.status === 'error' })
+  })
 }
 
 /**

@@ -4,6 +4,10 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { AlignmentPage } from './AlignmentPage'
 import { buildTree } from './alignmentNodes'
+import { wideScreen } from '@/test/wide'
+import { expectHeader } from '@/test/header'
+
+wideScreen()
 
 const original = globalThis.fetch
 afterEach(() => { cleanup(); globalThis.fetch = original })
@@ -120,7 +124,7 @@ test('without coverage from the server the cards hide and the page still works',
   serve(false)
   show()
   await screen.findByRole('tree')
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Alignment, Q4 2026')
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Alignment')
   expect(screen.queryByText('Projects serving an objective')).toBeNull()
 })
 
@@ -274,4 +278,10 @@ test('an objective row counts key results on track the way the Objectives page d
   const o = objective('c1', 'Reduce churn', 'company', hana, { key_results: [kr, kr], on_track: 1 })
   const [root] = buildTree({ objectives: [o], projects: [], teams: [] } as never, [o as never], 'all', [])
   expect(root.sub).toContain('1 of 2 key results on track')
+})
+
+test('the header is concept A: one h1, the 7 tabs, one 44 px control row', async () => {
+  serve()
+  show()
+  await expectHeader('Alignment')
 })

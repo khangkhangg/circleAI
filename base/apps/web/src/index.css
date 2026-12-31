@@ -1203,3 +1203,28 @@ html[lang='vi'] .rank-col { width: 3.5rem; }
     width: 440px;
   }
 }
+
+/* Page header (concept A): title and actions share row 1, the tab strip is row 2. The DOM order is title, tabs, actions, so Tab reaches the tabs before the primary button. */
+@utility page-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'title actions' 'tabs tabs';
+}
+@utility page-head-title {
+  grid-area: title;
+}
+@utility page-head-tabs {
+  grid-area: tabs;
+}
+@utility page-head-actions {
+  grid-area: actions;
+}
+
+/* The one sticky control row is 44 px, so each control in it is 44 px on a phone too (C37). */
+@utility fit-44 {
+  @media (width < 640px) {
+    & :is(button, a, input, [role='tab'], label) {
+      min-height: 44px;
+    }
+  }
+}

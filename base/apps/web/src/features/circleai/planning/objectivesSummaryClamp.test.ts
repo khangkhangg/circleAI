@@ -3,17 +3,18 @@ import { readFileSync } from 'node:fs'
 
 /** RF06: the At risk summary is at most 2 lines and the date note goes first, so the first objective stays near the toolbar. */
 const source = readFileSync(new URL('./ObjectivesPage.tsx', import.meta.url), 'utf8')
-const summary = source.slice(source.indexOf("<p className=\"line-clamp-1 @3xl:line-clamp-2"), source.indexOf('</p>', source.indexOf("<p className=\"line-clamp-1 @3xl:line-clamp-2")))
+const summary = source.slice(source.indexOf("<p className=\"line-clamp-1 min-w-0"), source.indexOf('</p>', source.indexOf("<p className=\"line-clamp-1 min-w-0")))
 
-test('the At risk summary is clamped to 1 line in a narrow main column, 2 lines from 48rem, and carries the full text in its title', () => {
+test('the At risk summary is clamped to 1 line in one line in the 56 px title row, and carries the full text in its title', () => {
   expect(source).not.toContain('<p className="min-w-0 text-xl font-semibold">')
-  expect(summary).toContain('line-clamp-1 @3xl:line-clamp-2')
+  expect(summary).toContain('line-clamp-1 min-w-0')
+  expect(summary).not.toContain('line-clamp-2')
   expect(summary).toMatch(/title=\{`\$\{t\('At risk:'\)\} \$\{said\.risk\.map/)
   expect(summary).toContain('min-w-0')
 })
 
 test('the date note is the quarter button title, not a line of its own', () => {
-  expect(source).toContain('title: said.note || undefined')
+  expect(source).toContain('title={said.note || undefined}')
   expect(source).not.toContain('{said.note ?')
 })
 

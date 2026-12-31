@@ -8,7 +8,7 @@ import { useIsInstallationAdmin } from './permissions'
 import { WorkspaceContext } from './workspaceContext'
 import { OrbitUnavailable } from '@/components/common/OrbitUnavailable'
 import { LoadingScreen } from '@/components/common/LoadingScreen'
-import { firstLoadFailed } from '@/lib/connection'
+import { firstLoadFailed, serverBusy } from '@/lib/connection'
 import { useAuthOptions } from '@/features/auth/api'
 const preferenceKey = 'orbit:selected_workspace'
 const emptyWorkspaces: WorkspaceRecord[] = []
@@ -42,7 +42,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   // With workspaces from before, a refetch that lost the connection keeps the app on screen (the banner in the shell
   // tells the user); one the server refused does not.
-  if (firstLoadFailed(query)) return <OrbitUnavailable detail="Your workspaces could not be loaded." onRetry={() => void query.refetch()} />
+  if (firstLoadFailed(query)) return <OrbitUnavailable busy={serverBusy([query])} detail="Your workspaces could not be loaded." onRetry={() => void query.refetch()} />
   if (query.data === undefined) return <LoadingScreen />
   if (!value) {
     // Operators (the root user, instance admins) are not customers: with no workspace they land in Admin, without

@@ -19,7 +19,9 @@ import { useNotes } from '../notes/api'
 import { GroupHeader } from '../components/lists'
 import { StatusBadge, type BadgeKind } from '../components/labels'
 import { FlagIcon, PauseIcon, PlayIcon, PlusIcon, TasksIcon } from '../shell/icons'
-import { Choose, PageHeader } from '../planning/common'
+import { cn } from '@/lib/utils'
+import { Choose } from '../planning/common'
+import { ControlRow, PageHead, PrimaryAction } from '../planning/PageFrame'
 import { useClip } from '../notes/useClip'
 import { useRailWhile } from '../shell/panelRail'
 import { useOff, useSwitches } from '../switches'
@@ -145,24 +147,21 @@ export function DecisionsPage() {
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {projectId ? null : <PageHeader page="decisions" action={add} />}
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
-          {all.length ? (
-            <>
-              <div className="flex flex-wrap items-center gap-3">
-                <PageTitle>{t('Decisions')}</PageTitle>
-                {projectId ? <span className="ml-auto"><HeaderActions>{add}</HeaderActions></span> : null}
-              </div>
-              <p className="text-sm text-muted-foreground">
-                {projectId ? headline(shown, found.data.ai_off) : t('Only from meetings and projects you can open. A decision from a private 1:1 shows only to its 2 people.')}
-              </p>
-              {projectId ? null : (
-                <div className="flex flex-wrap gap-2">
+        
+        <div className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto', projectId && 'gap-4 p-6')}>{projectId ? null : <><PageHead page="decisions" title={t('Decisions')} subtitle={t('Only from meetings and projects you can open. A decision from a private 1:1 shows only to its 2 people.')} primary={guest ? null : <PrimaryAction label={t('Add decision')} data-add-decision onClick={() => { setPicked(undefined); setAdding(true) }} />} />{all.length ? <ControlRow count={t('Showing {n} decisions', { n: rows.length })} active={(project !== 'all' ? 1 : 0) + (person !== 'all' ? 1 : 0) + (state !== 'all' ? 1 : 0)} filters={<>
                   <Choose label={t('Project')} value={project} onChange={setProject} options={[['all', t('Project: All {n}', { n: new Set(all.map((item) => item.project_id)).size })], ...[...new Set(all.map((item) => item.project_id))].map((id): [string, string] => [id, projectName(id)])]} />
                   <Choose label={t('Person')} value={person} onChange={setPerson} options={[['all', 'Person: Anyone'], ...[...new Set(all.map((item) => item.by))].map((name): [string, string] => [name, name])]} />
                   <Choose label={t('State')} value={state} onChange={setState} options={[['all', 'State: Any'], ['Done', t('Done')], ['In progress', t('In progress')], ['Not started', t('Not started')]]} />
-                </div>
-              )}
+                </>} /> : null}</>}<div className={projectId ? 'contents' : 'flex flex-col gap-4 px-6 py-4'}>
+          {all.length ? (
+            <>
+              {projectId ? <div className="flex flex-wrap items-center gap-3">
+                <PageTitle>{t('Decisions')}</PageTitle>
+                {projectId ? <span className="ml-auto"><HeaderActions>{add}</HeaderActions></span> : null}
+              </div> : null}
+              {projectId ? <p className="text-sm text-muted-foreground">
+                {headline(shown, found.data.ai_off)}</p> : null}
+              
               <ul className="flex flex-col">
                 {shown.map((item, index) => (
                   <li key={item.id} className="group/row flex flex-col gap-1 border-b border-border py-2">
@@ -180,8 +179,8 @@ export function DecisionsPage() {
               </ul>
               {rows.length > count ? <Button variant="ghost" className="self-start" onClick={() => setCount(count + PAGE)}>{t('Show earlier decisions')}</Button> : null}
             </>
-          ) : <><PageTitle>{t('Decisions')}</PageTitle><EmptyState art title={t('No decisions yet')} sentence={t('Decisions appear after a meeting is recorded and reviewed.')} action={<span className="flex flex-wrap justify-center gap-2"><Button variant="outline" render={<Link to="/notes/upload" />} nativeButton={false}>{t('Record a meeting')}</Button>{add}</span>} /></>}
-        </div>
+          ) : <>{projectId ? <PageTitle>{t('Decisions')}</PageTitle> : null}<EmptyState art title={t('No decisions yet')} sentence={t('Decisions appear after a meeting is recorded and reviewed.')} action={<span className="flex flex-wrap justify-center gap-2"><Button variant="outline" render={<Link to="/notes/upload" />} nativeButton={false}>{t('Record a meeting')}</Button>{add}</span>} /></>}
+        </div></div>
       </div>
       {open && !adding ? (
         <div className={`flex min-h-0 flex-col bg-surface ${PANEL}`}>

@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
 import { CSPProvider } from '@base-ui/react/csp-provider'
 import { BrowserRouter, useNavigate } from 'react-router'
@@ -7,7 +7,7 @@ import { createApiClient, PAYMENT_REQUIRED_EVENT, UNAUTHORIZED_EVENT } from '@/a
 import { me } from '@orbit/api/generated/sdk.gen'
 import { ThemeProvider } from '@/lib/theme'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { retryDelay, retrySideQuery } from '@/lib/connection'
+import { BUSY_TOAST_ID, retryDelay, retrySideQuery } from '@/lib/connection'
 import { ErrorBoundary } from '@/components/common/ErrorBoundary'
 import { clearExpiredSession, unlessStillSignedIn } from './authSession'
 
@@ -55,6 +55,9 @@ export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
+        // an answered request ends the busy toast a refused save or read left behind
+        queryCache: new QueryCache({ onSuccess: () => void toast.dismiss(BUSY_TOAST_ID) }),
+        mutationCache: new MutationCache({ onSuccess: () => void toast.dismiss(BUSY_TOAST_ID) }),
         defaultOptions: {
           // a loaded server answers a read with "database is locked" or 502 for a moment
           queries: { retry: retrySideQuery, retryDelay, staleTime: 30_000 },

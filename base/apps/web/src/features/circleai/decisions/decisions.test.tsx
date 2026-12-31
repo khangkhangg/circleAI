@@ -6,6 +6,7 @@ import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { ContextPage } from '../context/ContextPage'
 import { projectLinks } from '../shell/model'
 import { DecisionsPage, headline, type Decision } from './DecisionsPage'
+import { expectHeader } from '@/test/header'
 
 const originalFetch = globalThis.fetch
 afterEach(() => { cleanup(); globalThis.fetch = originalFetch })
@@ -199,4 +200,10 @@ test('a guest reads the decision and cannot add or edit', async () => {
   expect(await screen.findByRole('heading', { name: 'Upload moves to phase 2' })).toBeTruthy()
   expect(screen.queryByRole('textbox', { name: 'Decision' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Add decision' })).toBeNull()
+})
+
+test('the header is concept A: one h1, the 7 tabs, one 44 px control row', async () => {
+  answer([[/\/decisions$/, { decisions: [decision], ai_off: false }]])
+  renderWithWorkspace(<Routes><Route path="/decisions" element={<DecisionsPage />} /></Routes>, { path: '/decisions' })
+  await expectHeader('Decisions')
 })

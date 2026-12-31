@@ -10261,3 +10261,46 @@ Build: bundle assets/index-DahKB35H.js (matches e698eee). Tool: Neo screenshots 
 Counts: pass 18, fail 5 (C5, C6, G2, G3, H4), not tested 3 (A2, A3 part, D4). Not run: 1280, 1200, 768 widths except A, Playwright hover, touch, drag.
 
 Improvement ideas: the quick-add chips (Deliver on time, Grow income...) repeat on every empty objective, show them once. Notes list Result column wraps "1 task, 1 to decide" to two lines at 390.
+
+## Neo flows planning 71a7930 (31 Dec)
+
+Build bundle index-C7SA3zUZ.js on the Pi through the tunnel. Pictures are in docs/build/shots-pi/2026-12-31-neo-flows/ (raw numbers in measure.jsonl, script e2e/playwright/zz-neo-flows-31dec.spec.js). Widths were set with Playwright setViewportSize, because Neo setViewportSize did not change the real window (its innerWidth and screenshots stayed at 1440). Pictures and numbers are from Playwright, not Neo. Account: Maya Okafor (owner), data named "UX test 2026-12-31", all of it deleted afterwards.
+
+| Id | Flow | Step | Result | Picture | Sev | Fix |
+| --- | --- | --- | --- | --- | --- | --- |
+| NF-01 | 1 Objectives | Owner column x, 1440/1280/1200/1024 | Pass: header and all 83 row avatars share one x (1264/1104/1024/824) | A-objectives-1440.png | - | - |
+| NF-02 | 1 Objectives | Owner column x at 768 | Fail: 27 objective-row avatars at x 568, 67 key result avatars and header at 588 (20 px off, "+" and "..." sit in the owner cell) | A-objectives-768.png | medium | give the objective row the same 72 px owner cell and put + and ... in their own column |
+| NF-03 | 1 Objectives | 768 key result row | Names cut to "Tasks done in a ..." and the Progress column is gone, so "Pick source" and "No value yet" float in the Actual cell | A-objectives-768.png | medium | keep 2 line names at 768 |
+| NF-04 | 1 Objectives | 390 stacked rows | Title indent 56 px, value 37 px, "Pick source" in a larger font, avatar plus full name on a third line; rows are ragged | A-objectives-390.png | medium | one card template with fixed label and value columns |
+| NF-05 | 1 Objectives | Pinned block height, scrolled | Pass: 41 px at 1440/1280/1200, 77 at 1024, 53 at 768 and 390 (targets 120 and 148) | measure.jsonl A2-obj-* | - | - |
+| NF-06 | 1 Objectives | ROWS_SHOWN | Pass: 3 rows then "Show 6 more" (9 such buttons); "Show more" labels are per group | C9-views-after-reload.png | - | - |
+| NF-07 | 1 Objectives | Create "UX test 2026-12-31 Launch the pilot" | Pass: inline form, Add, panel opens (440 px, list 716 px). Quick-add chips (Deliver on time...) repeat under every empty objective (5 buttons each) | B2-created-row.png | low | show the chips once |
+| NF-08 | 1 Objectives | Click "+" on an objective with no key results | Fail: only a toast "Enter a target." and no form appears in the row | C1-plus.png | medium | open the add key result form, never toast first |
+| NF-09 | 1 Objectives | Add key result in the panel, Enter | Fail: form clears but the new key result is missing from the panel and the list for more than 10 s, panel still says "No key results yet"; it shows only after reload (both key results were saved) | C4-kr1.png, C6-kr2.png | high | refresh the objective and panel after the add |
+| NF-10 | 1 Objectives | Target "80%" then Enter | Fail: toast "Type a number", nothing saved, both fields are emptied (typed text lost). Target has no "required" mark and Add has no reason line | C6-kr2.png | medium | keep the text, accept %, say "Target (required)" |
+| NF-11 | 1 Objectives | Check in 4 of 10 | Pass: row shows "4 of 10, 40%, At risk, Last check-in Thu 31 Dec" at 250 ms, toast "... is now 4 of 10. Undo" | C7-checkin-250ms.png | - | - |
+| NF-12 | 1 Objectives | Edit title in the panel | Pass: Enter saves, toast "Saved" | C8-title.png | - | - |
+| NF-13 | 1 Objectives | Row menu | Details, Move up/down/top, Edit, Copy to Q1 2027, Archive (no Delete); Delete objective is only in the panel "..." menu (C44, C59) | C2-menu.png | low | add Delete to the row menu |
+| NF-14 | 1 Objectives | Delete objective with 2 key results | Pass: no confirm, toast with Undo for 10.07 s. Toast does not say "and 2 key results" | C10-toast.png | low | name the cascade (rule 8) |
+| NF-15 | 1 Objectives | Saved views | Fail/partly: popover "No saved views yet" with a name box; after typing a name the Save view button stays grey, Enter does nothing, no toast and no reason line. Saving with a filter set, reload, apply, delete: not tested | C9-saved.png | medium | enable Save with a name or say "Change a filter first" |
+| NF-16 | 1 Objectives | Filter menu "All objectives" | Lists 4 identical names "UX test 2026-12-25 shell objective with a very long name..." with no second line, in creation order, not by count (rules 6, 67) | measure.jsonl C9-filter-options | low | second line and sort by count |
+| NF-17 | 1 Objectives | Tablet 768 / phone 390 filters | Pass: 768 shows "More filters", 390 shows "Filters" | A-objectives-768.png | - | - |
+| NF-18 | 1 Objectives | Pace marker on an unstarted key result, "Last check-in" | Pace shows only after a check-in ("0 percent, pace 100 percent" for empty ones in the tree); "Last check-in Wed 30 Dec" shows. Marker on unstarted: not tested with a picture | - | - | not tested |
+| NF-19 | 2 My OKRs | First paint | Skeleton is one grey pill, no counts shown before data (rule 4 holds), but it does not have the page shape (C72) | D-myokrs-early.png | low | skeleton with the sections |
+| NF-20 | 2 My OKRs | Widths | No sideways scroll at 1440 to 390; pinned block 150 px at 1440 and 192 px at 1280/1200, 2 px at 1024 and below | measure.jsonl D-myokrs-* | medium | 192 px pinned is over 25 percent of a short window |
+| NF-21 | 3 Alignment | Count | Fail: header "13 of 417 projects serve an objective", Not aligned card 404 (13 + 404 = 417), but the line says "Showing 28 objectives and 416 projects". 417 is the figure that adds up; the 416 line is wrong (cause not checked in the API) | E-align-390.png | medium | one source for the total |
+| NF-22 | 3 Alignment | Pinned block | 75 px at 1440 to 1200, 87 at 1024, 143 at 768, 157 at 390 (target 148 on phone, fails by 9) | measure.jsonl E-align-* | low | fold the toggle and filters into one row |
+| NF-23 | 3 Alignment | 390 stat cards | "26 of 28" breaks into three lines inside the card | E-align-390.png | low | nowrap the number |
+| NF-24 | 4 Projects | Pinned block | 100 at 1440, 132 at 1280/1200, 152 at 1024 (fails 148 by 4), 100 at 768, 148 at 390 | measure.jsonl F-projects-* | low | 1024 filter row wraps |
+| NF-25 | 4 Projects | 390 rows | Pass: loads without "Still working". Row layout is ragged, the date sits under the bar on row 1 and at the right on row 2 | F-projects-390.png | low | one row template |
+| NF-26 | 5 Work board | Add 3 tasks with Enter | Partly: focus stays, box clears, form 226 px wide. A banner "Adding ..." with the whole title shows, not a card (rule 24). Task 3 (91 characters) never appeared: Backlog count went 4, 7, then 6 and "53 shown" went to "52 shown", and I saw no error toast (toasts not read) | H2-added.png, H3-cards.png | high | show a card and an error with Try again |
+| NF-27 | 5 Work board | Select mode | Bar shows "2 selected, Assign to, Move to status, Clear", no Delete (C54, C59) | H3-selected.png | low | add Move to trash |
+| NF-28 | 5 Work board | Delete | Pass: panel "..." has Move to trash Ctrl+Backspace, toast "Moved to trash: ... Undo" with no dialog | H4-after-delete-0.png | - | - |
+| NF-29 | 5 Work board | Person chips | "Role O." appears for 2 different people (rule 22) | H-board-1440.png | low | add a second letter |
+| NF-30 | 6 Inbox | Tabs | To decide 172, Assigned 38, Mentions, Tickets 63, Applied by AI 42; sample proposals say "not taken from your recording". No sideways scroll at six widths. Quiet row and selection style not judged with a picture | measure.jsonl G-inbox-* | - | partly tested |
+
+Counts of 30 rows: pass 8 (NF-01, 05, 06, 11, 12, 14, 17, 28), partly 2 (NF-26, 30), fail 19 (NF-02, 03, 04, 08, 09, 10, 13, 15, 16, 19, 20, 21, 22, 23, 24, 25, 27, 29, and 07 as low), not tested 1 (NF-18). 429 count: 0 seen, so flow 8 was not exercised.
+
+Not tested: flow 5 comment composer (Enter, Shift+Enter, @ picker), board drag and move menu, PRD label on a templated feature; flow 6 Spam tab and ticket manager rules; flow 7 Home launch date edit, Release page and Nudge (not changed, to protect real data); flow 8 429 pill and first-load 429 (no 429 happened); saved view apply and delete; Leads and "+N more" chips; row Move up and Move to top; hover and touch at 44 px; Neo clicks (Neo could not set the viewport, so every picture is from Playwright). Playwright ran at fine pointer, so touch target counts are not valid.
+
+Improvement ideas: one owner cell template shared by objective rows, key result rows and the header at every width; show a key result immediately after Add with a pending row; allow "%" in Target and ask for the unit once; add Delete to the objective row menu; tell the saved view button why it is grey.

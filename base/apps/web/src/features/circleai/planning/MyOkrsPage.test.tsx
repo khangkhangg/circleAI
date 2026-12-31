@@ -4,6 +4,10 @@ import { cleanup, screen, waitFor } from '@testing-library/react'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { MyOkrsPage } from './MyOkrsPage'
 import { averagePercent } from './myKeyResults'
+import { wideScreen } from '@/test/wide'
+import { expectHeader } from '@/test/header'
+
+wideScreen()
 
 const original = globalThis.fetch
 afterEach(() => {
@@ -53,7 +57,7 @@ const three = () => [
 test('the title counts the check-ins due this week and the progress is the average of the percents', async () => {
   serve(three())
   renderWithWorkspace(<MyOkrsPage />, { path: '/my-okrs' })
-  expect(await screen.findByRole('heading', { level: 1, name: '3 check-ins due this week.' })).not.toBeNull()
+  expect(await screen.findByText('3 check-ins due this week.')).not.toBeNull()
   expect(screen.getByText('39%')).not.toBeNull()
   expect(screen.getByText('No parent')).not.toBeNull()
   expect(averagePercent([result('a', 'A', hana, { percent: 100 }), result('b', 'B', hana, { percent: 0 }), result('c', 'C', hana, { target: null, percent: null })] as never)).toBe(50)
@@ -73,7 +77,7 @@ test('Check in opens the row, Save sends one check-in and shows the number at on
   expect(posts[0]).toMatchObject({ value: '122400', confidence: 'at_risk' })
   expect(screen.queryByLabelText(/New value/)).toBeNull()
   expect((await screen.findAllByText(/122,400/)).length).toBeGreaterThan(0)
-  expect(await screen.findByRole('heading', { level: 1, name: '2 check-ins due this week.' })).not.toBeNull()
+  expect(await screen.findByText('2 check-ins due this week.')).not.toBeNull()
 })
 
 test('a refused save puts the old number back', async () => {
@@ -112,7 +116,7 @@ test('another lead is read only: a banner, and Check in is off', async () => {
   expect(await screen.findByText('Viewing Maya Okafor. Read only.')).not.toBeNull()
   for (const button of screen.getAllByRole('button', { name: 'Check in' })) expect((button as HTMLButtonElement).disabled).toBe(true)
   await user.click(screen.getByRole('button', { name: 'Back to my OKRs' }))
-  expect(await screen.findByRole('heading', { level: 1, name: '3 check-ins due this week.' })).not.toBeNull()
+  expect(await screen.findByText('3 check-ins due this week.')).not.toBeNull()
 })
 
 test('no key results shows the empty state, nothing due shows All check-ins are done', async () => {
@@ -140,5 +144,11 @@ test('the header and counts wait for the leads too', async () => {
   expect(screen.queryByText(/No check-ins due/)).toBeNull()
   expect(screen.queryByText(/check-ins due this week/)).toBeNull()
   release()
-  expect(await screen.findByRole('heading', { level: 1, name: '3 check-ins due this week.' })).not.toBeNull()
+  expect(await screen.findByText('3 check-ins due this week.')).not.toBeNull()
+})
+
+test('the header is concept A: one h1, the 7 tabs, one 44 px control row', async () => {
+  serve(three())
+  renderWithWorkspace(<MyOkrsPage />, { path: '/my-okrs' })
+  await expectHeader('My OKRs')
 })

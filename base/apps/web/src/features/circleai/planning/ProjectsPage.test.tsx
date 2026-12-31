@@ -4,6 +4,10 @@ import { cleanup, screen, waitFor } from '@testing-library/react'
 import { toast } from 'sonner'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { ProjectsPage } from './ProjectsPage'
+import { expectHeader } from '@/test/header'
+import { wideScreen } from '@/test/wide'
+
+wideScreen()
 
 const original = globalThis.fetch
 afterEach(() => {
@@ -294,4 +298,9 @@ test('a refused Move to top shows no success toast', async () => {
   expect(done).not.toHaveBeenCalled()
   done.mockRestore()
   fail.mockRestore()
+})
+
+test('the header is concept A: one h1, the 7 tabs, one 44 px control row', async () => {
+  show()
+  await expectHeader('Projects')
 })

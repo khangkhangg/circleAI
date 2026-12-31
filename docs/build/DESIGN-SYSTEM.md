@@ -478,3 +478,13 @@ Proposed by neo-m. None of these change an existing rule. The owner approves the
 8. A destructive confirm button uses the danger style, the same colour as the control that opened it. Test: Delete note dialog, confirm is red.
 9. A text link that sits in a sentence ("and 34 more") keeps its space and opens a popover. Test: read the at-risk line, no words are glued.
 10. A setting for a feature (Voice questions in Ask) is shown only when the feature has its control on the screen (a microphone button). Test: open Ask, the mic exists if the setting does.
+
+## Proposed Walbox additions (31 Dec 2026, Neo flows planning 71a7930)
+
+1. An add form that clears itself must put the new row on screen (pending row) before it clears, and a failed parse (for example "80
+## Proposed Walbox additions (31 Dec 2026, Neo flows planning 71a7930)
+
+1. An add form that clears itself must put the new row on screen (a pending row) first. A failed parse (for example "80%" in Target) keeps what was typed and says what is needed ("Target must be a number").
+2. A "+" on a parent row opens its add form. It never answers with an error toast.
+3. A disabled Save (Saved views) shows a one line reason ("Change a filter first").
+4. A parent row and its child rows use one owner cell at every width, including the row menu column.

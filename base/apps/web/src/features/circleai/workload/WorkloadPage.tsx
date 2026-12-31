@@ -7,7 +7,6 @@ import { shortDate } from '@/lib/format'
 import { Avatar } from '../components/labels'
 import { focusRing } from '../shell/Sidebar'
 import { MoreIcon } from '../shell/icons'
-import { UnderlineTabs } from './UnderlineTabs'
 import { useWorkspace } from '@/features/workspaces/workspaceContext'
 import { t, tn } from '@/features/circleai/i18n'
 import { Sparkline } from '../components/StatTile'
@@ -15,7 +14,9 @@ import { TruncatedNote } from './TruncatedNote'
 import { Banner, EmptyState, Skeleton } from '../components/states'
 import { plainFailure } from '../components/failure'
 import { SearchPicker } from '@/components/common/SearchPicker'
-import { Choose, PageHeader } from '../planning/common'
+import { Choose } from '../planning/common'
+import { ControlRow, PageHead } from '../planning/PageFrame'
+import { ViewSwitch } from '../components/labels'
 import { useProjects } from '@/features/tasks/api/projects'
 import { CapacityDialog } from './CapacityDialog'
 import { MemberPanel, type PanelTab } from './MemberPanel'
@@ -111,7 +112,6 @@ export function WorkloadPage() {
   const filter = FILTERS.includes(params.get('filter') ?? '') ? params.get('filter') ?? '' : ''
   const narrow = useSyncExternalStore(phoneWatch, phoneNow, () => false)
   const [rebalanceOpen, setRebalanceOpen] = useState(false)
-  const [filtersOpen, setFiltersOpen] = useState(false)
   const [only, setOnly] = useState('')
   const roles = useMembers(workspace.id).data
   const roleOf = (id: string) => {
@@ -152,45 +152,15 @@ export function WorkloadPage() {
   const scopeLine = data ? `${t('{from} to {to}', { from: shortDate(data.from), to: shortDate(data.to) })}, ${projectOptions.find(([id]) => id === (project || 'all'))?.[1]}` : ''
   const everyoneSet = settings.data && settings.data.set.length >= (data?.members.length ?? 0)
 
+  const sentence = data && !found.isError && !found.isPlaceholderData ? `${tn(over, '{count} member over capacity', '{count} members over capacity')}, ${tn(roomCount(members), '{count} has room', '{count} have room')}` : ''
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <PageHeader page="workload" />
+      
       <div className="flex min-h-0 flex-1">
-        <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-xl font-semibold">
-              {data && !found.isError && !found.isPlaceholderData ? `${tn(over, '{count} member over capacity', '{count} members over capacity')}, ${tn(roomCount(members), '{count} has room', '{count} have room')}` : t('Workload')}
-            </h1>
-            {found.isPlaceholderData ? <span role="status" className="text-sm text-muted-foreground">{t('Loading this team')}</span> : null}
-            <div className="ml-auto flex items-center gap-2">
-              <Button variant="secondary" onClick={() => setCapacityOpen(true)}>{t('Set capacity')}</Button>
-              <Button onClick={() => setRebalanceOpen(true)}>{t('Rebalance')}</Button>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-6 border-b border-border">
-          <UnderlineTabs
-            label={t('Workload views')}
-            tabs={[['team', t('Team load')], ['objectives', t('Objectives')]]}
-            value={view}
-            onChange={(id) => set({ view: id })}
-          />
-          <UnderlineTabs
-            kind="toggle"
-            label={t('Range')}
-            className="ml-auto"
-            tabs={RANGES.map((r) => [r, t(RANGE_NAME[r])] as const)}
-            value={range}
-            onChange={(id) => set({ range: id })}
-          />
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="mr-auto text-sm text-muted-foreground">{scopeLine}</span>
-{narrow ? <Button variant="outline" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>{t('Filters')}</Button> : null}
-{filtersOpen || !narrow ? <>{teams.data?.teams?.length ? <Choose icon={<span className="text-muted-foreground">{t('Team')}:</span>} label={t('Team')} value={team || 'all'} onChange={(next) => set({ team: next === 'all' ? '' : next })} options={[['all', t('All teams')], ...(teams.data?.teams ?? []).map((x) => [x.id, x.name] as [string, string])]} /> : null}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto"><PageHead page="workload" title={t('Workload')} subtitle={<>{sentence ? <span>{sentence}</span> : null}{sentence ? ' · ' : null}{scopeLine}{found.isPlaceholderData ? <span role="status" className="text-sm text-muted-foreground">{t('Loading this team')}</span> : null}</>} secondary={<><div className="flex items-center gap-2 max-sheet:hidden"><Button variant="secondary" onClick={() => setCapacityOpen(true)}>{t('Set capacity')}</Button><Button onClick={() => setRebalanceOpen(true)}>{t('Rebalance')}</Button></div><DropdownMenu><DropdownMenuTrigger render={<Button variant="outline" size="icon" aria-label={t('Workload actions')} className="sheet:hidden" />}><MoreIcon /></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onClick={() => setCapacityOpen(true)}>{t('Set capacity')}</DropdownMenuItem><DropdownMenuItem onClick={() => setRebalanceOpen(true)}>{t('Rebalance')}</DropdownMenuItem></DropdownMenuContent></DropdownMenu></>} /><ControlRow count={tn(members.length, '{count} member', '{count} members')} active={(team ? 1 : 0) + (project ? 1 : 0) + (sort !== 'load' ? 1 : 0)} filters={<>{teams.data?.teams?.length ? <Choose icon={<span className="text-muted-foreground">{t('Team')}:</span>} label={t('Team')} value={team || 'all'} onChange={(next) => set({ team: next === 'all' ? '' : next })} options={[['all', t('All teams')], ...(teams.data?.teams ?? []).map((x) => [x.id, x.name] as [string, string])]} /> : null}
           <SearchPicker label={t('Project')} placeholder={t('Search projects')} emptyText={t('No match')} options={projectOptions.map(([value, label]) => ({ value, label }))} selected={[project || 'all']} onSelect={(id) => set({ project: id === 'all' ? '' : id })} trigger={<Button type="button" variant="outline" aria-label={t('Project')} className="min-w-0 max-w-64"><span className="text-muted-foreground">{t('Project')}:</span><span className="truncate">{projectOptions.find(([id]) => id === (project || 'all'))?.[1]}</span></Button>} />
             <Choose icon={<span className="text-muted-foreground">{t('Sort')}:</span>} label={t('Sort')} value={sort} onChange={(next) => set({ sort: next })} options={SORTS.map(([id, label]) => [id, t(label)] as [string, string])} />
-          </> : null}
-</div>
+          <Choose label={t('Range')} value={range} onChange={(id) => set({ range: id })} options={RANGES.map((r): [string, string] => [r, t(RANGE_NAME[r])])} /></>} trailing={<ViewSwitch label={t('Workload views')} views={[{ id: 'team', label: t('Team load') }, { id: 'objectives', label: t('Objectives') }]} value={view} onChange={(id) => set({ view: id })} />} /><div className="flex flex-col gap-4 px-6 py-4">
           <TruncatedNote team={data} className="mx-6 mt-3" />
           {settings.data && !everyoneSet ? (
             <Banner tone="note">
@@ -245,7 +215,7 @@ export function WorkloadPage() {
                 ) : (
                   <ObjectivesMatrix workspaceId={workspace.id} query={query} members={members} />
                 )}
-        </div>
+        </div></div>
         {memberId ? <MemberPanel userId={memberId} tab={panelTab} onTab={(tab) => set({ tab, filter: '' })} filter={filter} onFilter={(next) => set({ filter: next })} phone={narrow} query={query} members={members} unit={unit} onClose={closeMember} /> : null}
       </div>
       {rebalanceOpen ? <RebalanceDialog query={{ period: range, from: '', team }} members={members} only={only} onEdit={(id) => { setRebalanceOpen(false); setOnly(''); open(id) }} onClose={() => { setRebalanceOpen(false); setOnly('') }} /> : null}

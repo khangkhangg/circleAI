@@ -1,6 +1,7 @@
+import { QueryClient } from '@tanstack/react-query'
 import { expect, test } from 'bun:test'
 import { ApiProblem } from '@orbit/api/problem'
-import { retryDelay, retrySideQuery, connectionRetryDelay, createConnectionStore, firstLoadFailed, isConnectionFailure, loadFailed, queryLostConnection, retryConnectionFailure } from './connection'
+import { retryDelay, retrySideQuery, connectionRetryDelay, createConnectionStore, firstLoadFailed, isConnectionFailure, loadFailed, queryLostConnection, retryConnectionFailure, retryGivenUpOnAnswer, serverBusy } from './connection'
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -123,4 +124,25 @@ test('a 5xx is retried twice with backoff, a 4xx or a bug never', () => {
 test('a 429 is a lost connection for the core queries, so the gate keeps trying', () => {
   expect(isConnectionFailure({ status: 429 })).toBe(true)
   expect(isConnectionFailure({ status: 403 })).toBe(false)
+})
+
+test('only 429 and 5xx answers mean busy, a lost network does not', () => {
+  expect(serverBusy([{ error: null, failureReason: problem(429) }, { error: null, failureReason: null }])).toBe(true)
+  expect(serverBusy([{ error: problem(503), failureReason: null }])).toBe(true)
+  expect(serverBusy([{ error: new TypeError('Failed to fetch'), failureReason: null }])).toBe(false)
+  expect(serverBusy([{ error: problem(404), failureReason: null }])).toBe(false)
+  expect(serverBusy([{ error: null, failureReason: null }])).toBe(false)
+})
+
+test('a read that answers makes the gate queries that gave up try again', async () => {
+  const client = new QueryClient()
+  let busy = true
+  await client.fetchQuery({ queryKey: ['core'], queryFn: () => (busy ? Promise.reject(problem(429)) : 'ok'), retry: false }).catch(() => undefined)
+  expect(client.getQueryState(['core'])?.status).toBe('error')
+  const stop = retryGivenUpOnAnswer(client, [['core']])
+  busy = false
+  await client.fetchQuery({ queryKey: ['page'], queryFn: () => 'data' })
+  await sleep(20)
+  stop()
+  expect(client.getQueryState(['core'])?.status).toBe('success')
 })

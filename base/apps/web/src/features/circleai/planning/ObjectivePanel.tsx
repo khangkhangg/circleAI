@@ -27,6 +27,7 @@ import { keyResultStatus, todayIso } from './keyResultStatus'
 import { LEVELS, LEVEL_NAME, levelName } from './levels'
 import { popupOpen } from './popups'
 import { periodName } from './words'
+import { parseNumber, plain } from './parseNumber'
 
 const VISIBLE: [string, string][] = [['everyone', 'Everyone'], ['admins', 'Owners and admins']]
 
@@ -67,9 +68,12 @@ function TextRow({ label, value, placeholder, onSave }: { label: string; value: 
 }
 
 /** The pill collapses to one line; it opens to a name field. Enter adds, Esc folds it. */
-function AddKeyResult({ open, setOpen, onAdd }: { open: boolean; setOpen: (next: boolean) => void; onAdd: (name: string, target: string) => void }) {
+function AddKeyResult({ open, setOpen, onAdd }: { open: boolean; setOpen: (next: boolean) => void; onAdd: (name: string, target: string) => Promise<unknown> }) {
+  const [failed, setFailed] = useState(false)
+  const [sending, setSending] = useState(false)
   const [name, setName] = useState('')
   const [target, setTarget] = useState('')
+  const [bad, setBad] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   if (!open) {
     return (
@@ -91,9 +95,15 @@ function AddKeyResult({ open, setOpen, onAdd }: { open: boolean; setOpen: (next:
       onSubmit={(event) => {
         event.preventDefault()
         if (!name.trim() || !target.trim()) return
-        onAdd(name.trim(), target.trim())
-        setName(''); setTarget('') // stays open for the next one: Enter three times adds three
-        input.current?.focus()
+        if (sending) return
+        if (parseNumber(target) === null) { setBad(true); return }
+        setSending(true)
+        setFailed(false)
+        // the typed text stays until the server has saved it; "stays open" for the next one
+        void onAdd(name.trim(), plain(target.trim()))
+          .then(() => { setName(''); setTarget(''); input.current?.focus() })
+          .catch(() => setFailed(true))
+          .finally(() => setSending(false))
       }}
       onKeyDown={(event) => {
         if (event.key === 'Escape') { event.stopPropagation(); close() }
@@ -113,27 +123,28 @@ function AddKeyResult({ open, setOpen, onAdd }: { open: boolean; setOpen: (next:
           inputMode="decimal"
           placeholder={t('Target')}
           value={target}
-          onChange={(event) => setTarget(event.target.value)}
+          onChange={(event) => { setTarget(event.target.value); setBad(false) }}
           className="h-control w-full rounded-md bg-transparent px-1 text-sm outline-none"
         />
+        {failed ? <p role="alert" className="text-xs text-destructive">{t('Not saved. Try again.')}</p> : null}
         <div className="flex items-center gap-2">
-        {name.trim() && !target.trim()
+        {bad ? <span role="alert" className="mr-auto text-xs text-danger">{t('Target must be a number')}</span> : name.trim() && !target.trim()
             ? <span role="status" className="mr-auto text-xs text-warn">{t('Set a target first')}</span>
             : <span className="mr-auto text-xs text-muted-foreground">{t('Enter to add')}</span>}
         <Button type="button" variant="ghost" onClick={close}>{t('Cancel')}</Button>
-        <Button type="submit" disabled={!name.trim() || !target.trim()}>{t('Add')}</Button>
+        <Button type="submit" disabled={sending || !name.trim() || !target.trim()}>{sending ? t('Saving') : failed ? t('Retry') : t('Add')}</Button>
       </div>
     </form>
   )
 }
 
-export function ObjectivePanel({ objective, data, onClose, onDelete, onOpenResult, onAdd }: {
+export function ObjectivePanel({ objective, data, onClose, onDelete, onOpenResult }: {
   objective: Objective
   data: Objectives
   onClose: () => void
   onDelete: () => void
   onOpenResult: (id: string) => void
-  onAdd: (name: string, target: string) => void
+  onAdd?: (name: string, target: string) => void // shortcut: unused, the panel saves itself; drop it from ObjectivesPage
 }) {
   const { workspace } = useWorkspace()
   const save = useSave(workspace.id)
@@ -235,7 +246,7 @@ export function ObjectivePanel({ objective, data, onClose, onDelete, onOpenResul
           <span className="sr-only">{t('Saved')}</span>
         </span>
       ) : null}
-      footer={canEdit ? <AddKeyResult open={adding} setOpen={setAdding} onAdd={onAdd} /> : undefined}
+      footer={canEdit ? <AddKeyResult open={adding} setOpen={setAdding} onAdd={(name, target) => save.mutateAsync({ path: `objectives/${objective.id}/key-results`, body: { name, target }, quiet: true })} /> : undefined}
     >
       <div className="flex flex-col gap-5">
         {canEdit ? (

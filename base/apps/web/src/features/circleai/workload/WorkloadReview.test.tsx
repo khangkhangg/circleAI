@@ -5,6 +5,9 @@ import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { shortDate } from '@/lib/format'
 import { RebalanceDialog } from './RebalanceDialog'
 import { WorkloadPage } from './WorkloadPage'
+import { wideScreen } from '@/test/wide'
+
+wideScreen()
 
 const originalFetch = globalThis.fetch
 afterEach(() => {

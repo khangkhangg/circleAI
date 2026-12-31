@@ -5432,4 +5432,11 @@ export const vi: Record<string, string> = {
   'Ask by voice': 'Hỏi bằng giọng nói',
   'Turning your question into text...': 'Đang chuyển câu hỏi thành chữ...',
   'A spoken question is turned into text. Keep the recording, or delete it at once.': 'Câu hỏi nói được chuyển thành chữ. Giữ bản ghi, hoặc xóa ngay.',
+  // HD batch
+  'Workload actions': 'Thao tác tải việc',
+  'Showing {n} decisions': 'Đang hiển thị {n} quyết định',
+  '{count} item': '{count} mục',
+  '{count} items': '{count} mục',
+  // FX4 batch
+  'Target must be a number': 'Mục tiêu phải là một số',
 }

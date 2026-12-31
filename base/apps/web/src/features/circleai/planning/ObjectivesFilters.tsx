@@ -110,6 +110,7 @@ export function SavedViews({ workspaceId, query, onApply }: { workspaceId: strin
           <Input value={name} onChange={(event) => setName(event.target.value)} maxLength={60} placeholder={t('Name this view')} aria-label={t('Name this view')} />
           <Button type="submit" disabled={!name.trim() || !query} title={query ? undefined : t('Choose a filter first')}>{t('Save view')}</Button>
         </form>
+        {name.trim() && !query ? <p className="px-2 pb-1 text-xs text-muted-foreground">{t('Choose a filter first')}</p> : null}
       </PopoverContent>
     </Popover>
   )

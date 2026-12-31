@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fresh data: owner + 4 other roles, workspace "Harbor & Finch", Meridian project (e2e/seed.py), 29 PW sim projects (e2e/sim/*.json).
+# Fresh data: owner + 4 other roles, workspace "Harbor & Finch", Meridian project (e2e/seed.py), 34 PW sim projects (e2e/sim/*.json).
 . "$(dirname "$0")/env.sh"
 export CIRCLEAI_ACCOUNT="$(cygpath -m "$QA")/credentials.txt" CIRCLEAI_URL="$BASE_URL" PYTHONIOENCODING=utf-8
 {

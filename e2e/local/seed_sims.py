@@ -1,5 +1,5 @@
 """Fills the local workspace from the existing e2e/sim/*.json scenarios (the same files the sim-*.spec.js specs use), through
-the same API calls, so no second seed format exists. 9 small scenarios x3 phases, hotel x2, plus e2e/seed.py (Meridian) = 30 projects.
+the same API calls, so no second seed format exists. 8 small scenarios x4 phases, hotel x2, plus e2e/seed.py (Meridian) = 34 projects.
 Usage: CIRCLEAI_ACCOUNT=<credentials.txt> CIRCLEAI_URL=<url> python seed_sims.py <audio wav path>"""
 import glob, json, os, sys, time, urllib.error, urllib.request
 E2E = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -82,7 +82,7 @@ def build(d, title, keep, n):
 n = 0
 for f in sorted(glob.glob(os.path.join(E2E, "sim", "*.json"))):
     d = json.load(open(f, encoding="utf8")); base = d["name"].replace("PW sim ", "PW sim ")
-    phases = [("", 1)] if "hotel" in f else [("", 1), (" - phase 2", .5), (" - phase 3", .5)]
+    phases = [("", 1)] if "hotel" in f else [("", 1), (" - phase 2", .5), (" - phase 3", .5), (" - phase 4", .25)]
     if "hotel" in f: phases.append((" - rollout", .33))
     for suffix, keep in phases:
         build(d, base + suffix, keep, n); n += 1

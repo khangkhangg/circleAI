@@ -5,7 +5,7 @@ import { queryKeys } from '@/api/queryKeys'
 import { useCurrentUser, useSetupStatus } from '@/features/auth/api'
 import { useWorkspaces } from '@/features/workspaces/api'
 import { onConnectionRetry,
-  retryConnection, queryLostConnection, reportConnection, useConnection } from '@/lib/connection'
+  retryConnection, queryLostConnection, reportConnection, retryGivenUpOnAnswer, useConnection } from '@/lib/connection'
 
 /** The queries the gates above the shell render from. */
 const CORE_QUERY_KEYS = [queryKeys.setup, queryKeys.currentUser, queryKeys.workspaces]
@@ -37,6 +37,9 @@ function useCoreQueryConnection(live: boolean) {
     if (live) refetchFailed()
     return onConnectionRetry(refetchFailed)
   }, [live, queryClient])
+  // the page's own reads answering is proof enough: the gate queries that gave up try again now
+  useEffect(() => retryGivenUpOnAnswer(queryClient, CORE_QUERY_KEYS), [queryClient])
+
   return Math.max(setup.failureCount, user.failureCount, workspaces.failureCount)
 }
 

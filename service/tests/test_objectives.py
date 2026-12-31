@@ -51,6 +51,15 @@ class Objectives(unittest.TestCase):
     def view(self, reader=HANA, today=DEC3):
         return objectives.view(self.base(reader), "2026-Q4", today)
 
+    def test_add_key_result_takes_the_panel_payload_name_and_text_target(self):
+        # the web sends only {name, target} with the target as typed text
+        made = objectives.add(self.db, HANA, {"period": "2026-Q4", "name": "Grow", "visible": "everyone"})["id"]
+        objectives.add_key_result(self.base(), made, {"name": "Rooms sold", "target": "10"})
+        found = self.view()["objectives"][0]["key_results"][0]
+        self.assertEqual((found["name"], found["target"]), ("Rooms sold", 10))
+        with self.assertRaises(Refused):
+            objectives.add_key_result(self.base(), made, {"name": "No target", "target": ""})
+
     def test_a_key_result_keeps_a_due_date_and_says_which_way_is_better(self):
         _, kr = self.make(name="Budget overrun", unit="percent", start=20, target=5, due="2026-12-20")
         found = self.view()["objectives"][0]["key_results"][0]

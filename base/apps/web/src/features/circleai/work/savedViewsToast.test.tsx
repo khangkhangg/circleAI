@@ -5,6 +5,9 @@ import { Route, Routes } from 'react-router'
 import { renderWithWorkspace } from '@/test/renderWithWorkspace'
 import { ShortcutProvider } from '@/shortcuts/ShortcutProvider'
 import { WorkPage } from './WorkPage'
+import { wideScreen } from '@/test/wide'
+
+wideScreen()
 
 const originalFetch = globalThis.fetch
 afterEach(async () => { cleanup(); document.body.replaceChildren(); globalThis.fetch = originalFetch; window.localStorage.clear(); (await import('sonner')).toast.dismiss() })

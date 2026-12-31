@@ -13,7 +13,8 @@ import { InsightRow } from '../components/okr'
 import { Banner, EmptyState } from '../components/states'
 import { ArrowUpRightIcon, CalendarIcon, ChevronDownIcon, SpinnerIcon, WarnIcon } from '../shell/icons'
 import { usePlanning, useSave, type Insight, type InsightList, type Objectives, type Portfolio } from './api'
-import { Choose, PageHeader } from './common'
+import { Choose } from './common'
+import { ControlRow, PageHead } from './PageFrame'
 import { count, currentPeriod, periodName, periods } from './words'
 import { t, lazy } from '@/features/circleai/i18n'
 
@@ -25,10 +26,7 @@ const BUTTON = lazy(() => ({ project: t('Open project'), value: t('Add a value')
 /** The page header shows at once; only the body waits for the data. */
 function InsightsFrame({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <PageHeader page="insights" />
-      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 py-4">{children}</div>
-    </div>
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto"><PageHead page="insights" title={t('Insights')} /><div className="flex flex-col gap-6 px-6 py-4">{children}</div></div>
   )
 }
 
@@ -137,19 +135,14 @@ export function InsightsPage() {
   const total = data.problems.length + data.improvements.length + data.due.length
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <PageHeader page="insights" insights={period === currentPeriod(new Date()) ? data.problems.length : undefined} />
-      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 py-4">
-        <div className="flex flex-wrap items-center gap-4">
-          <h1 className="text-xl font-semibold">{[data.problems.length ? count(data.problems.length, 'problem') : '', data.improvements.length ? count(data.improvements.length, 'improvement') : '', data.due.length ? t('{length} due soon', { length: data.due.length }) : ''].filter(Boolean).join(', ') || periodName(period)}</h1>
-          <Choose className="ml-auto" label={t('Period')} value={period} onChange={(next) => setParams({ period: next })} options={periods(new Date()).map((item) => [item, periodName(item)])} />
-        </div>
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto"><PageHead page="insights" title={t('Insights')} subtitle={[data.problems.length ? count(data.problems.length, 'problem') : '', data.improvements.length ? count(data.improvements.length, 'improvement') : '', data.due.length ? t('{length} due soon', { length: data.due.length }) : ''].filter(Boolean).join(', ') || periodName(period)} insights={period === currentPeriod(new Date()) ? data.problems.length : undefined} /><ControlRow fold={false} count={count(total, 'item')} filters={<Choose className="ml-auto" label={t('Period')} value={period} onChange={(next) => setParams({ period: next })} options={periods(new Date()).map((item) => [item, periodName(item)])} />} /><div className="flex flex-col gap-6 px-6 py-4">
         {total ? null : <EmptyState title={t('Nothing needs you today')} sentence={t('No project is at risk and no key result is behind.')} action={<Button render={<Link to={'/objectives'} />} nativeButton={false}>{t('Objectives')}</Button>} />}
         {data.summary ? <p className="text-sm text-muted-foreground">{data.summary}</p> : null}
           {data.partial ? <p className="text-sm text-muted-foreground">{t('Still counting {skipped} projects. Numbers update on refresh.', { skipped: data.skipped ?? 0 })}</p> : null}
         {section('Problems', data.problems)}
         {section('Improvements', data.improvements)}
         {section('Due soon', data.due)}
-      </div>
+      </div></div>
     </div>
   )
 }
