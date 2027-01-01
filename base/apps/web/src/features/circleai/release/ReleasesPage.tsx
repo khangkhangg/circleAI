@@ -5,7 +5,7 @@ import { PageTitle } from '../components/PageTitle'
 import { isMissing, LoadFailure, PageLoading } from '../components/states'
 import { rowState, TableHeader } from '../components/lists'
 import { fullDay } from './dayTime'
-import { useReleases, type ReleaseStatus } from './api'
+import { useQualityOn, useReleases, type ReleaseStatus } from './api'
 
 const GRID = 'grid-cols-2 gap-3 px-3 sm:grid-cols-4'
 const STATUS: Record<ReleaseStatus, () => string> = {
@@ -20,6 +20,7 @@ export function ReleasesPage() {
   const { workspace } = useWorkspace()
   const manager = workspace.role === 'owner' || workspace.role === 'admin'
   const list = useReleases(workspace.id, projectId, workspace.role !== 'guest')
+  const trackingOff = useQualityOn(workspace.id, projectId, workspace.role !== 'guest') === false
   if (workspace.role === 'guest') return <Navigate to={`/projects/${projectId}/home`} replace />
   if (isMissing(list.error)) return <Navigate to={`/projects/${projectId}/home`} replace />
   if (list.isError) return <div className="p-6"><LoadFailure error={list.error} onRetry={() => void list.refetch()} /></div>
@@ -28,7 +29,7 @@ export function ReleasesPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 px-6 py-6">
       <PageTitle>{t('Releases')}</PageTitle>
-      {releases.length === 0 ? <p className="flex flex-wrap gap-x-2 text-sm text-muted-foreground"><span>{t('No releases yet')}</span>{manager ? <Link to={`/projects/${projectId}/home`} className="text-primary underline">{t('Set a launch date')}</Link> : <span>{t('Ask a manager to turn on release tracking.')}</span>}</p> : (
+      {trackingOff ? <p className="text-sm text-muted-foreground">{t('Release tracking is off for this project.')}</p> : releases.length === 0 ? <p className="flex flex-wrap gap-x-2 text-sm text-muted-foreground"><span>{t('No releases yet')}</span>{manager ? <Link to={`/projects/${projectId}/home`} className="text-primary underline">{t('Set a launch date')}</Link> : <span>{t('Ask a manager to turn on release tracking.')}</span>}</p> : (
         <div role="table" aria-label={t('Releases')}>
           <TableHeader className={GRID} narrowHidden={[]} columns={[t('Version'), t('Launch date'), t('Scope'), t('Status')]} />
           {releases.map((r) => {

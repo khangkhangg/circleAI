@@ -549,3 +549,14 @@ Proposed by the Neo end to end run. None of these exist as rules yet. The owner 
 8. On a phone width (390) a page that has tabs on desktop keeps a tab row, and its main action (New task) stays visible. Test: project Work at 390 shows Home, Work and New task without the More menu.
 9. An icon rail shows a dot for unread counts and the number only when the sidebar is open. Test: 768 wide, 135 inbox items, no overlap.
 10. A list that grows past 50 items in a picker (projects in the token dialog) has a search field. Test: the create token dialog with 400 projects.
+
+## Proposed Walbox additions (2027-01-02)
+
+Proposed by the Neo end to end run on build def6f2d. None of these exist as rules yet. The owner approves them.
+
+1. A link that shows a public address (the published changelog page) is shown only when that address works. When the feature is off the row says so. Test: publish with the flag off, open the link, it is not a 404.
+2. A "What's new" popover reads the same list as the release editor. Test: publish one note, the popover lists it and shows a dot until it is opened.
+3. A line break marker typed by hand (`\` then Enter) never reaches the stored text. Test: the saved comment holds two lines and no backslash.
+4. A toast that only confirms a creation closes in 10 seconds and never covers a composer. Test: create a project from a preset, the toast is gone after 10 s.
+5. A scope or permission in a list is written in the words of the form that made it ("Propose drafts"), never the raw key (`tasks:draft`). Test: create a token, read the row.
+6. A control chip that floats over a scroll strip ("6 more columns") sits outside the first column. Test: at 390 the chip does not cover column text.

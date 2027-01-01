@@ -7,9 +7,11 @@ import { ReleasesPage } from './ReleasesPage'
 const original = globalThis.fetch
 afterEach(() => { globalThis.fetch = original; cleanup() })
 
-function show(releases: object[]) {
-  globalThis.fetch = (async () =>
-    Response.json({ releases, history: [], task_counts: { m1: 3, m2: 2 }, task_total: 9 })) as unknown as typeof fetch
+function show(releases: object[], tracking = true) {
+  globalThis.fetch = (async (url: string) =>
+    url.includes('flag=1')
+      ? Response.json({ tracking })
+      : Response.json({ releases, history: [], task_counts: { m1: 3, m2: 2 }, task_total: 9 })) as unknown as typeof fetch
   renderWithWorkspace(<Routes><Route path="/projects/:projectId/releases" element={<ReleasesPage />} /></Routes>, { role: 'owner', path: '/projects/p1/releases' })
 }
 
@@ -24,4 +26,10 @@ test('lists each release with its date, status and task count, and links to the 
 test('no releases shows the empty line', async () => {
   show([])
   expect(await screen.findByText('No releases yet')).toBeTruthy()
+})
+
+test('a project with release tracking off lists no releases', async () => {
+  show([{ id: 'r1', name: 'v1.4', launch_date: '2026-12-30', status: 'planned', label: null, milestone_ids: [] }], false)
+  expect(await screen.findByText('Release tracking is off for this project.')).toBeTruthy()
+  expect(screen.queryByText('v1.4')).toBeNull()
 })

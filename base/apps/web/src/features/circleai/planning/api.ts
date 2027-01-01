@@ -87,7 +87,8 @@ async function withinLimit<T>(outer: AbortSignal, run: (stop: AbortSignal) => Pr
 }
 
 export function usePlanning<T>(workspaceId: string, path: string, enabled = true, keep = false) {
-  const query = useQuery<T, Error>({ queryKey: ['circleai', 'planning', workspaceId, path], queryFn: ({ signal }) => withinLimit(signal, (stop) => ai<T>(`${workspaceId}/${path}`, 'GET', undefined, undefined, stop)), enabled, retry: retryBusy, retryDelay, staleTime: 5_000, placeholderData: keep ? keepPreviousData : undefined })
+  const query = useQuery<T, Error>({ queryKey: ['circleai', 'planning', workspaceId, path], queryFn: ({ signal }) => withinLimit(signal, (stop) => ai<T>(`${workspaceId}/${path}`, 'GET', undefined, undefined, stop)), enabled, retry: retryBusy, retryDelay, staleTime: 5_000, gcTime: 60 * 60_000, // leaving a page for a while must not throw its rows away, the next open shows them at once
+    placeholderData: keep ? keepPreviousData : undefined })
   // a refetch that fails keeps the page that loaded: the error shows only when there is nothing to show
   return query.isError && query.data !== undefined ? ({ ...query, isError: false } as unknown as typeof query) : query
 }

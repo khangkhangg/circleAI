@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import type { TaskMilestone, TaskRecord } from '@orbit/api/generated/types.gen'
-import { buildWork, planState, childrenToDetach, withOwner } from './work'
+import { buildWork, dateInInput, planState, childrenToDetach, withOwner } from './work'
 
 const statuses = [{ id: 'todo', name: 'To do', category: 'unstarted' }, { id: 'doing', name: 'In progress', category: 'started' }, { id: 'done', name: 'Done', category: 'completed' }, { id: 'no', name: 'Cancelled', category: 'cancelled' }, { id: 'stuck', name: 'Blocked', category: 'started' }]
 const task = (id: string, extra: Partial<TaskRecord> = {}) => ({ id, title: id, status_id: 'todo', parent_task_id: null, milestone_id: null, due_at: null, blocked: false, ...extra }) as TaskRecord
@@ -127,4 +127,16 @@ test('picking an owner replaces only the first assignee and keeps the others', (
 test('a feature shows the done and total the service counted, not the tasks the page holds (finding 76)', () => {
   const [group] = buildWork([task('feature', { milestone_id: 'm3' })], new Set(['feature']), [m3], statuses, today, { feature: { done: 7, total: 9 } })
   expect([group.features[0].done, group.features[0].total]).toEqual([7, 9])
+})
+
+test('a stored day shows the same day in every time zone', () => {
+  const real = Date.prototype.getTimezoneOffset
+  Date.prototype.getTimezoneOffset = () => 300 // UTC-5
+  try {
+    expect(dateInInput('2027-03-27T00:00:00Z')).toBe('2027-03-27')
+    expect(dateInInput('2027-03-27')).toBe('2027-03-27')
+    expect(dateInInput(null)).toBe('')
+  } finally {
+    Date.prototype.getTimezoneOffset = real
+  }
 })

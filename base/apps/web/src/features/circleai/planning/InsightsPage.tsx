@@ -64,7 +64,7 @@ export function InsightsPage() {
   const [params, setParams] = useSearchParams()
   const period = params.get('period') ?? currentPeriod(new Date())
   const found = usePlanning<InsightList>(workspace.id, `insights?period=${period}`)
-  const goals = usePlanning<Objectives>(workspace.id, `objectives?period=${period}`).data
+  const goals = usePlanning<Objectives>(workspace.id, `objectives?period=${period}`, found.data !== undefined).data
   const save = useSave(workspace.id)
   const [more, setMore] = useState<Record<string, boolean>>({})
   if (found.isError) return <InsightsFrame><Banner tone="error" action={<Button variant="outline" disabled={found.isFetching} onClick={() => void found.refetch()}>{found.isFetching ? <SpinnerIcon className="animate-spin" /> : null}{t('Try again')}</Button>}>{plainFailure(found.error)}</Banner></InsightsFrame>

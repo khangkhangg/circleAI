@@ -1,5 +1,4 @@
 import type { TaskMilestone, TaskRecord } from '@orbit/api/generated/types.gen'
-import { dueDateInputValue, dueDatePatchValue } from '@/features/tasks/api/dueDate'
 import type { BadgeKind } from '../components/labels'
 import type { TaskStatus } from '../components/lists'
 import { locale, t, tn } from '@/features/circleai/i18n'
@@ -102,9 +101,9 @@ export const dayMonth = (date: string) => new Date(`${date.slice(0, 10)}T12:00:0
 
 export const shortDate =(date: string | null | undefined) => (date ? new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' }) : '')
 
-/** A date field holds the day only. Noon keeps that day in nearby time zones. */
-export const dateInInput = (value: string | null | undefined) => dueDateInputValue(value ?? null).slice(0, 10)
-export const dateFromInput = (day: string) => dueDatePatchValue(day && `${day}T12:00`)
+/** A date field holds the day only: stored at noon UTC and read back as its first 10 characters, in every time zone and on every screen. */
+export const dateInInput = (value: string | null | undefined) => (value ?? '').slice(0, 10)
+export const dateFromInput = (day: string) => (day ? `${day}T12:00:00.000Z` : null)
 
 /** A feature is a task with a mark, so a failed mark takes the task away again. */
 export async function createItem<T extends { id: string }>(api: { create: () => Promise<T>; mark: (id: string) => Promise<unknown>; remove: (record: T) => Promise<unknown> }, feature: boolean) {

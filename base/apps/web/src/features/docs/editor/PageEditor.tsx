@@ -209,6 +209,17 @@ export interface PageEditorProps {
   ref?: Ref<PageEditorHandle>
 }
 
+/** A typed backslash before Enter becomes a line break (as in Markdown), so a comment is not sent. */
+function backslashToBreak(editor: { prosemirrorView?: { state: any; dispatch: (tr: any) => void } }) {
+  const view = editor.prosemirrorView
+  const br = view?.state.schema.nodes.hardBreak
+  if (!view || !br) return false
+  const { from, empty } = view.state.selection
+  if (!empty || from < 1 || view.state.doc.textBetween(from - 1, from) !== '\\') return false
+  view.dispatch(view.state.tr.replaceWith(from - 1, from, br.create()))
+  return true
+}
+
 export function PageEditor(props: PageEditorProps) {
   // A new key per page gives a fresh BlockNote instance, so content and undo history never leak across pages.
   return <PageEditorInner key={props.pageId} {...props} />
@@ -587,6 +598,9 @@ function PageEditorInner({
       event.preventDefault()
       event.stopPropagation()
       submit()
+    } else if (plainEnter && event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && backslashToBreak(editor)) {
+      event.preventDefault()
+      event.stopPropagation()
     } else if (plainEnter && submit && event.key === 'Enter' && !event.shiftKey && !event.altKey && !event.nativeEvent.isComposing && event.keyCode !== 229 && !editor.getExtension(SuggestionMenu)?.shown()) {
       // IME (Vietnamese Telex) uses Enter to commit a word, and the @ picker uses it to pick a person
       event.preventDefault()

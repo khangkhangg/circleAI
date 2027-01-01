@@ -41,7 +41,7 @@ export function useQualityOn(workspaceId: string, projectId: string | undefined,
   return useQuery({
     queryKey: ['circleai', 'quality-flag', workspaceId, projectId], enabled: enabled && !!projectId, retry: false, staleTime: 60_000,
     queryFn: () => ai<{ tracking: boolean }>(path(workspaceId, projectId!, 'quality?flag=1')),
-  }).data?.tracking === true
+  }).data?.tracking
 }
 
 /** A task write makes the service counts old: the next quality or release read skips the service's 60 s cache. */

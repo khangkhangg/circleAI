@@ -49,3 +49,20 @@ test('Enter on an empty comment sends nothing', async () => {
   fireEvent.keyDown(view.container.querySelector('.ProseMirror')!, { key: 'Enter' })
   expect(onSend).not.toHaveBeenCalled()
 })
+
+test('a typed backslash then Enter makes a line break and does not send', async () => {
+  const onSend = mock(async () => {})
+  const editor = await openEditor(onSend)
+  const p = editor.querySelector('p')!
+  p.textContent = 'hello\\'
+  const sel = window.getSelection()!
+  await new Promise((r) => setTimeout(r, 200))
+  sel.collapse(p.firstChild!, 6)
+  document.dispatchEvent(new Event('selectionchange'))
+  await new Promise((r) => setTimeout(r, 200))
+  fireEvent.keyDown(editor, { key: 'Enter' })
+  expect(onSend).not.toHaveBeenCalled()
+  await waitFor(() => expect(editor.querySelector('br:not(.ProseMirror-trailingBreak)')).toBeTruthy())
+  expect(onSend).not.toHaveBeenCalled()
+  expect(editor.textContent).not.toContain('\\')
+})
