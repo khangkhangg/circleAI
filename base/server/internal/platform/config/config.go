@@ -131,6 +131,8 @@ func Default() Config {
 			InvitationPerMinute:                60,
 			UploadPerMinute:                    120,
 			GeneralPerMinute:                   600,
+			TokenPerMinute:                     600,
+			AgentWritesPerDay:                  200,
 			WorkspaceMultiplier:                10,
 			AccountEmailCooldownSeconds:        60,
 			AccountEmailsPerDay:                5,
@@ -302,6 +304,10 @@ type RateLimitConfig struct {
 	AccountEmailsPerDay                uint32
 	InvitationEmailsPerWorkspacePerDay uint32
 	InvitationEmailsPerInviterPerDay   uint32
+	// TokenPerMinute is the requests a REST or MCP token may make a minute; 0 uses GeneralPerMinute.
+	TokenPerMinute uint32
+	// AgentWritesPerDay is the write calls a service account may make a UTC day; 0 means no cap.
+	AgentWritesPerDay uint32
 }
 
 // setting is the field named name (the lowercase rest of its ORBIT_RATE_LIMIT_ variable).
@@ -327,6 +333,10 @@ func (r *RateLimitConfig) setting(name string) *uint32 {
 		return &r.InvitationEmailsPerWorkspacePerDay
 	case "invitation_emails_per_inviter_per_day":
 		return &r.InvitationEmailsPerInviterPerDay
+	case "token_per_minute":
+		return &r.TokenPerMinute
+	case "agent_writes_per_day":
+		return &r.AgentWritesPerDay
 	}
 	return nil
 }
@@ -339,6 +349,7 @@ func (r *RateLimitConfig) validate() error {
 			return invalid("ORBIT_RATE_LIMIT_*", "all endpoint-class limits must be positive")
 		}
 	}
+	perMinute = append(perMinute, r.TokenPerMinute, r.AgentWritesPerDay)
 	for _, limit := range perMinute {
 		if limit > 1_000_000 {
 			return invalid("ORBIT_RATE_LIMIT_*", "endpoint-class limits cannot exceed 1000000 per minute")

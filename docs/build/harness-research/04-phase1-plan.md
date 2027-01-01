@@ -109,3 +109,14 @@ Migration numbers: reserve one Go migration for `agent_drafts` and one for audit
 ## Acceptance for phase 1 as a whole
 
 A person with Claude Code Desktop and a draft-only token enters the ticket "Add SMS reminders 24 hours before an appointment" on a project. The agent reads context, roadmap and work, finds no match, and creates a ticket draft, a research document draft and a context update draft. The person approves two and skips one in the web app. The two approved items exist, carry the bot marker and the approver in the activity feed, and the skipped one left no trace in work. The whole flow passes Neo review at six widths and a Playwright run on the Pi.
+
+## Update after U0 (31 Dec 2026)
+
+Evidence in 05-u0-spike.md. Changes to the plan:
+
+- U2 is about 3.5 days, not 2. Roadmap and work are served by Go. Project context is served by the Python service and is cookie-only: Go calls Python with a signed internal header for a read-only context GET (about 1 day).
+- Key results live in Python, so phase 1 `get_roadmap` returns milestones and work only. Key results arrive in phase 2 with the token bridge.
+- Similar tasks: tasks have no full-text search or embeddings. Rank in Go on SQLite with a word LIKE (LIMIT 300), score 0 to 100, title hits count double, top 5. Measure speed on 686 projects on the Pi before accepting.
+- U1 is smaller: token id and service account were already recorded on task writes. Added: channel, per-token bucket, daily write cap, `tasks:draft` scope, Bot badge in the activity feed (built, Go not compiled yet).
+- Migration for `agent_drafts`: a SQLite file in `base/apps/server/migrations/` plus a Postgres twin in `migrations/postgres/`, timestamp after 20261222000000.
+- The `limit=2` 400 on `/tasks` and `/docs` was not explained by the code: reproduce it live first.

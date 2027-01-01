@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"strconv"
 
 	"github.com/coollabsio/orbit/server/internal/billing"
 	"github.com/coollabsio/orbit/server/internal/databases"
@@ -31,7 +32,10 @@ func toolError(err error) (json.RawMessage, *RPCError) {
 	var pageErr *tokenapi.PageError
 	var databaseErr *tokenapi.DatabaseError
 	var mailErr *tokenapi.MailError
+	var limited *tokenapi.RateLimitedError
 	switch {
+	case errors.As(err, &limited):
+		return toolRefusal("Daily write limit reached for this service account. Try again in "+strconv.FormatInt(limited.RetryAfter, 10)+" seconds."), nil
 	case errors.Is(err, tokenapi.ErrMissingScope):
 		return nil, invalidParams("Connection lacks the required permission")
 	case errors.As(err, &invalid):

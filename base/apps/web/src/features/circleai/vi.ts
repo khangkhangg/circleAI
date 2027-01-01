@@ -5454,4 +5454,8 @@ export const vi: Record<string, string> = {
   'Items per page': 'Số dòng mỗi trang',
   'Previous page': 'Trang trước',
   'Next page': 'Trang sau',
+  // U1 31 Dec
+  'Propose drafts': 'Đề xuất bản nháp',
+  'Lets an agent suggest work for a person to approve. It changes nothing on its own. Turn on only this, with no task access, for a draft-only token.': 'Cho phép tác nhân gợi ý công việc để người duyệt. Tự nó không thay đổi gì. Chỉ bật mục này, không cấp quyền công việc, để có token chỉ tạo bản nháp.',
+  'Bot': 'Tác nhân',
 }

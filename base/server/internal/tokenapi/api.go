@@ -10,6 +10,8 @@ import (
 	"errors"
 	"slices"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/coollabsio/orbit/server/internal/access"
 	"github.com/coollabsio/orbit/server/internal/apitokens"
@@ -98,6 +100,8 @@ type TokenApi struct {
 	tasks *tasks.Store
 	// webOrigin is the origin of the web app, for the url of each task; no trailing slash.
 	webOrigin string
+	// writeCap is the write calls a service account may make a UTC day; 0 is no cap.
+	writeCap uint32
 	// uploads stores files (attachments, doc files, chat files); nil in tests that need none.
 	uploads *files.UploadService
 	// mail is the server's mail store; nil without mail (no app key).
@@ -131,6 +135,11 @@ func (api *TokenApi) Authorize(ctx context.Context, principal *apitokens.Princip
 	requestID string) (*Authorized, error) {
 	if !principal.Allows(scope) {
 		return nil, ErrMissingScope
+	}
+	if principal.ServiceAccount != nil && api.writeCap > 0 && isWrite(scope) {
+		if retryAfter, ok := takeAgentWrite(principal.ServiceAccount.ID.String(), api.writeCap, time.Now().UTC()); !ok {
+			return nil, &RateLimitedError{RetryAfter: retryAfter}
+		}
 	}
 	if scope == apitokens.TasksWrite || scope == apitokens.DocsWrite {
 		access, err := hooks.WriteAccess(ctx, principal.WorkspaceID)
@@ -179,7 +188,7 @@ func (a *Authorized) granted() *tasks.Store {
 	if a.importing() {
 		store = store.WithImport()
 	}
-	token := tasks.TokenActor{TokenID: a.principal.TokenID}
+	token := tasks.TokenActor{TokenID: a.principal.TokenID, Channel: a.channel()}
 	if account := a.principal.ServiceAccount; account != nil {
 		token.ServiceAccount = &tasks.ServiceAccount{ID: account.ID, Name: account.Name}
 	}
@@ -270,4 +279,50 @@ func (api *TokenApi) Me(ctx context.Context, principal *apitokens.Principal, all
 		me.Token.ExpiresAt = &at
 	}
 	return me, nil
+}
+
+// RateLimitedError is a service account over its daily write cap (429 rate_limited); RetryAfter is the seconds
+// until the next UTC day.
+type RateLimitedError struct{ RetryAfter int64 }
+
+func (e *RateLimitedError) Error() string { return "the service account reached its daily write limit" }
+
+// WithWriteCap sets the daily write cap of a service account (0 is no cap).
+func (api *TokenApi) WithWriteCap(perDay uint32) *TokenApi {
+	api.writeCap = perDay
+	return api
+}
+
+func isWrite(scope apitokens.Scope) bool {
+	return scope == apitokens.TasksWrite || scope == apitokens.DocsWrite || scope == apitokens.MailWrite
+}
+
+// channel is how the credential's call arrived: the MCP server passes "mcp" as the request ID, the REST API a real one.
+func (a *Authorized) channel() string {
+	if a.requestID == "mcp" {
+		return "mcp"
+	}
+	return "api"
+}
+
+// agentWrites counts the write calls of each service account on the current UTC day.
+// shortcut: in memory, so it resets on restart and is per server; move it to a table before running two servers.
+var agentWrites = struct {
+	sync.Mutex
+	day    int64
+	counts map[string]uint32
+}{counts: map[string]uint32{}}
+
+// takeAgentWrite counts one write of the account; ok is false over the cap, and retryAfter is then the seconds to midnight UTC.
+func takeAgentWrite(account string, limit uint32, now time.Time) (retryAfter int64, ok bool) {
+	agentWrites.Lock()
+	defer agentWrites.Unlock()
+	if day := now.Unix() / 86400; day != agentWrites.day {
+		agentWrites.day, agentWrites.counts = day, map[string]uint32{}
+	}
+	if agentWrites.counts[account] >= limit {
+		return 86400 - now.Unix()%86400, false
+	}
+	agentWrites.counts[account]++
+	return 0, true
 }

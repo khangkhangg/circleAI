@@ -124,7 +124,7 @@ function CreateTokenDialog({ canManage, projects, projectsLoading, onClose, onCr
   const access = kind === 'access'
   const kindDescription = TOKEN_KINDS.find((option) => option.value === kind)?.description
   // Projects only limit task access, so a token without a task scope needs none.
-  const taskScope = access && scopes.some((scope) => scope.startsWith('tasks:'))
+  const taskScope = access && scopes.some((scope) => scope.startsWith('tasks:') && scope !== 'tasks:draft')
   const ready = name.trim() !== '' && (!access || (scopes.length > 0 && (!taskScope || allProjects || projectIds.length > 0)))
 
   // A service account has task access only, so selecting it drops the docs, chat, mail and webhook scopes.
@@ -193,6 +193,11 @@ function CreateTokenDialog({ canManage, projects, projectsLoading, onClose, onCr
               <span className="grid gap-0.5">{t('Import mode')}<span className="text-xs font-normal text-muted-foreground">{t('Keeps original dates, numbers and authors. Sends no notifications.')}</span></span>
             </Label> : null}
           </> : null)} scopes={scopes} onChange={(next) => setScopes(next.includes('tasks:write') ? next : next.filter((scope) => scope !== 'tasks:import'))} />
+          <Label className="mt-3 flex items-center gap-2">
+            <Checkbox checked={scopes.includes('tasks:draft')} onCheckedChange={(checked) => setScopes(checked ? [...scopes, 'tasks:draft'] : scopes.filter((scope) => scope !== 'tasks:draft'))} />
+            {t('Propose drafts')}
+            <InfoTip text={t('Lets an agent suggest work for a person to approve. It changes nothing on its own. Turn on only this, with no task access, for a draft-only token.')} />
+          </Label>
           {serviceAccount ? null : <Label className="mt-3 flex items-center gap-2">
             <Checkbox checked={scopes.includes('webhooks:manage')} onCheckedChange={(checked) => setScopes(checked ? [...scopes, 'webhooks:manage'] : scopes.filter((scope) => scope !== 'webhooks:manage'))} />
             {t('Manage webhooks')} <InfoTip text="Lists, creates, changes and deletes the workspace's outgoing webhooks through the REST API. Works only while you are a workspace owner or admin." />

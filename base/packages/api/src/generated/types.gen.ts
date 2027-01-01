@@ -197,7 +197,7 @@ export type ApiTokenRecord = {
  * `mail:read`. The two export scopes are for personal API tokens only, each as the token's only
  * scope (see [`ApiTokenScope::export_mode`]). `webhooks:manage` is for personal tokens only.
  */
-export type ApiTokenScope = 'tasks:read' | 'tasks:write' | 'tasks:import' | 'docs:read' | 'docs:write' | 'chat:read' | 'mail:read' | 'mail:write' | 'workspace:export' | 'workspace:export:personal' | 'webhooks:manage';
+export type ApiTokenScope = 'tasks:read' | 'tasks:write' | 'tasks:import' | 'tasks:draft' | 'docs:read' | 'docs:write' | 'chat:read' | 'mail:read' | 'mail:write' | 'workspace:export' | 'workspace:export:personal' | 'webhooks:manage';
 
 export type ApnsDeviceBody = {
     /**

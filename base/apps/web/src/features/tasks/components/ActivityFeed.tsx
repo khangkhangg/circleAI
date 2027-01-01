@@ -1,6 +1,7 @@
 import { Fragment, useState, type ReactNode } from 'react'
 import { ChevronDown } from 'reicon-react'
 import { cn } from 'cn'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { UserAvatar } from '@/components/common/UserAvatar'
 import { TaskStatusIcon } from './TaskStatusIcon'
@@ -96,7 +97,8 @@ export function ActivityFeed({ task, state, onOpenTask }: ActivityFeedProps) {
               <span className="truncate">
                 <ProfileTrigger userId={actor?.id} name={actor?.name ?? item.actorName ?? 'Someone'} className="font-medium text-foreground">
                   {item.actorName ?? actor?.name ?? 'Someone'}
-                </ProfileTrigger>{' '}
+                </ProfileTrigger>
+                {item.actorChannel ? <Badge variant="secondary" className="ml-1.5">{t('Bot')}</Badge> : null}{' '}
                 <ActivityText item={item} state={state} planning={planning} onOpenTask={onOpenTask} /> · {agoLabel(item.createdAt)}
               </span>
             </TimelineRow>

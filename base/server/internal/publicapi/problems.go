@@ -75,8 +75,13 @@ func problem(err error) error {
 		task     *tokenapi.TaskError
 		page     *tokenapi.PageError
 		database *tokenapi.DatabaseError
+		limited  *tokenapi.RateLimitedError
 	)
 	switch {
+	case errors.As(err, &limited):
+		return newProblem(http.StatusTooManyRequests, "rate_limited", "Rate limit exceeded",
+			"This service account reached its daily write limit. Retry after the time in the Retry-After header.").
+			WithRetryAfter(limited.RetryAfter)
 	case errors.Is(err, tokenapi.ErrMissingScope):
 		return newProblem(http.StatusForbidden, "insufficient_scope", "Insufficient scope",
 			"The API token does not have the scope that this request needs.")

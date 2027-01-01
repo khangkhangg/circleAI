@@ -222,6 +222,11 @@ func (l *rateLimiter) limit(class endpointClass) uint32 {
 		return l.config.UploadPerMinute
 	case classChat:
 		return saturatingMul(l.config.GeneralPerMinute, chatRateFactor)
+	case classTokenAPI:
+		if l.config.TokenPerMinute > 0 {
+			return l.config.TokenPerMinute
+		}
+		return l.config.GeneralPerMinute
 	default:
 		return l.config.GeneralPerMinute
 	}

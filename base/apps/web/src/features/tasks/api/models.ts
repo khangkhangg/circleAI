@@ -77,6 +77,8 @@ export interface TaskActivity {
   actorId: string
   actorName?: string
   actorServiceAccountId?: string
+  /** How an API token or MCP credential made the change; a row with one shows a Bot badge. */
+  actorChannel?: 'api' | 'mcp'
   text: string
   /** The other task of a relation event; the feed links `identifier` inside `text`. */
   related?: { taskId: string; identifier: string }
@@ -410,6 +412,7 @@ export function taskFromRecord(
         actorId: event.actor_id ?? '',
         actorName: typeof metadata.actor_service_account_name === 'string' ? metadata.actor_service_account_name : undefined,
         actorServiceAccountId: typeof metadata.actor_service_account_id === 'string' ? metadata.actor_service_account_id : undefined,
+        actorChannel: metadata.channel === 'api' || metadata.channel === 'mcp' ? metadata.channel : undefined,
         text: sentence?.text ?? fieldActivityText(event.action, metadata) ?? genericActivityText(event.action),
         related: sentence?.related,
         statusId: sentence?.statusId,

@@ -535,3 +535,17 @@ Proposed by the Neo voice full flow. None of these change an existing rule. The 
 3. A code block on a phone scrolls sideways and keeps its Copy button in view. It never breaks a command in the middle of a word.
 4. An integration page shows status first (not set up, set up, last used) and what the integration can do, before the setup form.
 5. A settings page for a model says which jobs use it (summaries, answers, agents) and lists every vendor the app supports on one line.
+
+## Proposed Walbox additions (2027-01-01)
+Proposed by the Neo end to end run. None of these exist as rules yet. The owner approves them.
+
+1. Every date field in the app behaves the same: typing a date the field understands shows the parsed day, and Enter or leaving the field saves it. A separate "Change date" button is not needed. Test: type "Feb 12" in the launch date, the milestone date and a task due date, press Enter, all three save.
+2. A date a person sets on a project is the date every page shows. A page that computes a different date (last milestone) labels it as that. Test: set a launch date, open Home and Roadmap, both show it.
+3. A page that a setting turns off is not linked from, and does not list, records that only exist when it is on. Test: a project with release tracking off has no release row.
+4. One task count rule on every page: the same number in the group header, the progress text, the home card and the delete dialog. Test: add a sub-task and cancel a task, read all four places.
+5. A comment, doc or note made by typing keeps the text the person typed; symbols of the storage format (a backslash for a line break) never show. Test: Shift+Enter in a comment, read the screen.
+6. A delete that only has Archive says so before the person looks for Delete; if nothing can delete a record, the list says "Archived items stay until an administrator removes them". Test: open the row menu of an objective.
+7. A language choice is a visible control in account settings, and a local value is never silently replaced by a server value. Test: choose Vietnamese, reload, the menu still reads Vietnamese.
+8. On a phone width (390) a page that has tabs on desktop keeps a tab row, and its main action (New task) stays visible. Test: project Work at 390 shows Home, Work and New task without the More menu.
+9. An icon rail shows a dot for unread counts and the number only when the sidebar is open. Test: 768 wide, 135 inbox items, no overlap.
+10. A list that grows past 50 items in a picker (projects in the token dialog) has a search field. Test: the create token dialog with 400 projects.

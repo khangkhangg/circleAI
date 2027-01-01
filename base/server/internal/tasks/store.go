@@ -34,6 +34,8 @@ type Store struct {
 type TokenActor struct {
 	TokenID        id.ID
 	ServiceAccount *ServiceAccount
+	// Channel is how the call arrived, "mcp" or "api"; empty leaves it out of the audit row.
+	Channel string
 }
 
 type ServiceAccount struct {
@@ -121,6 +123,9 @@ func (s *Store) attribution(actorID id.ID, metadata map[string]any) (*id.ID, map
 		attributed[key] = value
 	}
 	attributed["api_token_id"] = s.token.TokenID
+	if s.token.Channel != "" {
+		attributed["channel"] = s.token.Channel
+	}
 	if account := s.token.ServiceAccount; account != nil {
 		attributed["actor_service_account_id"] = account.ID
 		attributed["actor_service_account_name"] = account.Name

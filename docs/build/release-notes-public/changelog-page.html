@@ -1,0 +1,73 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Changelog</title>
+<style>
+:root{--bg:#FCFCFA;--surface:#fff;--sunken:#F5F5F2;--selected:#EAF0FD;--text:#1B1B18;--text-2:#5C5C56;--border:#E4E4DF;--border-strong:#85857F;--accent:#2F56C8;--ok-t:#1E7445;--ok:#E6F4EC;--warn-t:#8A5300;--warn:#FBF0DC;--info:#EAF0FD;--r:6px;--rl:10px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/20px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+h1,h2,p{margin:0}a{color:var(--accent)}
+.btn{height:32px;padding:0 12px;border-radius:var(--r);border:1px solid var(--border-strong);background:var(--surface);cursor:pointer;display:inline-flex;align-items:center;gap:6px;font:inherit;color:inherit;text-decoration:none}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:500}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid var(--border);background:var(--surface)}
+.brand{font-weight:600;display:flex;gap:8px;align-items:center}.logo{width:20px;height:20px;border-radius:50%;border:2px solid var(--accent)}
+.nav{display:flex;gap:16px;align-items:center;color:var(--text-2)}
+/* layout: phone first */
+.wrap{max-width:1120px;margin:0 auto;padding:24px 16px 48px;display:grid;grid-template-columns:1fr;gap:24px}
+h1{font-size:28px;line-height:36px;font-weight:600}.lead{color:var(--text-2);margin-top:8px}
+.rail{display:flex;flex-direction:column;gap:16px}
+.sub{display:flex;gap:8px}.sub input{flex:1;min-width:0;height:36px;padding:0 12px;border:1px solid var(--border-strong);border-radius:var(--r);background:var(--surface);font:inherit}
+.seg{display:inline-flex;border:1px solid var(--border-strong);border-radius:var(--r);overflow:hidden}.seg button{border:0;background:var(--surface);height:30px;padding:0 12px;cursor:pointer;font:inherit}.seg button[aria-pressed=true]{background:var(--selected);font-weight:600}
+.filters{display:flex;gap:8px;flex-wrap:wrap}.filters button{height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--border);background:var(--surface);cursor:pointer;font:inherit}.filters button[aria-pressed=true]{background:var(--selected);border-color:var(--accent);color:var(--accent);font-weight:500}
+.entry{padding:24px 0;border-top:1px solid var(--border);display:grid;gap:8px}
+.meta{color:var(--text-2);font-size:13px}.meta b{display:block;color:var(--text);font-size:16px;line-height:26px;font-weight:600}
+h2{font-size:20px;line-height:28px;font-weight:600}h2 a{color:inherit;text-decoration:none}
+.sum{color:var(--text-2);font-size:16px;line-height:26px;margin:4px 0 16px}
+.shot{height:160px;border:1px solid var(--border);border-radius:var(--rl);background:linear-gradient(0deg,var(--sunken),#fff);display:flex;align-items:center;justify-content:center;color:var(--text-2);font-size:13px;margin-bottom:16px}
+ul.items{list-style:none;margin:0;padding:0;display:grid;gap:10px}ul.items li{display:flex;gap:8px;align-items:flex-start}
+.chip{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:10px;font-size:12px;font-weight:500;min-width:72px;justify-content:center;flex:none;margin-top:0}
+.new{background:var(--ok);color:var(--ok-t)}.imp{background:var(--info);color:var(--accent)}.fix{background:var(--warn);color:var(--warn-t)}
+.perm{margin-top:16px;font-size:13px}.more{display:block;margin:16px auto 0;text-align:center}
+footer{border-top:1px solid var(--border);padding:24px 16px;color:var(--text-2);font-size:13px;display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;max-width:1120px;margin:0 auto}
+.hide-s{display:none}
+/* >= 600: phone landscape, small tablet */
+@media (min-width:600px){
+ header{padding:0 32px}.wrap{padding:32px 32px 64px}.hide-s{display:inline}
+ .entry{grid-template-columns:120px 1fr;gap:24px}.shot{height:220px}
+ .rail{flex-direction:row;flex-wrap:wrap;align-items:center}.rail .sub{flex:1 1 300px}.rail .filters{flex-basis:100%;order:3}
+}
+/* >= 900: iPad landscape, small laptop: rail moves to the side, sticky */
+@media (min-width:900px){
+ .wrap{grid-template-columns:240px minmax(0,1fr);gap:40px;padding:48px 40px 80px}
+ .head{grid-column:1/-1}
+ .rail{flex-direction:column;align-items:stretch;position:sticky;top:24px;align-self:start}
+ .rail .sub{flex:none;flex-direction:column}.rail .sub input{flex:none}.rail .sub .btn{justify-content:center}.rail .filters{flex-basis:auto;order:0;flex-direction:column}.rail .filters button{text-align:left;border-radius:var(--r)}
+ .entry{grid-template-columns:110px 1fr}
+ .shot{height:260px}
+}
+/* >= 1280: desktop: wider rail and reading column */
+@media (min-width:1280px){
+ .wrap{grid-template-columns:280px minmax(0,760px);gap:64px;justify-content:center;padding:64px 48px 96px}
+ .entry{grid-template-columns:130px 1fr;gap:32px}.shot{height:340px}h1{font-size:32px;line-height:40px}
+}
+/* >= 1680: large desktop: scale type and width */
+@media (min-width:1680px){
+ body{font-size:15px;line-height:22px}.wrap{max-width:1360px;grid-template-columns:320px minmax(0,860px)}.shot{height:400px}.sum{font-size:17px;line-height:28px}h2{font-size:22px;line-height:30px}
+}
+</style></head><body>
+<header><div class="brand"><span class="logo"></span>CircleAI</div><div class="nav"><span class="hide-s">Product</span><span class="hide-s">Docs</span><a href="#" style="font-weight:600;color:var(--text)">Changelog</a><a class="btn primary" href="#">Open the app</a></div></header>
+<div class="wrap">
+<div class="head"><h1>Changelog</h1><p class="lead">New features, improvements and fixes in CircleAI. Newest first.</p></div>
+<aside class="rail" aria-label="Changelog tools">
+ <div class="sub"><input aria-label="Email address" placeholder="you@company.com"><button class="btn primary">Subscribe</button></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><a class="btn" href="#">RSS</a><div class="seg" role="group" aria-label="Language"><button aria-pressed="true">English</button><button aria-pressed="false">Tiếng Việt</button></div></div>
+ <div class="filters" role="group" aria-label="Filter by kind"><button aria-pressed="true">All</button><button aria-pressed="false">New</button><button aria-pressed="false">Improved</button><button aria-pressed="false">Fixed</button></div>
+</aside>
+<main>
+<article class="entry"><div class="meta"><b>v1.4</b>18 Dec 2026</div><div><h2><a href="#">Meeting notes that turn into tasks</a></h2><p class="sum">Record a meeting, review the proposed tasks, and accept them in one step.</p><div class="shot" role="img" aria-label="Image: Proposed tasks beside the meeting quote">Image: Proposed tasks beside the meeting quote</div>
+<ul class="items"><li><span class="chip new">New</span>Accept or decline each proposed task from a recording.</li><li><span class="chip imp">Improved</span>Key result rows are 44 px tall on phones.</li><li><span class="chip fix">Fixed</span>Comments keep their line breaks.</li></ul><p class="perm"><a href="#">Link to this entry</a></p></div></article>
+<article class="entry"><div class="meta"><b>v1.3</b>4 Dec 2026</div><div><h2><a href="#">Saved views and a calmer header</a></h2><p class="sum">Every planning page now shares one header with one row of controls.</p>
+<ul class="items"><li><span class="chip new">New</span>Save a filter as a view and return to it later.</li><li><span class="chip imp">Improved</span>The page header scrolls away and only the control row stays.</li></ul><p class="perm"><a href="#">Link to this entry</a></p></div></article>
+<article class="entry"><div class="meta"><b>v1.2</b>20 Nov 2026</div><div><h2><a href="#">Fixes for busy servers</a></h2>
+<ul class="items" style="margin-top:12px"><li><span class="chip fix">Fixed</span>A busy answer now keeps the page and retries once.</li><li><span class="chip fix">Fixed</span>Long titles no longer push the header buttons off the screen.</li></ul><p class="perm"><a href="#">Link to this entry</a></p></div></article>
+<a class="more" href="#">Older entries</a>
+</main></div>
+<footer><span>CircleAI is open source. Self-host it from GitHub.</span><span>Atom feed · JSON feed · Privacy</span></footer>
+</body></html>

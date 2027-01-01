@@ -74,6 +74,15 @@ test('shows a service account as the activity actor', () => {
   expect(view.queryByText('Andras')).toBeNull()
 })
 
+test('marks a change made through an API token or MCP with a Bot badge', () => {
+  const botTask: Task = {
+    ...task,
+    activity: [{ id: 'bot-activity', actorId: '', actorName: 'Claude', actorChannel: 'mcp', text: 'created task', createdAt: '2026-09-17T10:00:00.000Z' }],
+  }
+  const view = render(<ActivityFeed task={botTask} state={{ ...state, tasks: [botTask] }} />, { wrapper: Wrapper })
+  expect(view.getByText('Bot')).toBeTruthy()
+})
+
 test('relation activity links the other task', () => {
   const opened: string[] = []
   const relationTask: Task = {

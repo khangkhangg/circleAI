@@ -27,6 +27,27 @@ async function openCreateDialog(view: ReturnType<typeof renderPage>) {
   return within(await view.findByRole('dialog'))
 }
 
+test('a draft-only token holds only tasks:draft and needs no project', async () => {
+  const requests: Request[] = []
+  globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(input, init)
+    requests.push(request)
+    if (request.method === 'POST') return Response.json({ id: 'token-1', name: 'Drafter', project_ids: [], all_projects: false, token_prefix: 'orb_12345678', scopes: ['tasks:draft'], created_at: '2026-11-09T10:00:00Z', last_used_at: null, token: 'orb_123456789-secret' }, { status: 201 })
+    if (request.url.includes('/projects')) return Response.json({ items: [], next_cursor: null })
+    return Response.json(request.url.includes('/oauth/') ? { items: [] } : [])
+  }) as unknown as typeof fetch
+  const view = renderPage('admin')
+  const dialog = await openCreateDialog(view)
+  const tasks = within(view.getByRole('group', { name: 'Tasks' }))
+  await userEvent.click(tasks.getByRole('button', { name: 'No access' }))
+  await userEvent.click(view.getByRole('checkbox', { name: /Propose drafts/ }))
+  await userEvent.type(view.getByPlaceholderText('Discord bot'), 'Drafter')
+  await userEvent.click(dialog.getByRole('button', { name: 'Create token' }))
+  await waitFor(() => expect(requests.filter((request) => request.method === 'POST')).toHaveLength(1))
+  const created = (await requests.find((request) => request.method === 'POST')!.json()) as { scopes: string[] }
+  expect(created.scopes).toEqual(['tasks:draft'])
+})
+
 test('guests cannot manage API tokens', () => {
   const urls: string[] = []
   globalThis.fetch = mock(async (input: RequestInfo | URL) => {

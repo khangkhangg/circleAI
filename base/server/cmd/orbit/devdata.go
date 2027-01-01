@@ -418,6 +418,8 @@ func redactedConfig(cfg config.Config) string {
 		fmt.Sprintf("ORBIT_RATE_LIMIT_UPLOAD_PER_MINUTE=%d", r.UploadPerMinute),
 		fmt.Sprintf("ORBIT_RATE_LIMIT_GENERAL_PER_MINUTE=%d", r.GeneralPerMinute),
 		fmt.Sprintf("ORBIT_RATE_LIMIT_WORKSPACE_MULTIPLIER=%d", r.WorkspaceMultiplier),
+		fmt.Sprintf("ORBIT_RATE_LIMIT_TOKEN_PER_MINUTE=%d", r.TokenPerMinute),
+		fmt.Sprintf("ORBIT_RATE_LIMIT_AGENT_WRITES_PER_DAY=%d", r.AgentWritesPerDay),
 		fmt.Sprintf("ORBIT_RATE_LIMIT_ACCOUNT_EMAIL_COOLDOWN_SECONDS=%d", r.AccountEmailCooldownSeconds),
 		fmt.Sprintf("ORBIT_RATE_LIMIT_ACCOUNT_EMAILS_PER_DAY=%d", r.AccountEmailsPerDay),
 		fmt.Sprintf("ORBIT_RATE_LIMIT_INVITATION_EMAILS_PER_WORKSPACE_PER_DAY=%d", r.InvitationEmailsPerWorkspacePerDay),

@@ -107255,6 +107255,7 @@
           "tasks:read",
           "tasks:write",
           "tasks:import",
+          "tasks:draft",
           "docs:read",
           "docs:write",
           "chat:read",

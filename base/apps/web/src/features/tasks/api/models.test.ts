@@ -57,7 +57,7 @@ test('service account audit metadata becomes the task activity actor', () => {
   const serviceActivity: AuditEvent = {
     ...activity,
     actor_id: null,
-    metadata: { actor_service_account_id: 'service-1', actor_service_account_name: 'Discord' },
+    metadata: { actor_service_account_id: 'service-1', actor_service_account_name: 'Discord', channel: 'mcp' },
   }
 
   const task = taskFromRecord(record, project, [], [], [serviceActivity])
@@ -66,6 +66,7 @@ test('service account audit metadata becomes the task activity actor', () => {
     actorId: '',
     actorName: 'Discord',
     actorServiceAccountId: 'service-1',
+    actorChannel: 'mcp',
   })
 })
 
