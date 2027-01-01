@@ -292,7 +292,7 @@ func TestImportsProjectsWithFullTaskData(t *testing.T) {
 			"ORDER BY created_at, id", website, ops), []string{"Website Launch:WL", "Ops:OPS"})
 		// In Progress and done reuse the defaults; To do is new.
 		same(t, "statuses", h.strings("SELECT name || ':' || category FROM task_statuses WHERE project_id = $1 "+
-			"ORDER BY position, id", website), []string{"Backlog:unstarted", "Todo:unstarted", "In Progress:started",
+			"ORDER BY position, id", website), []string{"Backlog:unstarted", "Todo:unstarted", "In progress:started",
 			"Done:completed", "Cancelled:cancelled", "Duplicate:duplicate", "To do:unstarted"})
 
 		// Each Asana task once, the one in two projects under the first.

@@ -6,9 +6,9 @@ export function mcpUrl(origin: string): string {
 /** The terminal commands that add the Orbit MCP server to each supported client, in the order docs/mcp.md shows them. */
 export function mcpClientCommands(url: string): { client: string; command: string; signIn: string }[] {
   return [
-    { client: 'Claude', command: `claude mcp add --scope user --transport http orbit ${url}`, signIn: 'Start Claude, enter /mcp, select orbit and authenticate.' },
-    { client: 'Codex', command: `codex mcp add orbit --url ${url}\ncodex mcp login orbit`, signIn: 'The login command opens Orbit in your browser.' },
-    { client: 'Grok', command: `grok mcp add --scope user --transport http orbit ${url}`, signIn: 'Start Grok, enter /mcps and authenticate.' },
+    { client: 'Claude', command: `claude mcp add --scope user --transport http circleai ${url}`, signIn: 'Start Claude, enter /mcp, select circleai and authenticate.' },
+    { client: 'Codex', command: `codex mcp add circleai --url ${url}\ncodex mcp login circleai`, signIn: 'The login command opens CircleAI in your browser.' },
+    { client: 'Grok', command: `grok mcp add --scope user --transport http circleai ${url}`, signIn: 'Start Grok, enter /mcps and authenticate.' },
   ]
 }
 

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Release notes flow: who does each step</title>
+<style>
+  :root { --ink:#1a1d23; --muted:#5b6270; --line:#dde1e8; --bg:#fff; --soft:#f5f7fa; --accent:#2F56C8; --warn:#9a5b00; --bad:#b3261e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width:1120px; margin:0 auto; padding:32px 24px 48px; }
+  h1 { font-size:22px; margin:0 0 4px; font-weight:600; }
+  h2 { font-size:16px; margin:32px 0 12px; font-weight:600; }
+  p.lead { color:var(--muted); margin:0 0 24px; max-width:70ch; }
+  .flow { display:grid; grid-template-columns:repeat(6, 1fr); gap:12px; }
+  .step { border:1px solid var(--line); border-radius:10px; padding:12px; background:var(--bg); display:flex; flex-direction:column; gap:8px; }
+  .step .n { font-size:12px; color:var(--muted); }
+  .step h3 { margin:0; font-size:14px; font-weight:600; }
+  .step p { margin:0; font-size:13px; color:var(--muted); }
+  .chip { display:inline-block; font-size:12px; border:1px solid var(--line); border-radius:6px; padding:1px 8px; background:var(--soft); color:var(--ink); }
+  .chip.accent { border-color:var(--accent); color:var(--accent); background:#fff; }
+  .chip.warn { border-color:var(--warn); color:var(--warn); background:#fff; }
+  .chip.bad { border-color:var(--bad); color:var(--bad); background:#fff; }
+  .state { font-size:12px; color:var(--muted); margin-top:auto; padding-top:8px; border-top:1px solid var(--line); }
+  .optional { border-style:dashed; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-weight:600; background:var(--soft); }
+  .legend { display:flex; gap:16px; flex-wrap:wrap; color:var(--muted); font-size:13px; margin:12px 0 0; }
+  .public { border:1px solid var(--accent); border-radius:10px; padding:12px 16px; margin-top:16px; background:#fff; }
+  .public b { color:var(--accent); }
+  @media (max-width:1000px) { .flow { grid-template-columns:repeat(3, 1fr); } }
+  @media (max-width:640px) { .flow { grid-template-columns:1fr; } main { padding:20px 16px 32px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Release notes: who does each step</h1>
+  <p class="lead">Draft, review, approve, publish, update and retract. The dashed step is a setting that is off by default. The first build covers draft, publish, update and retract; review and approve come later.</p>
+
+  <div class="flow">
+    <section class="step">
+      <span class="n">Step 1</span>
+      <h3>Draft</h3>
+      <p>Draft from the release's done tasks, add manual lines, optional AI lines marked until accepted.</p>
+      <div><span class="chip accent">Lead</span> <span class="chip">Manager</span> <span class="chip">Admin</span> <span class="chip">Owner</span></div>
+      <div class="state">Status: draft. Hidden from the public.</div>
+    </section>
+    <section class="step">
+      <span class="n">Step 2</span>
+      <h3>Edit and preview</h3>
+      <p>Rewrite lines in plain words, set title, summary, kind tags, image and alt text. Check the public preview and checklist.</p>
+      <div><span class="chip accent">Lead</span> <span class="chip">Manager</span></div>
+      <div class="state">Status: draft. Version text set here.</div>
+    </section>
+    <section class="step optional">
+      <span class="n">Step 3 (setting)</span>
+      <h3>Review</h3>
+      <p>Author sends for review. A second person reads the preview and the privacy checklist.</p>
+      <div><span class="chip warn">Admin</span> <span class="chip warn">Owner</span></div>
+      <div class="state">Status: in review. Not the author.</div>
+    </section>
+    <section class="step optional">
+      <span class="n">Step 4 (setting)</span>
+      <h3>Approve</h3>
+      <p>Approve, or return with a comment. Approval records who and when.</p>
+      <div><span class="chip warn">Admin</span> <span class="chip warn">Owner</span></div>
+      <div class="state">Status: in review, approved.</div>
+    </section>
+    <section class="step">
+      <span class="n">Step 5</span>
+      <h3>Publish</h3>
+      <p>Press Publish. The page, the feeds and the "What's new" dot update at once. An event row is written.</p>
+      <div><span class="chip accent">Lead</span> <span class="chip">Manager</span> <span class="chip">Admin</span> <span class="chip">Owner</span></div>
+      <div class="state">Status: published. Public at its link.</div>
+    </section>
+    <section class="step">
+      <span class="n">Step 6</span>
+      <h3>Update or retract</h3>
+      <p>Update: edit, keep a revision, show "Updated on a date". Retract: link stays, shows a withdrawn notice and a reason.</p>
+      <div><span class="chip">Manager</span> <span class="chip">Admin</span> <span class="chip">Owner</span></div>
+      <div><span class="chip bad">Retract: admin and owner only</span></div>
+      <div class="state">Status: published, updated or withdrawn.</div>
+    </section>
+  </div>
+  <p class="legend"><span><span class="chip accent">Lead</span> named release lead</span><span><span class="chip warn">Setting</span> needed only when review is on</span><span><span class="chip bad">Restricted</span> owner and admin</span></p>
+
+  <h2>Versions shown on a note</h2>
+  <div class="public">
+    <b>Hosted</b> 2027.1.2 &nbsp; (calendar, for what we run) &nbsp; | &nbsp;
+    <b>Self-host</b> v1.4.0 &nbsp; (semver, for what you install) &nbsp; | &nbsp;
+    <b>Project release</b> stays inside the workspace and never becomes a public version.
+  </div>
+
+  <h2>Who can do what</h2>
+  <table>
+    <thead><tr><th>Action</th><th>Owner</th><th>Admin</th><th>Manager or lead</th><th>Member</th><th>Guest</th></tr></thead>
+    <tbody>
+      <tr><td>Draft and edit</td><td>Yes</td><td>Yes</td><td>Yes</td><td>No</td><td>No</td></tr>
+      <tr><td>Approve</td><td>Yes</td><td>Yes</td><td>Only if allowed, not author</td><td>No</td><td>No</td></tr>
+      <tr><td>Publish and update</td><td>Yes</td><td>Yes</td><td>Yes (after approval if review is on)</td><td>No</td><td>No</td></tr>
+      <tr><td>Unpublish</td><td>Yes</td><td>Yes</td><td>Yes</td><td>No</td><td>No</td></tr>
+      <tr><td>Retract, restore revision, delete</td><td>Yes</td><td>Yes</td><td>No</td><td>No</td><td>No</td></tr>
+    </tbody>
+  </table>
+</main>
+</body>
+</html>

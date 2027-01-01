@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { queryKeys } from '@/api/queryKeys'
+import { setLanguage } from '@/features/circleai/i18n'
 import { ProfilePage } from './ProfilePage'
 
 const originalFetch = globalThis.fetch
@@ -218,4 +219,14 @@ test('the root account has no delete button', () => {
   const { view } = setup(undefined, { me: { ...user, root: true } })
   expect(view.getByText('The root account cannot be deleted.')).toBeTruthy()
   expect(view.queryAllByRole('button', { name: 'Delete account' })).toHaveLength(0)
+})
+
+test('Account settings switch the language and remember the choice', async () => {
+  localStorage.removeItem('circleai.language.chosen')
+  const { view } = setup()
+  await userEvent.click(await view.findByRole('button', { name: 'Tiếng Việt' }))
+  expect(localStorage.getItem('circleai.language')).toBe('vi')
+  expect(localStorage.getItem('circleai.language.chosen')).toBe('1')
+  setLanguage('en')
+  localStorage.removeItem('circleai.language.chosen')
 })

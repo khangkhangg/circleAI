@@ -24,6 +24,7 @@ import { isDisabledPath, useDisabledFeatures } from '@/lib/features'
 import { useMailEnabled } from '@/features/mail/enabled'
 import { orbitLinks } from '@/features/circleai/shell/orbitLinks'
 import { ActivityBell } from './ActivityBell'
+import { WhatsNew } from './WhatsNew'
 import { SettingsAreaLinks } from './SidebarNav'
 import { settingsAreaOf } from '@/features/settings/settingsNav'
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router'
@@ -191,14 +192,19 @@ function Frame({ live, onSearch }: { live: ReturnType<typeof useWorkspaceEvents>
           accountMenu: accountMenu(false),
           railAccountMenu: accountMenu(true),
           links: orbitLinks(disabled, mail),
-          bell: disabled.includes('bell') ? null : <ActivityBell unread={Boolean(data.unread)} />,
+          bell: disabled.includes('bell') ? null : (
+            <>
+              <ActivityBell unread={Boolean(data.unread)} />
+              <WhatsNew />
+            </>
+          ),
         }}
         panelOpen={pathname === '/inbox' || /^\/tasks\/[^/]+$/.test(pathname)}
         header={
           <>
           {/* D7: the recording bar sits above the page header */}
           <RecordStatus />
-          <div className="max-md:hidden">
+          <div>
               <ProjectBar expected={activeProject} loading={projectList.isPending} project={project}>
                 {(project) => (
                   <>{page === 'memory' || (page === 'ask' && aiOff) ? (

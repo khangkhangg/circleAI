@@ -224,7 +224,7 @@ test('a project with no docs still has the Docs filter, and "New note" offers al
   renderWithWorkspace(<Routes><Route path="/projects/:projectId/notes" element={<NotesPage />} /></Routes>, { path: '/projects/p1/notes' })
   expect(await screen.findByText('Docs 0')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'New note' }))
-  for (const name of ['Record a meeting', 'Upload a recording', 'Write a doc']) expect(await screen.findByRole('menuitem', { name })).toBeTruthy()
+  for (const name of ['Record a meeting', 'Upload a recording', 'Write a doc in Docs']) expect(await screen.findByRole('menuitem', { name })).toBeTruthy()
 })
 
 test('the processing bar tells the minutes left once the server has measured its speed', async () => {
@@ -287,7 +287,7 @@ test('"Write a doc" in a project with no doc space makes the space first', async
   await screen.findByText('Docs 0')
   await waitFor(() => expect(calls.some((call) => call.includes('teamspaces'))).toBe(true))
   fireEvent.click(screen.getByRole('button', { name: 'New note' }))
-  fireEvent.click(await screen.findByRole('menuitem', { name: 'Write a doc' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Write a doc in Docs' }))
   await waitFor(() => expect(calls.some((call) => call.startsWith('POST') && call.includes('teamspaces'))).toBe(true))
 })
 
@@ -309,6 +309,12 @@ test('the task panel lists the properties as label and value rows, as the full p
   expect(await screen.findByText('Priority')).toBeTruthy()
   expect(screen.getByText('Labels')).toBeTruthy()
   expect(screen.getByRole('heading', { name: /Comments/ }).className).toContain('font-semibold')
+})
+
+test('each property button carries its value as a description (E2E-10)', async () => {
+  openItem([item({ priority: 'high' })], [[/\/statuses/, { items: [{ id: 'open', name: 'Open', category: 'unstarted' }], next_cursor: null }]])
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Priority' }).getAttribute('aria-description')).toBe('High'))
+  expect(screen.getByRole('button', { name: 'Status' }).getAttribute('aria-description')).toBe('Open')
 })
 
 test('the keys S and P open the status and priority pickers of the open task', async () => {

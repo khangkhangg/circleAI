@@ -27,7 +27,7 @@ const (
 var DefaultStatuses = [...]struct{ Name, Color, Category string }{
 	{"Backlog", "#8b8f98", "unstarted"},
 	{"Todo", "#8b8f98", "unstarted"},
-	{"In Progress", "#f2c94c", "started"},
+	{"In progress", "#f2c94c", "started"},
 	{"Done", "#4cb782", "completed"},
 	{"Cancelled", "#8b8f98", "cancelled"},
 	{"Duplicate", "#8b8f98", "duplicate"},
@@ -117,10 +117,22 @@ func (s *Store) CreateProject(ctx context.Context, workspaceID, actorID id.ID, n
 	return s.CreateProjectWithID(ctx, id.New(), workspaceID, actorID, name, key, color, private, requestID, now)
 }
 
+// ProjectDetails is the optional description and lead of a new project.
+type ProjectDetails struct {
+	Description string
+	LeadID      *id.ID
+}
+
 // CreateProjectWithID is create_project under a caller-chosen id (an import records it before creating). A
 // private project starts with its creator as the only member; the creator manages the project.
 func (s *Store) CreateProjectWithID(ctx context.Context, projectID, workspaceID, actorID id.ID, name, key, color string,
 	private bool, requestID string, now timestamp.Millis) (ProjectRecord, error) {
+	return s.CreateProjectWithDetails(ctx, projectID, workspaceID, actorID, name, key, color, private, ProjectDetails{}, requestID, now)
+}
+
+// CreateProjectWithDetails is CreateProjectWithID with a description and a lead.
+func (s *Store) CreateProjectWithDetails(ctx context.Context, projectID, workspaceID, actorID id.ID, name, key, color string,
+	private bool, details ProjectDetails, requestID string, now timestamp.Millis) (ProjectRecord, error) {
 	tx, err := s.db.ImmediateTransaction(ctx)
 	if err != nil {
 		return ProjectRecord{}, err
@@ -129,9 +141,14 @@ func (s *Store) CreateProjectWithID(ctx context.Context, projectID, workspaceID,
 	if _, err := access.Require(ctx, tx, workspaceID, actorID); err != nil {
 		return ProjectRecord{}, err
 	}
+	if details.LeadID != nil {
+		if err := validateMember(ctx, tx, workspaceID, *details.LeadID, "lead_id"); err != nil {
+			return ProjectRecord{}, err
+		}
+	}
 	_, err = tx.ExecContext(ctx, "INSERT INTO projects (id, workspace_id, name, project_key, color, private, version, "+
-		"created_at, updated_at, created_by) VALUES ($1, $2, $3, $4, $5, $6, 0, $7, $8, $9)",
-		projectID, workspaceID, name, key, color, boolFlag(private), now, now, actorID)
+		"created_at, updated_at, created_by, description, lead_id) VALUES ($1, $2, $3, $4, $5, $6, 0, $7, $8, $9, $10, $11)",
+		projectID, workspaceID, name, key, color, boolFlag(private), now, now, actorID, details.Description, details.LeadID)
 	if db.IsUniqueViolation(err) {
 		return ProjectRecord{}, ErrConflict
 	}
@@ -157,7 +174,7 @@ func (s *Store) CreateProjectWithID(ctx context.Context, projectID, workspaceID,
 		return ProjectRecord{}, err
 	}
 	return ProjectRecord{ID: projectID, WorkspaceID: workspaceID, Name: name, Key: key, Color: color,
-		AutoCloseParent: true, AutoCloseSubIssues: true, Private: private, CreatedAt: now, UpdatedAt: now}, nil
+		AutoCloseParent: true, AutoCloseSubIssues: true, Private: private, Description: details.Description, LeadID: details.LeadID, CreatedAt: now, UpdatedAt: now}, nil
 }
 
 func insertDefaultStatuses(ctx context.Context, q db.Querier, workspaceID, projectID id.ID, now timestamp.Millis) error {
@@ -177,6 +194,10 @@ type ProjectChanges struct {
 	AutoCloseSubIssues *bool
 	// Making a project private adds the caller to its members.
 	Private *bool
+	// Description nil keeps it. SetLead replaces the lead with LeadID (nil clears it).
+	Description *string
+	SetLead     bool
+	LeadID      *id.ID
 }
 
 // optionalFlag binds an optional bool as a 0/1 BIGINT or NULL.
@@ -210,13 +231,20 @@ func (s *Store) UpdateProject(ctx context.Context, workspaceID, projectID, actor
 	if err := checkVersion(expectedVersion, current.Version, current); err != nil {
 		return ProjectRecord{}, err
 	}
+	if changes.SetLead && changes.LeadID != nil {
+		if err := validateMember(ctx, tx, workspaceID, *changes.LeadID, "lead_id"); err != nil {
+			return ProjectRecord{}, err
+		}
+	}
 	result, err := tx.ExecContext(ctx, "UPDATE projects SET name = $1, project_key = $2, color = $3, "+
 		"auto_close_parent = COALESCE($4, auto_close_parent), "+
 		"auto_close_sub_issues = COALESCE($5, auto_close_sub_issues), "+
-		"private = COALESCE($6, private), version = version + 1, updated_at = $7 "+
+		"private = COALESCE($6, private), description = COALESCE($11, description), "+
+		"lead_id = CASE WHEN $12 = 1 THEN $13 ELSE lead_id END, version = version + 1, updated_at = $7 "+
 		"WHERE id = $8 AND workspace_id = $9 AND deleted_at IS NULL AND version = $10",
 		name, key, color, optionalFlag(changes.AutoCloseParent), optionalFlag(changes.AutoCloseSubIssues),
-		optionalFlag(changes.Private), now, projectID, workspaceID, int64(expectedVersion))
+		optionalFlag(changes.Private), now, projectID, workspaceID, int64(expectedVersion),
+		changes.Description, boolFlag(changes.SetLead), changes.LeadID)
 	if db.IsUniqueViolation(err) {
 		return ProjectRecord{}, ErrConflict
 	}
@@ -259,6 +287,12 @@ func (s *Store) UpdateProject(ctx context.Context, workspaceID, projectID, actor
 	}
 	if changes.AutoCloseSubIssues != nil {
 		updated.AutoCloseSubIssues = *changes.AutoCloseSubIssues
+	}
+	if changes.Description != nil {
+		updated.Description = *changes.Description
+	}
+	if changes.SetLead {
+		updated.LeadID = changes.LeadID
 	}
 	updated.Version, updated.UpdatedAt = current.Version+1, now
 	return updated, nil

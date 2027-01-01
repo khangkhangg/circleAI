@@ -225,3 +225,9 @@ test('the left nav lists the sections and links to Intake forms', async () => {
   const link = await screen.findByRole('link', { name: 'Intake forms' });
   expect(link.getAttribute('href')).toBe('/tasks/projects/project-1/settings/intake');
 });
+
+test('settings shows a skeleton at once while the project loads (E2E-08)', () => {
+  renderSettings('general')
+  expect(screen.getByLabelText('Loading')).toBeTruthy()
+  expect(screen.queryByText('Loading project')).toBeNull()
+})

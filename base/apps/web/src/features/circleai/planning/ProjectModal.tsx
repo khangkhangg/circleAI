@@ -42,7 +42,7 @@ export function ProjectModal({ row, onClose }: { row: ProjectFacts; onClose: () 
               <div key={item.id} className="flex flex-col gap-1 border-b border-border py-2">
                 <p className="text-sm font-medium">{item.name}</p>
                 <ResultRows results={item.key_results} />
-                <Link to={`/objectives?objective=${item.id}`} className="self-start text-sm text-primary underline">{t('Open objective')}</Link>
+                <Link to={`/objectives?objective=${item.id}`} className="self-start text-sm text-primary underline touch:inline-flex touch:min-h-11 touch:items-center">{t('Open objective')}</Link>
               </div>
             ))}
           </div>

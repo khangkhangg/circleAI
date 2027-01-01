@@ -14,6 +14,7 @@ import { createHttpChatClient } from './httpClient'
 import { reportConnection } from '@/lib/connection'
 import { CustomEmojiContext, NO_CUSTOM_EMOJI } from '@/lib/customEmojiContext'
 import { claimLocalCache, trimMedia, withinTime } from '@/lib/localCache'
+import { persistPlanningCache, restorePlanningCache } from '@/features/circleai/planning/planningCache'
 import { forgetConversation, persistChatCache, restoreChatCache } from './persist'
 import { clearTyping, noteTyping, resetLiveStore, setConnectionStatus } from './liveStore'
 
@@ -77,12 +78,14 @@ export function ChatProvider({
   useEffect(() => {
     if (!copy || !currentUserId) return
     let active = true
-    void withinTime(claimLocalCache(currentUserId).then(() => restoreChatCache(queryClient, workspaceId))).then(() => active && setRestored(copy))
+    void withinTime(claimLocalCache(currentUserId).then(() => Promise.all([restoreChatCache(queryClient, workspaceId), restorePlanningCache(queryClient, workspaceId)]))).then(() => active && setRestored(copy))
     void trimMedia().catch(() => {})
-    const stop = persistChatCache(queryClient, workspaceId)
+    const stopChat = persistChatCache(queryClient, workspaceId)
+    const stopPlanning = persistPlanningCache(queryClient, workspaceId)
     return () => {
       active = false
-      stop()
+      stopChat()
+      stopPlanning()
     }
   }, [copy, currentUserId, queryClient, workspaceId])
   const client = enabled && currentUserId && restored === copy ? clientFor(workspaceId, currentUserId, queryClient) : null

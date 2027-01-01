@@ -39,7 +39,7 @@ const (
 var defaultStatuses = [...][3]string{
 	{"Backlog", "#8b8f98", "unstarted"},
 	{"Todo", "#8b8f98", "unstarted"},
-	{"In Progress", "#f2c94c", "started"},
+	{"In progress", "#f2c94c", "started"},
 	{"Done", "#4cb782", "completed"},
 	{"Cancelled", "#8b8f98", "cancelled"},
 	{"Duplicate", "#8b8f98", "duplicate"},

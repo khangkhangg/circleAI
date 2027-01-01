@@ -12,6 +12,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { EmptyState } from '@/components/common/EmptyState'
+import { Skeleton } from '@/features/circleai/components/states'
 import { Pane, PaneHeader, PaneTitle } from '@/components/common/Pane'
 import { InfoTip } from '@/components/common/InfoTip'
 import { UnsavedBar } from '@/components/common/UnsavedBar'
@@ -107,7 +108,7 @@ export function ProjectSettingsPage() {
   if (projectId && (section ? !page : !phone)) return <Navigate to={phone ? `/tasks/projects/${projectId}/settings` : projectSettingsPath(projectId, 'general')} replace />
 
   if (projectsQuery.isPending || statusQuery.isPending || tasksQuery.isPending) {
-    return <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background"><Pane><EmptyState icon={SquareCheck} title={t('Loading project')} description={t('Loading persisted project settings.')} /></Pane></div>
+    return <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background"><Pane><Skeleton /></Pane></div>
   }
   if (loadFailed(projectsQuery) || loadFailed(statusQuery) || loadFailed(tasksQuery)) {
     return <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background"><Pane><EmptyState icon={SquareCheck} title={t('Project unavailable')} description={t('The server could not load this project.')} /></Pane></div>

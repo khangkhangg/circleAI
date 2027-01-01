@@ -1225,3 +1225,12 @@ html[lang='vi'] .rank-col { width: 3.5rem; }
     }
   }
 }
+
+/* R3: the What's new popover, as wide as the bell popover and never wider than the screen. */
+@utility whats-new-pop {
+  width: min(380px, calc(100vw - 24px));
+}
+
+@utility whats-new-list {
+  max-height: min(420px, calc(100dvh - 160px));
+}

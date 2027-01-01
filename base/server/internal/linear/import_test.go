@@ -315,7 +315,7 @@ func TestImportsTeamsWithStatesIssuesCommentsFilesAndRelations(t *testing.T) {
 			eng, ops), [][]string{{"Engineering", "ENG"}, {"Ops", "OPS"}})
 		same(t, "same names (and Canceled) reuse the defaults; In Review is new",
 			h.rows("SELECT name, category FROM task_statuses WHERE project_id = $1 ORDER BY position, id", eng),
-			[][]string{{"Backlog", "unstarted"}, {"Todo", "unstarted"}, {"In Progress", "started"},
+			[][]string{{"Backlog", "unstarted"}, {"Todo", "unstarted"}, {"In progress", "started"},
 				{"Done", "completed"}, {"Cancelled", "cancelled"}, {"Duplicate", "duplicate"}, {"In Review", "started"}})
 		same(t, "review color", h.strings("SELECT color FROM task_statuses WHERE project_id = $1 AND name = 'In Review'",
 			eng), []string{"#0f783c"})

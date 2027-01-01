@@ -3,8 +3,9 @@ const DAY = 86_400_000
 const days = (n: number) => tn(n, '{count} day', '{count} days')
 
 /** What the top of the roadmap says about the last milestone and the current one. */
-export function roadmapLines(project: string, groups: { name?: string; due?: string; done: number; total: number }[], today: string, { late, waiting = 0, proposed }: { late?: { title: string; pushes: number }; waiting?: number; proposed?: string } = {}) {
-  const due = groups.flatMap((group) => (group.due ? [group.due] : [])).sort().at(-1)
+export function roadmapLines(project: string, groups: { name?: string; due?: string; done: number; total: number }[], today: string, { late, waiting = 0, proposed, launch }: { late?: { title: string; pushes: number }; waiting?: number; proposed?: string; launch?: string } = {}) {
+  // the project launch date wins over the last milestone, so Home and Roadmap agree
+  const due = launch || groups.flatMap((group) => (group.due ? [group.due] : [])).sort().at(-1)
   const left = due ? Math.round((Date.parse(due) - Date.parse(today)) / DAY) : 0
   const current = groups.find((group) => group.name && group.done < group.total)
   const done = groups.reduce((sum, group) => sum + group.done, 0)

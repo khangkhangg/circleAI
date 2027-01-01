@@ -84,7 +84,7 @@ export function Field({ label, value, options, onPick, disabled, hint }: {
   return (
     <PropRow label={label} hint={hint}>
       <SearchPicker
-        trigger={<Button variant="ghost" aria-label={label} disabled={disabled} className={PROP_VALUE}>{shown?.[2]}<span className="truncate">{shown?.[1]}</span><Caret /></Button>}
+        trigger={<Button variant="ghost" aria-label={label} aria-description={shown?.[1]} disabled={disabled} className={PROP_VALUE}>{shown?.[2]}<span className="truncate">{shown?.[1]}</span><Caret /></Button>}
         label={label}
         placeholder={t('Search')}
         emptyText={t('No matches.')}
@@ -354,7 +354,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
     return (
       <PropRow label={name} hint={shortcutText(key)}>
         <SearchPicker
-          trigger={<Button variant="ghost" aria-label={name} title={t('Shortcut: {key}', { key })} disabled={guest} className={PROP_VALUE}>{shown?.icon}<span className="truncate">{shown?.label}</span><Caret /></Button>}
+          trigger={<Button variant="ghost" aria-label={name} aria-description={shown?.label} title={t('Shortcut: {key}', { key })} disabled={guest} className={PROP_VALUE}>{shown?.icon}<span className="truncate">{shown?.label}</span><Caret /></Button>}
           label={name}
           placeholder={t('Search')}
           emptyText={t('No matches.')}
@@ -383,7 +383,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
   const ownerField = (
     <PropRow label={t('Owner')} hint={shortcutText('A')}>
       <SearchPicker
-        trigger={<Button variant="ghost" aria-label={t('Owner')} title={t('Shortcut: {key}', { key: 'A' })} disabled={guest} className={PROP_VALUE}>{ownerName ? <Avatar name={ownerName} /> : null}<span className="truncate">{ownerName ?? t('No owner')}</span><Caret /></Button>}
+        trigger={<Button variant="ghost" aria-label={t('Owner')} aria-description={ownerName} title={t('Shortcut: {key}', { key: 'A' })} disabled={guest} className={PROP_VALUE}>{ownerName ? <Avatar name={ownerName} /> : null}<span className="truncate">{ownerName ?? t('No owner')}</span><Caret /></Button>}
         label={t('Owner')}
         placeholder={t('Find a person')}
         emptyText={t('No one matches.')}
@@ -415,7 +415,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
         labelIds={shownIds}
         labels={shownLabels}
         onChange={(ids) => set({ label_ids: [...ids, ...hiddenIds] })}
-        trigger={<Button variant="ghost" aria-label={t('Labels')} title={t('Shortcut: {key}', { key: 'L' })} disabled={guest} className={PROP_VALUE}><span className="flex min-w-0 flex-wrap items-center gap-x-2">{(labelRows.length && labelRows.map((label) => <span key={label.id} className="inline-flex min-w-0 items-center gap-1"><ColorDot color={label.color} /><span className="truncate">{displayKitName(label.name)}</span></span>)) || (labelIds.length ? noLabels : t('No labels'))}</span><Caret /></Button>}
+        trigger={<Button variant="ghost" aria-label={t('Labels')} aria-description={labelRows.map((label) => displayKitName(label.name)).join(', ') || undefined} title={t('Shortcut: {key}', { key: 'L' })} disabled={guest} className={PROP_VALUE}><span className="flex min-w-0 flex-wrap items-center gap-x-2">{(labelRows.length && labelRows.map((label) => <span key={label.id} className="inline-flex min-w-0 items-center gap-1"><ColorDot color={label.color} /><span className="truncate">{displayKitName(label.name)}</span></span>)) || (labelIds.length ? noLabels : t('No labels'))}</span><Caret /></Button>}
       />
     </PropRow>
   )

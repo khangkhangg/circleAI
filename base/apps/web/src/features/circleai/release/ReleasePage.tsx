@@ -12,6 +12,7 @@ import { Avatar } from '../components/labels'
 import { CheckIcon, CloseIcon, TodoIcon } from '../shell/icons'
 import { Blockers } from './Blockers'
 import { ReleaseScope } from './ReleaseScope'
+import { ReleaseNotes } from './ReleaseNotes'
 import { Input } from '@/components/ui/input'
 import { useQualityKit } from '@/features/tasks/useQualityKit'
 import { dayTime, fullDay, stampDays } from './dayTime'
@@ -80,7 +81,9 @@ function SignerRow({ person, onSign }: { person: Signer; onSign: (vote: 'go' | '
 export function ReleasePage() {
   const { projectId = '' } = useParams()
   const { workspace } = useWorkspace()
-  const [releaseId, setReleaseId] = useState<string | undefined>(useSearchParams()[0].get('release') ?? undefined)
+  const [query] = useSearchParams()
+  const [releaseId, setReleaseId] = useState<string | undefined>(query.get('release') ?? undefined)
+  const notesTab = query.get('tab') === 'notes'
   const found = useRelease(workspace.id, projectId, true, releaseId)
   const act = useReleaseAction(workspace.id, projectId)
   const kit = useQualityKit(projectId)
@@ -106,6 +109,11 @@ export function ReleasePage() {
             {t('Open project settings')}
           </Link>
         ) : null}
+        {manager ? (
+          <Button className="self-start" disabled={kit.busy} onClick={() => void kit.run().then(() => found.refetch())}>
+            {t('Turn on release tracking')}
+          </Button>
+        ) : null}
       </div>
     )
   if (!gate.verdict) return <Navigate to={`/projects/${projectId}/home`} replace />
@@ -118,6 +126,25 @@ export function ReleasePage() {
   const build = gate.tests?.build || gate.saved_build
   const title = build ? t('Release gate, build {build}', { build }) : t('Release gate')
   const buildInput = gate.can_set_signers ? (gate.tests?.build && gate.tests.build !== gate.saved_build ? <p className="flex items-center gap-2 text-sm text-muted-foreground">{t('Build')}<span className="text-foreground">{gate.tests.build}</span><span className="text-xs">{t('Build from the Test matrix')}</span></p> : <BuildField key={gate.saved_build} saved={gate.saved_build} onSave={(build) => run('build', { build: build.trim() })} />) : null
+  const tabs = (
+    <nav aria-label={t('Release sections')} className="flex gap-4 border-b border-border text-sm">
+      {[['', t('Gate')], ['notes', t('Notes')]].map(([id, label]) => (
+        <Link key={id} to={`?${new URLSearchParams({ ...(releaseId ? { release: releaseId } : {}), ...(id ? { tab: id } : {}) })}`} aria-current={(id === 'notes') === notesTab ? 'page' : undefined}
+          className={`-mb-px border-b-2 px-1 py-2 ${(id === 'notes') === notesTab ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>{label}</Link>
+      ))}
+    </nav>
+  )
+  if (notesTab) {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-6">
+        <div className="mx-auto flex w-full max-w-240 flex-col gap-6">
+          <PageTitle>{title}</PageTitle>
+          {tabs}
+          {gate.release ? <ReleaseNotes projectId={projectId} releaseId={gate.release.id} releaseName={gate.release.name} projectName={gate.project} /> : <p className="text-sm text-muted-foreground">{t('Pick a release to write its notes.')}</p>}
+        </div>
+      </div>
+    )
+  }
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-6">
       <div className="mx-auto flex w-full max-w-240 flex-col gap-6">
@@ -128,6 +155,7 @@ export function ReleasePage() {
         </div>
         <p className="text-sm text-muted-foreground">{[gate.project && (gate.launch ? t('{project}, Launch {date}.', { project: gate.project, date: fullDay(gate.launch) }) : `${gate.project}.`), t('Checks read live counts from tasks, bugs and tests.'), t('Snapshot of {when}.', { when: dayTime(gate.checked_at) })].filter(Boolean).join(' ')}</p>
           {lacksLabel && !manager ? <p className="text-xs text-muted-foreground">{t('Some quality labels are missing. An owner or admin can add them in Settings, Fields.')}</p> : null}
+        {tabs}
         <ReleaseScope workspaceId={workspace.id} projectId={projectId} gate={gate} manager={manager} onSelect={(id) => setReleaseId(id || undefined)} />
         <div className="flex flex-wrap items-center gap-3 rounded-md bg-sunken px-4 py-3 text-sm">
           <VerdictChip state={verdict.state} />

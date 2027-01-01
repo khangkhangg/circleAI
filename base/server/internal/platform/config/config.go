@@ -37,6 +37,8 @@ const (
 	uploadsMaxRequestBytesEnv = "ORBIT_UPLOAD_MAX_REQUEST_BYTES"
 	metricsListenEnv          = "ORBIT_METRICS_LISTEN"
 	updateCheckEnv            = "ORBIT_UPDATE_CHECK"
+	publicChangelogEnv        = "ORBIT_PUBLIC_CHANGELOG"
+	publicChangelogWSEnv      = "ORBIT_PUBLIC_CHANGELOG_WORKSPACE"
 	rateLimitsEnvPrefix       = "ORBIT_RATE_LIMIT_"
 	appKeyEnv                 = "ORBIT_APP_KEY"
 	appKeyFileEnv             = "ORBIT_APP_KEY_FILE"
@@ -107,6 +109,10 @@ type Config struct {
 	Instance InstanceConfig
 	// ORBIT_UPDATE_CHECK=false.
 	NoUpdateCheck bool
+	// ORBIT_PUBLIC_CHANGELOG=true serves the published release notes of the workspace named by
+	// ORBIT_PUBLIC_CHANGELOG_WORKSPACE at /changelog, without a login.
+	PublicChangelog          bool
+	PublicChangelogWorkspace string
 }
 
 // Default is the configuration before the environment is applied.
@@ -789,6 +795,10 @@ func applyEnvironment(config *Config, env map[string]string) error {
 			config.Uploads.MaxRequestBytes, err = parseEnv(key, value, parseUint[uint64])
 		case metricsListenEnv:
 			config.Metrics.Listen, err = parseEnv(key, value, parseSocketAddr)
+		case publicChangelogEnv:
+			config.PublicChangelog, err = parseEnv(key, value, parseBool)
+		case publicChangelogWSEnv:
+			config.PublicChangelogWorkspace = trimmed
 		case updateCheckEnv:
 			var on bool
 			on, err = parseEnv(key, value, parseBool)

@@ -35,7 +35,7 @@ export function BackupsCard() {
   const failed = report?.checks.find((check) => !check.ok)
   const when = report && new Date().toLocaleTimeString()
   return (
-    <SettingsCard title={t('Backups')} description={t('Nightly copies of the service database. Orbit’s own data needs its own backup, see the docs.')}>
+    <SettingsCard title={t('Backups')} description={t('Nightly copies of the service database. CircleAI’s own data needs its own backup, see the docs.')}>
       {list.data === null ? (
         <p className="text-sm text-muted-foreground">{t('Backups are off. Ask whoever runs the server to turn them on. No copies are made until then.')}</p>
       ) : (

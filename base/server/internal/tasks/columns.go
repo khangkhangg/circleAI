@@ -376,7 +376,7 @@ func recurrenceFromJSON(text *string) *TaskRecurrence {
 // live lists, "COALESCE(restore_project_key, project_key) AS project_key" where trashed projects show (their key
 // was freed and is kept in restore_project_key).
 func projectColumns(key string) string {
-	return "id, workspace_id, name, " + key + ", color, auto_close_parent, auto_close_sub_issues, private, version, " +
+	return "id, workspace_id, name, " + key + ", color, auto_close_parent, auto_close_sub_issues, private, description, lead_id, version, " +
 		"deleted_at, created_at, updated_at, " +
 		"(SELECT updated_at FROM project_icons WHERE project_icons.project_id = projects.id) AS icon_updated_at"
 }
@@ -393,7 +393,7 @@ func scanProject(scan func(dest ...any) error) (ProjectRecord, error) {
 		deletedAt, iconUpdatedAt                *int64
 	)
 	if err := scan(&p.ID, &p.WorkspaceID, &p.Name, &p.Key, &p.Color, &autoCloseParent, &autoCloseSubs, &private,
-		&version, &deletedAt, &p.CreatedAt, &p.UpdatedAt, &iconUpdatedAt); err != nil {
+		&p.Description, &p.LeadID, &version, &deletedAt, &p.CreatedAt, &p.UpdatedAt, &iconUpdatedAt); err != nil {
 		return ProjectRecord{}, err
 	}
 	p.AutoCloseParent, p.AutoCloseSubIssues, p.Private = bool(autoCloseParent), bool(autoCloseSubs), bool(private)

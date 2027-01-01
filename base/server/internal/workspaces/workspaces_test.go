@@ -597,7 +597,7 @@ func TestWorkspaceCreationInstallsTheDefaultProjectAndWorkflow(t *testing.T) {
 			}
 			names = append(names, name)
 		}
-		if strings.Join(names, ",") != "Backlog,Todo,In Progress,Done,Cancelled,Duplicate" {
+		if strings.Join(names, ",") != "Backlog,Todo,In progress,Done,Cancelled,Duplicate" {
 			t.Fatalf("statuses: %v", names)
 		}
 	})

@@ -1,10 +1,28 @@
 # GAPS status C2 (GAPS.md lines 7120-7797, 7910-8242, 8940-9735), 31 Dec
 
+## Refresh 2 Jan 2027
+
+Checked against the current working tree (includes unpushed work), not git HEAD. Code was only read, nothing was changed or run. Each row that changed is marked in its table: the Status cell is new and the Evidence cell ends with `2 Jan:` and the reason. Rows with no `2 Jan:` note keep their 31 Dec status and evidence. The old UNCLEAR status is now OPEN (needs Pi, browser, model key or a second person). BY DESIGN counts as WONT. NEEDS OWNER means the row waits for a decision, a key or an action only the owner can make.
+
+Builders GB, GA2, GC1, GC2 and H1-H4 (1 Jan, in GAPS.md lines 10550 to 10720) found many rows already built. I re-checked each claim I used by reading the named file.
+
+| Status | Before (31 Dec) | After (2 Jan) |
+|---|---|---|
+| DONE | 41 | 49 |
+| PARTLY | 24 | 24 |
+| OPEN | 51 | 36 |
+| NEEDS OWNER | 0 | 7 |
+| WONT | 3 | 3 |
+| Rows counted | 119 | 119 |
+
+Rows with a malformed status cell are not counted. The Top lists further down are from 31 Dec and are out of date. The open work is in `GAPS-REMAINING-2-Jan.md`.
+
+
 Read-only check on HEAD e698eee. No browser, no Pi, no edits. Paths are under `base/apps/web/src` (`W/`), `service/circleai` (`S/`) or `base/server` (`G/`). This file skips rows that B already lists and rows that only passed.
 
 I read all three ranges. Pass rows were skipped. Open rows were checked in code with grep, so "OPEN" means "I found no change", not "I proved it fails".
 
-## Counts
+## Counts (31 Dec, before the refresh)
 
 | Status | Rows (grouped) |
 |---|---|
@@ -26,15 +44,15 @@ I read all three ranges. Pass rows were skipped. Open rows were checked in code 
 | UE07 | "..." at rest on Workload | DONE | `data-row-menu`, Pi PASS b427388 | |
 | N5-23 | Template chips go on typing | WONT | owner kept chips 29 Dec (7704) | |
 | N5-21 | Rank on one-project read | DONE | Pi PASS 344825b | |
-| 7788 | Project Home "Rank 322 of 1" | UNCLEAR | `S/portfolio.py` rank fix was for the panel, Home not rechecked | S, Pi |
+| 7788 | Project Home "Rank 322 of 1" | OPEN | `S/portfolio.py` rank fix was for the panel, Home not rechecked 2 Jan: needs Pi, browser, key or a second person (was UNCLEAR) | S, Pi |
 | 7789 | Delete team has no Undo | PARTLY | `settings/components/TeamsCard.tsx:35` now asks first (danger confirm). No Undo | S |
 | 7790 | Workload old rows stay 5 s after team pick | OPEN | no fix noted | S |
 | 7791 | Key result title cut to 120 px with panel | PARTLY | gap fixed (R4-01), still ellipsis at narrow list | S |
 | 7793 | Feature "Done" at 5 of 6 tasks, label cut | OPEN | no fix noted | S |
 | 7794 | "Remove member" indented 12 px | OPEN | no fix noted | S |
-| 7795 | Decision peek not in URL | OPEN | no `?decision=` found | S |
-| S3-14 and test data | Old `PW test` projects slow lists | OPEN | data on the Pi, owner clean-up | S, owner |
-| UK05, UM09, UH17, UI18 | Need hover, blocker ticket, read-only role | UNCLEAR | not testable in Neo | S, Pi |
+| 7795 | Decision peek not in URL | DONE | no `?decision=` found 2 Jan: decisions/DecisionsPage.tsx keeps ?decision= in the address | S |
+| S3-14 and test data | Old `PW test` projects slow lists | NEEDS OWNER | data on the Pi, owner clean-up 2 Jan: owner cleans Pi data | S, owner |
+| UK05, UM09, UH17, UI18 | Need hover, blocker ticket, read-only role | OPEN | not testable in Neo 2 Jan: needs Pi, browser, key or a second person (was UNCLEAR) | S, Pi |
 
 ## 2. Neo and Playwright 30 Dec, projects, work, docs, chat (7910-8242)
 
@@ -43,29 +61,29 @@ I read all three ranges. Pass rows were skipped. Open rows were checked in code 
 | F1, F13 | Ticket Type field | DONE | Type with Task, Story, Bug, Test, Epic, Decision after Set up quality (8241) | |
 | F2 | Preset milestones shown before create | OPEN | no change found | S |
 | F3, F22 | One task count rule (sub-tasks) | OPEN | Home 14 vs Roadmap 12 not changed | M, owner: do sub-tasks count |
-| F4 | Chat opens on last channel, Project on New channel | PARTLY | Project field done (8240). Open on last channel not found | S |
+| F4 | Chat opens on last channel, Project on New channel | DONE | Project field done (8240). Open on last channel not found 2 Jan: chat getLastOpenedConversation used in ChatPage.tsx | S |
 | F5, F6 | Add people chips shift list, mention reorders words | OPEN | no fix noted | S each |
 | F7 | Owner picker "Over" vs 0/10 in project | OPEN | no fix noted | S |
 | F8 | Priority picker order | OPEN | no fix noted | S |
 | F9 | Caret leaves editor after page link, hotkeys fire | PARTLY | `W/features/docs/editor/PageEditor.tsx:85,94` trailing paragraph. Shortcuts ignore keys in dialogs (BX). Click below table still failed at 60f3033 (9689) | S, Pi |
 | F10, UL18, docs title clip | Title line-height and growth | DONE | ResizeObserver (AV), Pi PASS 168 px at 255 chars | |
-| F11 | `@` picker shows e-mail | UNCLEAR | pages path line done (BX), people rows not rechecked | S |
-| F12 | Notes empty copy says upload only | OPEN | no change found | S |
+| F11 | `@` picker shows e-mail | OPEN | pages path line done (BX), people rows not rechecked 2 Jan: needs Pi, browser, key or a second person (was UNCLEAR) | S |
+| F12 | Notes empty copy says upload only | DONE | no change found 2 Jan: Notes empty page names templates (GC2) | S |
 | F14 | Project at 100 percent cannot read complete | DONE | `planning/ProjectPanel.tsx` "Complete project" and "Reopen project", Pi PASS ea6e142 | |
 | F15, F18 | KR with no target takes a check-in, shows Missed | PARTLY | `planning/CheckInPage.tsx:77` "Set a target first" with test. Panel Start row and "Missed" with no target not shown fixed | M, none |
 | F16 | Last task done collapses group, circle opens menu | OPEN | no fix noted | S |
 | F19 | Duplicate error toasts block composer | OPEN | no dedupe found | S |
 | F20 | KR inline edit eats digits, Done after refresh | OPEN | no fix noted | S |
 | F21 | Complete project | DONE | see F14 | |
-| F23 | Warn when Done with open blocker | OPEN | no code found (grep of Done and blocker) | M, owner: warn or block |
+| F23 | Warn when Done with open blocker | NEEDS OWNER | no code found (grep of Done and blocker) 2 Jan: warn or block is an owner call | M, owner: warn or block |
 | F24 | Bulk Done writes 14 activity lines | OPEN | no change | S |
 | F25 | Insights repeated alert, "of 50" | DONE | `planning/InsightsPage.tsx:147` single `summary` | |
 | F26 | Archived channel pane blank | DONE | `chat/components/ConversationView.tsx:206` banner | |
-| UG21 | Member sees Delete task | OPEN | `useMessageActions.ts` only covers messages. No task rule. Go not built | M, Go | 
+| UG21 | Member sees Delete task | NEEDS OWNER | `useMessageActions.ts` only covers messages. No task rule. Go not built 2 Jan: owner ruling, then Go | M, Go |
 | UD05, UD18 | 98 x 40 buttons on Home at 390 | OPEN | not located | S |
-| NF35 | Gone guest page link | OPEN | `guest/GuestIntakePage.tsx:31` EmptyState, no link | S |
+| NF35 | Gone guest page link | DONE | `guest/GuestIntakePage.tsx:31` EmptyState, no link 2 Jan: guest/GuestIntakePage.tsx PublicGone, GuestIntakeGone.test.tsx | S |
 | UE13 | Touch size on Objectives, lists | DONE | `components/okr.tsx:63-66` `touch:min-w-11`, `components/lists.tsx:115` `touch:w-11` | |
-| Tickets 390 title cut | Ticket title cut to one letter | UNCLEAR | `intake/ticketsPeek.test.tsx:71`, not seen on Pi | S, Pi |
+| Tickets 390 title cut | Ticket title cut to one letter | OPEN | `intake/ticketsPeek.test.tsx:71`, not seen on Pi 2 Jan: needs Pi, browser, key or a second person (was UNCLEAR) | S, Pi |
 | Phone panel head, no Back, crumb cut | Task and KR panel head | PARTLY | PD13 pass by screenshot, crumbs still cut | S |
 | Docs: Tab in last cell | adds a row | DONE | `PageEditor.tsx`, `tabCompletion.ts`, Pi PASS 6abc02a | |
 | Docs: table 100 percent | width | PARTLY | `index.css` rule, 96 percent seen at 6abc02a (9156) | S |
@@ -100,7 +118,7 @@ I read all three ranges. Pass rows were skipped. Open rows were checked in code 
 | Team filter on Projects | | DONE | `S/portfolio.py` team param, Pi PASS ea6e142 | |
 | Quality setup Before and After table | | OPEN | no change | S |
 | Settings URL highlights Work | | OPEN | no change | S |
-| Status names "In Progress" Title Case | | OPEN | `G/internal/tasks/meta_projects.go:30`, `G/cmd/orbit/seed.go:42` | S, owner: change seeds and old projects |
+| Status names "In Progress" Title Case |  | NEEDS OWNER | `G/internal/tasks/meta_projects.go:30`, `G/cmd/orbit/seed.go:42` 2 Jan: change Go seeds and old projects, owner call | S, owner: change seeds and old projects |
 | Layout diag UE13 chevrons, UA02 | | DONE | see UE13 above, UA02 PARTLY | |
 | Doc tab title, Workload tab title | | DONE | Pi PASS | |
 
@@ -110,7 +128,7 @@ I read all three ranges. Pass rows were skipped. Open rows were checked in code 
 |---|---|---|---|---|
 | Header 1 | Filter labels "All objectives" | DONE | `planning/ObjectiveChips.tsx:81`, `ObjectivesFilters.tsx:42`, Pi PASS 60f3033 | |
 | Header 2a | Objective menu counts from all rows | DONE | `S/portfolio.py` objectives `projects` count (BB) | |
-| Header 2b | Menu sorted by count, 0 rows last | OPEN | no sort by count found in `planning/ObjectivePicker.tsx` | S |
+| Header 2b | Menu sorted by count, 0 rows last | DONE | no sort by count found in `planning/ObjectivePicker.tsx` 2 Jan: planning/ObjectiveChips.tsx order | S |
 | Header 2c | List shows loading while filter loads | DONE | "Updating..." Pi PASS (9679) | |
 | Header 2d | Filter row jumps 26 px when badge shows | OPEN | no change | S |
 | Header 3 | Lead avatar stack | PARTLY | `planning/LeadStack.tsx`, 6 px overlap, dim not seen (9677) | S |
@@ -139,14 +157,14 @@ I read all three ranges. Pass rows were skipped. Open rows were checked in code 
 | Release UD08 Open coverage | | DONE | `release/ReleasePage.test.tsx:182-184` | |
 | KR lower is better | | PARTLY | `planning/KeyResultPanel.tsx:622` hint when target below start. No explicit field | S, owner |
 | Voice 11 player shows length | | DONE | `notes/AudioPlayer.tsx:18,25` `preload=metadata`, sets length on load | |
-| Voice settings Ask mic | | OPEN | `settings/VoiceSettingsPage.tsx:269` comment: hidden until Ask has mic. No `getUserMedia` in `ask/` | L, owner |
-| Real speech to text | | UNCLEAR | `S/voice.py`, `S/transcript.py`, `service/tests/test_transcript.py`, `test_voice.py`, `docs/build/WHISPER-LOCAL-TEST-31-Dec.md` exist. No real model run recorded in my read | L, owner |
-| Go rich-text copy | | OPEN | `G/internal/collab/doc/blocknote.go` exists but colour and table loss not shown fixed | M, Go build |
-| Test plan template | | PARTLY | `docs/templates/qaTemplates.test.ts:9,70` pins headings, entry and exit, sign-off rows. Tables not confirmed | S |
-| Weekly quality summary in Inbox | | OPEN | `S/retention.py:91` calls `S/quality.py:586 weekly`, no Inbox item | M |
-| Nudge on blockers | | OPEN | no "Nudge" in `W/circleai/release` | S, owner |
-| Make private or Move a note | | OPEN | `notes/NotePage.tsx` only shows chip and delete | S |
-| Self-host audit leaks (CF) | Tailscale IP, key path tracked | OPEN | `e2e/playwright/run.sh:6`, `docs/build/GAPS.md` lines named in 9313 | S, owner before public release |
+| Voice settings Ask mic |  | PARTLY | `settings/VoiceSettingsPage.tsx:269` comment: hidden until Ask has mic. No `getUserMedia` in `ask/` 2 Jan: ask/AskMic.tsx exists; settings gate and real microphone run not checked | L, owner |
+| Real speech to text |  | NEEDS OWNER | `S/voice.py`, `S/transcript.py`, `service/tests/test_transcript.py`, `test_voice.py`, `docs/build/WHISPER-LOCAL-TEST-31-Dec.md` exist. No real model run recorded in my read 2 Jan: needs the model and key | L, owner |
+| Go rich-text copy |  | PARTLY | `G/internal/collab/doc/blocknote.go` exists but colour and table loss not shown fixed 2 Jan: blocknote.go handles colour; Go not compiled | M, Go build |
+| Test plan template |  | DONE | `docs/templates/qaTemplates.test.ts:9,70` pins headings, entry and exit, sign-off rows. Tables not confirmed 2 Jan: qaTemplates.test.ts | S |
+| Weekly quality summary in Inbox |  | DONE | `S/retention.py:91` calls `S/quality.py:586 weekly`, no Inbox item 2 Jan: inbox/InboxPage.tsx quality row | M |
+| Nudge on blockers |  | NEEDS OWNER | no "Nudge" in `W/circleai/release` 2 Jan: keep or drop Nudge | S, owner |
+| Make private or Move a note |  | DONE | `notes/NotePage.tsx` only shows chip and delete 2 Jan: notes/ChangeVisibility.tsx | S |
+| Self-host audit leaks (CF) | Tailscale IP, key path tracked | NEEDS OWNER | `e2e/playwright/run.sh:6`, `docs/build/GAPS.md` lines named in 9313 2 Jan: owner before public release | S, owner before public release |
 
 ## Top 15 OPEN, most valuable first
 

@@ -93,6 +93,9 @@ type projectBody struct {
 	Color string `json:"color"`
 	// Only the project's members see it; the creator becomes the first member. Absent: false.
 	Private bool `json:"private" default:""`
+	// Optional: what the project is for, and its lead (a member id).
+	Description string `json:"description" default:""`
+	LeadID      string `json:"lead_id" default:""`
 }
 
 type projectUpdateBody struct {
@@ -104,6 +107,22 @@ type projectUpdateBody struct {
 	AutoCloseParent    *bool `json:"auto_close_parent"`
 	AutoCloseSubIssues *bool `json:"auto_close_sub_issues"`
 	Private            *bool `json:"private"`
+	// Absent: unchanged. An empty lead_id clears the lead.
+	Description *string `json:"description"`
+	LeadID      *string `json:"lead_id"`
+}
+
+// projectDetail checks a project description (trimmed) and a lead id; an empty lead id is no lead.
+func projectDetail(description, lead string) (string, *id.ID, error) {
+	description, err := httpx.Bounded(strings.TrimSpace(description), 2_000, 8_000, "description")
+	if err != nil || lead == "" {
+		return description, nil, err
+	}
+	leadID, err := id.Parse(lead)
+	if err != nil {
+		return "", nil, httpx.Validation("lead_id")
+	}
+	return description, &leadID, nil
 }
 
 // projectFields is the checked name, key and color of a project body.
@@ -148,8 +167,12 @@ func (h *routes) createProject(c *httpx.Ctx) error {
 	if err != nil {
 		return err
 	}
-	record, err := h.store.CreateProject(c.Context(), workspaceID, actorID, name, key, colorValue, body.Private,
-		c.RequestID(), timestamp.Now())
+	description, lead, err := projectDetail(body.Description, body.LeadID)
+	if err != nil {
+		return err
+	}
+	record, err := h.store.CreateProjectWithDetails(c.Context(), id.New(), workspaceID, actorID, name, key, colorValue, body.Private,
+		ProjectDetails{Description: description, LeadID: lead}, c.RequestID(), timestamp.Now())
 	if err != nil {
 		return Problem(err)
 	}
@@ -169,8 +192,25 @@ func (h *routes) updateProject(c *httpx.Ctx) error {
 	if err != nil {
 		return err
 	}
-	record, err := h.store.UpdateProject(c.Context(), workspaceID, ids[0], actorID, name, key, colorValue,
-		ProjectChanges{AutoCloseParent: body.AutoCloseParent, AutoCloseSubIssues: body.AutoCloseSubIssues, Private: body.Private},
+	changes := ProjectChanges{AutoCloseParent: body.AutoCloseParent, AutoCloseSubIssues: body.AutoCloseSubIssues, Private: body.Private}
+	if body.Description != nil || body.LeadID != nil {
+		var description, lead string
+		if body.Description != nil {
+			description = *body.Description
+		}
+		if body.LeadID != nil {
+			lead = *body.LeadID
+		}
+		text, leadID, err := projectDetail(description, lead)
+		if err != nil {
+			return err
+		}
+		if body.Description != nil {
+			changes.Description = &text
+		}
+		changes.SetLead, changes.LeadID = body.LeadID != nil, leadID
+	}
+	record, err := h.store.UpdateProject(c.Context(), workspaceID, ids[0], actorID, name, key, colorValue, changes,
 		body.ExpectedVersion, c.RequestID(), timestamp.Now())
 	if err != nil {
 		return Problem(err)

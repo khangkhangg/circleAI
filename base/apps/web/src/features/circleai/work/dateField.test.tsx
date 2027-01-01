@@ -31,3 +31,11 @@ test('with no date set the popover has no No date button', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Due' }))
   expect(screen.queryByRole('button', { name: 'No date' })).toBeNull()
 })
+
+test('Enter in the typed date commits it', async () => {
+  const picked: string[] = []
+  render(<DateField label="Due" value={null} onPick={(day) => picked.push(day)} />)
+  await userEvent.click(screen.getByRole('button', { name: 'Due' }))
+  await userEvent.type(screen.getByPlaceholderText('Type a date'), '2027-02-12{Enter}')
+  expect(picked).toEqual(['2027-02-12'])
+})

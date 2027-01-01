@@ -14,6 +14,8 @@ import { MilestonePanel } from './MilestonePanel'
 import { Switch } from '@/components/ui/switch'
 import { useOff } from '../switches'
 import { useLinks, useProposed } from '../work/useLinks'
+import { useReleases } from '../release/api'
+import { launch } from '../home/home'
 import { EmptyState, LoadFailure, PageLoading, isMissing, MissingProject } from '../components/states'
 import { BlockedIcon } from '../shell/icons'
 import { chains, SCALES, useZoom, type Zoom } from '../work/timeline'
@@ -37,6 +39,7 @@ export function RoadmapPage() {
   const work = useWork(projectId)
   const links = useLinks(work.workspace.id, work.all, work.statuses)
   const proposed = useProposed(work.workspace.id, projectId)
+  const releases = useReleases(work.workspace.id, projectId)
   const linksOff = useOff(work.workspace.id).includes('task_links')
   const [only, setOnlyState] = useState(search.get('linked') === '1')
   const [zoom, setZoomState] = useZoom('circleai.roadmap-zoom', 'quarter')
@@ -87,7 +90,7 @@ export function RoadmapPage() {
 
   const current = groups.find((group) => group.milestone && group.done < group.total)
   const said = roadmapLines(work.project?.name ?? 'This project', groups.map((group) => ({ name: group.milestone?.name, due: group.milestone?.target_at?.slice(0, 10), done: group.done, total: group.total })), today, {
-    late: late ? { title: byId.get(late.id)?.title ?? '', pushes: late.pushes } : undefined,
+    launch: launch(releases.data?.releases ?? [], today)?.date, late: late ? { title: byId.get(late.id)?.title ?? '', pushes: late.pushes } : undefined,
     waiting: stuck.filter((task) => !links.some((link) => link.blocked === task.id)).length,
     proposed: proposed[current?.milestone?.name ?? ''],
   })

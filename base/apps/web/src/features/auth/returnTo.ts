@@ -22,3 +22,8 @@ export function loginPath(returnTo: string): string {
   const destination = loginDestination(returnTo)
   return destination === '/' ? '/login' : `/login?return_to=${encodeURIComponent(destination)}`
 }
+
+/** The sign-in links on the public changelog say `next`; the app's own redirects say `return_to`. */
+export function returnParam(params: URLSearchParams): string | null {
+  return params.get('return_to') ?? params.get('next')
+}

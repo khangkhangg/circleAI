@@ -30,3 +30,12 @@ test('a date that moved to next year shows the year and says next year', () => {
   fireEvent.change(screen.getByRole('textbox', { name: 'New date' }), { target: { value: 'dec 1' } })
   expect(screen.getByRole('status').textContent).toContain('2027 (next year)')
 })
+
+test('a typed "Feb 12" saves on Enter, the same on every date field', () => {
+  const onSave = mock()
+  render(<DateWords value={null} today={new Date('2026-12-16T12:00:00')} onSave={onSave} />)
+  const words = screen.getByRole('textbox', { name: 'New date' })
+  fireEvent.change(words, { target: { value: 'Feb 12' } })
+  fireEvent.keyDown(words, { key: 'Enter' })
+  expect(onSave.mock.calls[0][0]).toBe('2027-02-12')
+})

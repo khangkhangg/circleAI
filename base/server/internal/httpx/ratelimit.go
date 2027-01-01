@@ -369,6 +369,10 @@ func endpointClassOf(method, path string) (endpointClass, bool) {
 	case "/oauth/register", "/oauth/authorize", "/oauth/token", "/oauth/revoke":
 		return classAuthentication, true
 	}
+	// The public changelog has no login, so its pages and feeds are counted by client address.
+	if path == "/changelog" || strings.HasPrefix(path, "/changelog/") {
+		return classGeneral, true
+	}
 	// Before the rules below: their words (/session, /attachments, …) can be in any path that a client makes up.
 	if path == "/mcp" || path == "/api/public" || strings.HasPrefix(path, "/api/public/") {
 		return classTokenAPI, true

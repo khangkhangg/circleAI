@@ -6,7 +6,7 @@ import type { TaskStatusDef } from '@/features/tasks/api/models';
 import { Button } from '@/components/ui/button';
 import { cn } from 'cn';
 import { BoardItem, type CardData } from '../components/work';
-import { BlockedIcon, CheckIcon, PlusIcon } from '../shell/icons';
+import { BlockedIcon, CheckIcon, ChevronRightIcon, PlusIcon } from '../shell/icons';
 import { statusIcon } from '../shell/statusIcon';
 import { StatusMenu } from './useWork';
 import { t, tn } from '@/features/circleai/i18n'
@@ -69,6 +69,28 @@ export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen,
   const [said, setSaid] = useState('');
   const scroller = useRef<HTMLDivElement>(null)
   const hovered = useRef('')
+  const [more, setMore] = useState(0)
+
+  // columns whose right edge is past the scroller's, so the chip can say how many are out of sight
+  useEffect(() => {
+    const el = scroller.current
+    if (!el) return
+    const measure = () => {
+      const edge = el.getBoundingClientRect().right
+      const ids = new Set<string>()
+      el.querySelectorAll<HTMLElement>('[data-board-column]').forEach((column) => {
+        if (column.getBoundingClientRect().right > edge + 1) ids.add(column.dataset.boardColumn ?? '')
+      })
+      setMore(ids.size)
+    }
+    measure()
+    el.addEventListener('scroll', measure, { passive: true })
+    window.addEventListener('resize', measure)
+    return () => {
+      el.removeEventListener('scroll', measure)
+      window.removeEventListener('resize', measure)
+    }
+  }, [statuses, tasks, lanes])
   // A opens the owner picker of the card that has focus, else the one under the pointer, else the one ticked card
   useEffect(() => {
     if (!onAssign) return
@@ -212,6 +234,7 @@ export function BoardView({ statuses, tasks, card, emptyColumns, onMove, onOpen,
   const caption = lift && heldTask && dropLane && dropLane !== laneOf?.(heldTask) ? dropNote?.(heldTask, dropLane) : undefined;
   return (
     <div className="relative flex min-h-0 flex-1">
+      {more > 0 ? <Button variant="outline" size="sm" className="absolute right-2 top-2 z-30 shadow-float" onClick={() => scroller.current?.scrollTo({ left: scroller.current.scrollWidth, behavior: 'smooth' })} aria-label={tn(more, '{count} more column to the right', '{count} more columns to the right')}>{tn(more, '{count} more column', '{count} more columns')}<ChevronRightIcon className="size-4" /></Button> : null}
       <div ref={scroller} data-testid="board-scroll" className={cn(lanes ? 'flex min-h-0 flex-1 flex-col gap-2 overflow-auto pb-4' : 'flex min-h-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto pb-4', lift && 'select-none')}>
         {lanes ? <div aria-hidden className="hidden gap-3 sm:flex">{columns.map(({ status, column }) => <div key={status.id} className="min-w-65 flex-1 shrink-0 px-3 text-sm font-medium text-muted-foreground">{displayKitName(status.name)} <span className="tabular-nums">{headCount(column)}</span></div>)}</div> : null}
         {(lanes ?? [undefined]).map((lane) => {

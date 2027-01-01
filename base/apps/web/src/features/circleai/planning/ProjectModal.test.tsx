@@ -86,3 +86,9 @@ test('Review proposed date shows for a proposed milestone date and hides without
   const none = await open({ ...row, proposal: null, milestones: row.milestones.map((m) => ({ ...m, proposed: null })) } as ProjectFacts)
   expect(within(none).queryByText('Review proposed date')).toBeNull()
 })
+
+test('the Open objective link has a 44 px touch area', async () => {
+  const source = await Bun.file(new URL('./ProjectModal.tsx', import.meta.url)).text()
+  const line = source.split('\n').find((row) => row.includes("t('Open objective')")) ?? ''
+  expect(line).toContain('touch:min-h-11')
+})

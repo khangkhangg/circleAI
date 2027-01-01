@@ -10546,3 +10546,212 @@ Passed: create project from template, launch date, milestones add/edit date/dele
 | E2E-23 | Data left behind | n/a | Project is in trash (15 tasks), no "Delete forever" found for a project (Docs trash lists docs only). It still shows as an empty "Private" teamspace in Docs. Archived objective, release row and label `ux-test-design` remain. | medium | Add a project trash with Restore and Delete forever; remove the teamspace with the project. |
 
 Walbox rules checked: 3 comments (hard line break, E2E-01), date entry (E2E-02), counts (E2E-06), status words (E2E-11), server address (E2E-16), empty states (Context, Notes, Objectives follow "one sentence, one action"). Speed note: the Pi answered 429/busy never; slow loads are listed in E2E-09.
+
+## Builder H1 (1 Jan)
+
+Rows from "Neo end to end 1 Jan 2027". The tester used an older build, so each row was checked against the current code first.
+
+| Row | Result |
+|---|---|
+| E2E-01 | Done. Comment text had no `white-space` rule and showed the editor's hard break as a backslash. `CommentText` now turns backslash plus newline into a newline and renders with `whitespace-pre-wrap`. Test in `work/CommentText.test.tsx`. |
+| E2E-02 | Already fixed: `DateWords` (Home launch, milestone panel, roadmap, workload) and `DateField` (task panel) both commit a parsed date on Enter. Added locking tests ("Feb 12" in `MilestoneEdit.test.tsx`, Enter in `dateField.test.tsx`). Skipped: commit on blur, because blur fires before the Cancel and Save buttons and would save a date the person meant to cancel. Needs an owner call. |
+| E2E-03 | Done in the web app. The release page with tracking off now gives owners and admins a "Turn on release tracking" button, which runs the existing quality kit setup and reloads the page. Members see no button. Not changed: a launch date still creates a release row while tracking is off (service side, Go). Test in `ReleasePage.test.tsx`; Vietnamese line added. |
+| E2E-04 | Done. `roadmapLines` takes the project launch date (same `launch()` helper as Home) and uses it before the last milestone date. Test in `roadmap/headline.test.ts`. |
+
+Checks: `bunx tsc -b` clean; tests in home, roadmap, release, work (touched files) and vi pass.
+## Builder H2 (1 Jan)
+
+Done
+- E2E-05: Account settings (Profile page) has a Language card, English or Tiếng Việt. It uses the existing `circleai.language` key through `setLanguage`. It also sets `circleai.language.chosen`, and the workspace English switch sync skips when that is set, so it no longer overwrites a personal choice. Test in ProfilePage.test.tsx.
+- E2E-13: the Notes menu item is now "Write a doc in Docs" (honest rename, it still opens Docs). Test updated.
+
+Checked, already fixed in current code
+- E2E-12 first half: Notes "New from template" passes the project's docs space (`spaceId()`), so template docs no longer land in General. Titles come from the template.
+
+Skipped
+- E2E-12 grey "List" bullet placeholder: it is BlockNote's CSS hint in PageEditor.tsx, needs a design call on the wording or colour. Table Tab, task mention chip and restore toast: not started.
+- E2E-22: info row, no scroll problem found, 390 px tap targets not touched.
+
+## Builder H3 (1 Jan)
+
+Neo used an older build, so each row was checked against current code first.
+
+| Row | Result |
+|---|---|
+| E2E-06 task counts | Already fixed. Work, Home and Roadmap share one rule (top-level tasks of each group, sub-tasks and features not added, UA13). Locked by `work/work.test.ts` ("counts leave out features and sub-tasks", "Pi shape"). |
+| E2E-07 create form | "Who can open it" select already exists. Description and lead skipped: the project record and create body have no such fields, so it needs a server change and migration. |
+| E2E-08 settings skeleton | Done. Project settings shows the shared skeleton while the project loads (was a text empty state). Test in `ProjectSettingsPage.test.tsx`. The first-visit wait for the lazy chunk still shows the app loading screen. |
+| E2E-10 task panel | Done for names: each property button keeps its name and now has `aria-description` with its value (Status, Priority, Points, Owner, Labels, Feature, Milestone, dates). Changing the name itself broke 15 tests, so it was not done. Padding: the panel body already has `p-4`, no change. Test in `fixes.test.tsx`. |
+| E2E-11 status labels | Skipped. Status names are data (`In Progress` in the server defaults and existing workspaces), so sentence case needs a Go default change plus a data migration and Go test edits. Priority order is already Urgent, High, Medium, Low, None. |
+| E2E-14 objective Delete | Already fixed. The row menu has "Delete objective" with Undo. Locked by `objectiveDelete.test.tsx`. Not an open owner decision (that one is for tasks). |
+| E2E-15 add key result | Already fixed. New row shows at once (`addKeyResult.test.tsx`), a check-in toast with Undo exists (`objectivesV2.test.tsx`), Target accepts percent. |
+## Builder H4 (1 Jan)
+
+Rows E2E-17 to E2E-21 (phone, rail and board layout). Locking tests are in `base/apps/web/src/app/shell/phoneProjectBar.test.ts`.
+
+| id | status | change |
+|---|---|---|
+| E2E-17 | done | `AppShell.tsx` hid the project bar (Home, Roadmap, Notes tabs and New task) below 768 px with `max-md:hidden`; the wrapper no longer hides it. The group header title span wraps its chip under the name at phone width (`max-sm:flex-wrap` in `lists.tsx`). |
+| E2E-18 | done | Home title may take 2 lines at phone width (`max-sm:line-clamp-2` in `ProjectName.tsx`, still `truncate` above). Progress and launch date stack at phone width. The project tab row comes back with the E2E-17 fix. |
+| E2E-19 | done | Objective row wraps: title takes the full first line, owner, add and more controls sit under it at phone width. |
+| E2E-20 | done | Collapsed rail shows a small dot for Inbox and My tasks counts, no number. The number stays in the open sidebar. `sidebarCounts.test.tsx` updated. |
+| E2E-21 | partly | Board card title clamp moved to an inner span with `leading-normal`, so the padding no longer shows a clipped third line of Vietnamese text. Not done: a hint for the off-screen Cancelled column (needs scroll-edge state in `BoardView.tsx`). |
+
+Not checked in a browser (no Pi, no Neo in this run); the tests read class names, so the owner should confirm at 390 and 768.
+## Builder R1 (1 Jan)
+
+Release notes backend, from `docs/build/release-notes-public/03-contract.md`. The Go toolchain named in the brief was not installed, so nothing was compiled or run: run `go vet` and `go test ./server/internal/releasenotes/...` first.
+
+Done:
+- Migration `20270101000000_release_notes.sql` (SQLite and Postgres twin): `release_notes`, `release_note_items`, `release_note_seen`.
+- `internal/releasenotes/store.go`: `PublicEntry`, `ListPublished`, `GetPublished`, editor store, what's-new, `Slug`.
+- `internal/releasenotes/api.go`: editor routes, `/api/me/whats-new` (+ `/seen`), `/api/public/changelog`, `/changelog`, `/changelog/{slug}`, `/changelog/feed.xml`, `/changelog/feed.json`.
+- Config `ORBIT_PUBLIC_CHANGELOG` (off by default, public routes answer 404) and `ORBIT_PUBLIC_CHANGELOG_WORKSPACE` (the one workspace whose published notes are public; empty means none). `app/mount_releasenotes.go` mounts it.
+- Permissions: project managers (workspace owner or admin, or project manager) write and publish; others get 403, outsiders 404. Editing a published note sets the public "updated" date.
+- Rate limit: `/changelog` and below count as general per client address (`httpx/ratelimit.go`); `/api/public/changelog` is already in the token API class.
+- Tests in `releasenotes_test.go`, including the privacy test (private project name, key, ids, people, release id never appear in the JSON, page or feeds).
+
+Hand-off for R3 (page.go): `page_stub.go` only lets the package compile; delete it when `page.go` exists. R1 calls `RenderPage(entries, PageOptions{})`, `RenderEntry(*entry, PageOptions{})`, `RenderAtom(entries, origin)`, `RenderJSONFeed(entries, origin)` where origin is the public origin with no path (for example `https://host`), so R3 adds `/changelog` itself.
+
+Skipped (not built):
+- `POST .../draft-from-tasks`, AI drafts, second-person approval (`in_review` exists in the schema only): releases and tasks are not in the Go server, and the contract defers AI and approval.
+- "Release lead" permission: the release object is not in Go, so only managers and admins write.
+- Hard delete (admin only), image upload (`/changelog/img/<id>`; `image_url` accepts an https URL or that path), `PUBLIC_CHANGELOG_PATH`, guest-visibility switch for the what's-new button.
+- A full revision history: a published edit keeps only the latest text and the "updated" date.
+- OpenAPI entries: the routes use `HandleUndocumented` so `openapi_test.go` stays green.
+## Builder R3 (1 Jan)
+
+Done:
+- Go `base/server/internal/releasenotes/page.go` and `page_test.go`: `RenderPage`, `RenderEntry`, `RenderAtom`, `RenderJSONFeed` (7 tests pass). One self-contained HTML document with `html/template`, breakpoints 600, 900, 1280, 1680, filters, language links, canonical and Open Graph tags, and a script that swaps the header slot for Open CircleAI plus an account chip when `MeURL` answers 200, then shows the unread bar and dots from `GET /api/me/whats-new`.
+- Web `app/shell/WhatsNew.tsx` (+ test) beside the activity bell in `AppShell.tsx`: dot while unread, opening clears it and POSTs `{"all":true}`, Esc closes. Vietnamese lines at the end of `vi.ts`. Two `@utility` rules in `index.css`.
+- Login page and `AuthGate` honour `next` (same-origin only, `return_to` wins) through `returnParam` in `returnTo.ts`, with a test.
+
+Lead must know:
+- `PublicEntry`, `PublicItem`, `PublicImage` and `PageOptions` live in `page.go`. If R1 also defines `PublicEntry` in `types.go` or `store.go`, delete one copy (the field names and JSON tags follow 03-contract).
+- `PageOptions` is `{Lang, BaseURL, MeURL}`. R1 should pass `MeURL: "/api/v1/auth/me"` (the existing current-user endpoint).
+- The signed-out header links are `/login?next=/changelog` (or the entry path) and `/register`.
+
+Skipped: store.go, api.go, migrations, Release page Notes tab (R1 and R2 own them).
+## Builder R2 (1 Jan)
+
+Done: Notes tab on the Release page (`?tab=notes`), with `ReleaseNotes.tsx` and `notesApi.ts`. It has title and summary, English and Vietnamese switch with a fallback chip, kind-tagged lines (add, remove, reorder), Draft from tasks, image alt text, live preview, a Before you publish checklist, Save draft, Publish (disabled with the reason shown), Unpublish and the public URL. Tests in `ReleaseNotes.test.tsx`. Vietnamese lines are at the end of `vi.ts` under `// R2 1 Jan`.
+
+Assumptions to check against R1: the client calls `/api/projects/{id}/release-notes` directly (not the `/ai/workspaces` prefix); PATCH sends `title_*`, `summary_*`, `image_alt_en`, `image_alt_vi` and the full `items` array of `{kind,text_en,text_vi}`; create sends `{release_id,version,title_en,summary_en,items}`; `draft-from-tasks` is sent an empty body and returns a Note.
+
+Skipped: image upload (contract has no upload route), the `ai=true` draft (owner default: later), second-person approval (setting off).
+## Builder GC2 (1 Jan)
+
+Done:
+- Go `csvField` in `base/server/internal/workspaces/routes.go` now also quotes fields that start with a tab, a carriage return or a BOM. New `csv_field_test.go`. Not compiled here.
+- NF35: a closed guest form uses `PublicGone`, so it keeps the link to the home page. Test in `guest/GuestIntakeGone.test.tsx`.
+- F12: the empty Notes page now names templates as well as upload (English and Vietnamese).
+
+Already done in code, status file was stale: all-milestones route (`routes_meta.go` `milestones/query`, with test), objective menu order and empty toggle (`ObjectiveChips.tsx`), "Remove member" indent (`-ml-3`).
+
+Skipped: doc link href relative (`internalPath` in `lib/navigateBridge.ts` needs the origin prefix, so a relative href would open a new tab; needs a wider change), emoji search ranking (cannot reproduce without the data), Archive leaves page (the panel already closes; the page case is unclear), rows needing an owner decision or the Pi.
+## Builder GC1 (1 Jan)
+
+Source: `docs/build/GAPS-STATUS-C1-31-Dec.md`. The status file is older than the code, so most "open" rows were checked in the files first.
+
+Changed:
+- Go audit CSV: `csvField` in `base/server/internal/workspaces/routes.go` now quotes a leading tab or carriage return, and the header starts with a BOM. New `csv_field_test.go` (package `workspaces`). Not compiled here.
+
+Already fixed in code, no change needed (checked in the files, not on the Pi):
+- N4-07 stale chip: `BoardView.tsx` `IDLE_DAYS = 14`.
+- N11-07, N10-08 drag caption: `dropCaption` adds a last initial for two people with one first name. Locked by `work/gapsC1.test.ts`.
+- N12-05, N12-08: `whoHint` text and no repeated owner on lane cards (`BoardView.tsx`, `LoadStrip.tsx`).
+- UG04, UG14: `PANEL_HEADING` is 14 px and the feature panel puts Description above Comments. Locked by `gapsC1.test.ts` and `panelFixes.test.ts`.
+- UG09: no "This week" in the task due picker any more.
+- N5-09, N7-19: Inbox row buttons use `truncate`.
+- N2-03: the rail My tasks link has the open count in its label.
+- Project panel Final finding: `FinalFinding` has a `panel` mode (14 px heading, no date, no bar).
+- Backups 404: the real route is `/api/v1/admin/backups` (used by `AdminBackupsPage`). The old probe used a wrong path.
+
+Skipped:
+- N8-04 workload search over all projects needs a server search route.
+- Note page Ask tab, N7-22 icon, UL09, UL11, UL12, UF32, N10-03, N10-11, WG01: need a model call, an owner pick, a Pi check, or a server change.
+## Builder GB (1 Jan)
+
+Unit: docs/build/GAPS-STATUS-B-31-Dec.md (26 open, 14 partly). No code changed. I read the code at HEAD for each row below and found it already built, so the status file is out of date for these rows.
+
+Already done at HEAD (evidence in the code):
+- 7874 tab titles for Workload and docs: `app/shell/useDocumentTitle.ts` names both pages.
+- PD11 focus ring on the two project panel links: `planning/ProjectPanel.tsx` uses `focus-visible:shadow-focus`.
+- 7875 project delete Undo: `ProjectPanel.tsx` toast has an Undo action.
+- Voice 11 duration before Play: `notes/AudioPlayer.tsx` uses `preload="metadata"`.
+- RJ10 Test plan template with tables: `docs/templates/qaTemplates.test.ts`.
+- RJ15, UF27 scope summary line: `release/ReleaseScope.tsx` shows tasks in scope and outside.
+- UE22, UG10 Create more hint: `work/WorkPage.tsx`, `work/addRow.test.tsx`.
+- UE05 bolded palette match: `CommandPalette.tsx` uses `highlightSegments`.
+- UF24 launch date: `home/HomePage.tsx` shows "No launch date" and a set button.
+- OP02 at-risk clamp: `ObjectivesPage.tsx` uses `line-clamp-1` with a title.
+- UI07 Copy link: `ObjectivePanel.tsx`, `FinalFinding.tsx`.
+- UD12 required signers: `ReleasePage.tsx` has one picker and Save signers.
+- Voice 5 Make private or Move: `notes/ChangeVisibility.tsx`.
+- N4-08 untitled docs muted: `docs/components/DocTreeItem.tsx:158`.
+- 7877 import buttons: `import/ImportTasksCard.tsx` uses the outline variant.
+- UF15 member panel inputs at rest: `workload/MemberPanel.tsx` uses `border-transparent`.
+- UD07, UD08 matrix Result column and Open coverage: `docs/templates/matrix.ts`, `ReleasePage.test.tsx`.
+- N9 count line, 10146 My OKRs skeleton, 10145 optimistic remove: `AlignmentPage.tsx`, `MyOkrsPage.tsx`, `ObjectivesPage.tsx`.
+- R6-05, R6-06, R6-08: already settled in the Builder sections above (lines 8396, 8541, 8542).
+
+Skipped: UF07, UF11, UF08-UF10, UF13, UF17, UF19, UF21, UF23, UF31, UE16, UE17, UE09, UE14, UE15 need an owner choice or a Pi look, or I found no clear defect in the code. Go rows (DF4-DF7, BW) cannot be compiled here. Voice 2, 8, 9 need the owner's model and key.
+## Builder GA2 (1 Jan)
+
+Code read only. No code was changed, because every row in GAPS-STATUS-A-31-Dec.md that code reading can settle was already built after that file was written (HEAD 80eca7d8).
+
+Settled as DONE by code (stale OPEN or PARTLY in the status file):
+- Spam tab for public intake tickets: `intake/spamTab.tsx`, `intake/TicketsTab.tsx`.
+- "PRD" label on templated features: `work/ItemPage.tsx` (feature link row), tested in `work/doclines.test.ts`.
+- Rich comment composer on tasks: `work/ItemPage.tsx` uses `TaskCommentComposer`.
+- Feature counts from the API: `service/circleai/work.py` `feature_counts`.
+- Weekly check-in page: `planning/CheckInPage.tsx` (On track, At risk, Off track dots).
+- Scope line rename and delete in the UI: `home/ScopeSection.tsx`, tested in `ScopeSection.test.tsx`.
+- Add decision returns focus to its opener: `decisions/decisions.test.tsx:109`.
+- Only the lead or owner can accept (UNK-13): `service/tests/test_inbox.py:314,325` cover both 403 cases.
+- RJ17 sheet handle bar: `phoneTargets.test.ts:61` checks `data-slot="sheet-handle"`.
+- Doc trash, one path for confirm and Undo (182): marked fixed in the GAPS.md 1619 note.
+- Roadmap milestone delete: `roadmap/MilestonePanel.tsx:76`.
+- lazyT scan now covers features, components and app (806).
+- Add access is the quiet button and Add role the solid one on purpose: `RolesPage.test.tsx:172`.
+
+Skipped:
+- "Create a channel" and chat card kept in step with ticket moves (3359): needs an owner decision on a bot sender (GAPS.md 3949) and Go chat changes.
+- Monthly export and debate, Context AI proposals, 24-hour reminder mail rules, hosted sign-up, all UNCLEAR rows that need a browser, Pi, key, microphone, iPad or second member.
+## Builder GO1 2 Jan 2027
+
+Done:
+- E2E-11: the default status "In Progress" is now "In progress" in the three Go defaults (tasks, workspaces, orbit seed). Migration 20270101000001 renames existing rows in SQLite and Postgres, and skips a project that already has "In progress". Go tests that expected the old name are updated. Task key and status ids are unchanged.
+- E2E-07 (Go side): projects have an optional description and a lead (a workspace member). Migration 20270101000002 adds `projects.description` and `projects.lead_id`. Create and update accept `description` and `lead_id` (empty `lead_id` clears it), a lead who is not an active non-guest member gets 422. Test: TestProjectDescriptionAndLead.
+
+Not done:
+- E2E-07 web: the create project form and settings General still have no description or lead field. Left for a web builder.
+- E2E-03: releases and the "tracking is off" gate live in the Python service (service/circleai/releases.py, quality.tracking), not in Go. Refusing the row there would make the Home launch date button fail, so it needs the owner's choice (turn tracking on, or stop creating the row) plus a web change.
+
+Tests: go vet on server packages is clean except the Windows-only tools/diffharness. Passing: tasks (except the known relations test), workspaces, publicapi, mcp, tokenapi, taskimport, backupitems, taskfilter, db, integrations, github. The asana, linear and trello import tests fail on "imports notify nobody" both before and after this change.
+## Builder GO2 2 Jan 2027
+
+Rows: DF4, DF5, DF6, DF7, BW. Finding: the Go server already stores and returns task blocks without loss, so no server code changed.
+
+- Tasks keep `description_json` (blocks) next to `description` (Markdown). `SanitizeBlocksFor` keeps colours, highlight, merged cells (`colspan`, `colwidth`) and toggle children. New test `TestTaskBlocksKeepColoursTablesAndToggleNesting` (`base/server/internal/collab/doc/sanitize_lossless_test.go`) proves it and passes.
+- Web: the task editor saves blocks through collab. `RichField` passes `(markdown, blocks)` to `onSave` (`formatRoundTrip.test.tsx`), and Decisions (`why_json`), Key result (how) and Context (`text_json`, Python) already store them. The Note summary has no save, so it loses nothing.
+- DF5 (copy): the Markdown copy is the search copy and CommonMark has no colour or merge, so it stays lossy by design. The blocks are the lossless form.
+- DF7 (page export): the exporter already writes a merged cell as its span of empty cells and a database block as a link plus a table. Colour cannot go into Markdown.
+
+Skipped, needs an owner decision:
+- DF5 and DF7 colour in exports: an HTML `span`, or a `<stem>.blocks.json` file beside each `.md` in the ZIP. Both change the export format and the existing file-list tests.
+- DF6 page and database blocks in a task description: removed on purpose by the task policy (`keepKnownBlocks`), and a page-file image loses its URL because the task policy allows only its own attachments. Widening that is a security and design call.
+- BW all-milestones Go patch: needs a Go build and owner OK (status says so). Not touched.
+## Builder WB 2 Jan 2027
+
+Done
+- E2E-16: MCP commands now name the server `circleai` (was `orbit`), in `packages/api/src/mcp.ts`, the web Agentic page, the mobile page and vi.ts. The address already came from `window.location.origin`, so `localhost:5275` was the real origin of the dev session. Backups card says "CircleAI's own data".
+- E2E-21: the board shows a "N more columns" chip at the top right when columns are past the right edge (`work/BoardView.tsx`); it scrolls to the end. Tests in `BoardView.test.tsx`.
+- E2E-09 (web part only): `planning/planningCache.ts` keeps the last answer of every planning query in IndexedDB (owner-checked through the chat restore, cleared at sign-out) and seeds it on open, so Projects, My OKRs, Insights and Objectives show rows at once while the server answers. Wired in `ChatProvider.tsx`.
+- C1 UG16 "Serves alignment, Open objective 20 px": the link in `ProjectModal.tsx` now has a 44 px touch area (ProjectPanel had it already).
+
+Not done
+- E2E-09: the 30 s wait is the server rebuild (see COLD-PROJECTS-LOAD-PLAN-30-Dec.md options 1 to 3). The Context page uses its own query key, so it is not in the cache. Skeletons and the "Still working" hint already exist.
+- C1 "Final finding heading": `FinalFinding.tsx` already has a panel heading; row looks done.
+- C1/A "Doc trash confirm, two paths": `DocsPage.tsx` already routes through one `requestTrash`; row looks done.
+- Other OPEN rows are owner decisions, server work or need a Pi check; I did not reach the rest of the 10.

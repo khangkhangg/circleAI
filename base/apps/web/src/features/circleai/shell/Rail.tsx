@@ -2,7 +2,7 @@ import { useState, type ComponentType, type KeyboardEvent, type SVGProps } from 
 import { Link } from 'react-router'
 import { cn } from 'cn'
 import { DoneIcon, InboxIcon, PanelIcon, ProgressIcon, SearchIcon, TasksIcon, WarnIcon } from './icons'
-import { Avatar, countText, focusRing, type SidebarProps } from './Sidebar'
+import { Avatar, focusRing, type SidebarProps } from './Sidebar'
 import type { Project } from './model'
 import { t } from '@/features/circleai/i18n'
 import { useCommand } from '@/shortcuts/useCommand'
@@ -98,7 +98,7 @@ export function Rail({ role, user, links, inbox, myTasks, projects, activeProjec
   const link = (name: string, label: string, Icon: ComponentType<SVGProps<SVGSVGElement>>, count?: number) => (
     <Link to={`/${name}`} data-rail-projects={name === 'projects' ? '' : undefined} title={t(label)} aria-label={t(label)} aria-current={current === name ? 'page' : undefined} className={here(name)}>
       <Icon />
-      {count ? <span data-count-dot aria-hidden="true" className={cn('absolute right-0.5 top-0.5 min-w-4 rounded-full px-1 text-center text-xs font-medium leading-4 tabular-nums', name === 'inbox' ? 'bg-destructive text-white' : 'bg-hover text-muted-foreground')}>{countText(count)}</span> : null}
+      {count ? <span data-count-dot aria-hidden="true" className={cn('absolute right-1 top-1 size-2 rounded-full', name === 'inbox' ? 'bg-destructive' : 'bg-primary')} /> : null}
     </Link>
   )
   return (

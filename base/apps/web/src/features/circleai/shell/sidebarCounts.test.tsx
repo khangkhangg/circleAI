@@ -34,11 +34,12 @@ test('My tasks shows its count at 0 and caps at 999+', () => {
   view.unmount()
 })
 
-test('the collapsed rail shows the inbox and My tasks counts as numbers and keeps them in the name', () => {
+test('the collapsed rail shows the inbox and My tasks counts as a small dot, the number stays in the open sidebar', () => {
   const { container } = renderBoth()
   expect(container.querySelectorAll('nav [data-count-dot]').length).toBe(2)
-  expect(screen.getAllByText('3').length).toBe(2)
-  expect(screen.getAllByText('12').length).toBe(2)
+  expect(screen.getAllByText('3').length).toBe(1)
+  expect(container.querySelector('nav [data-count-dot]')?.textContent).toBe('')
+  expect(screen.getAllByText('12').length).toBe(1)
   expect(screen.getByRole('link', { name: /Inbox, 3/ })).toBeTruthy()
     expect(screen.getAllByRole('link', { name: /My tasks, 12 open/ }).length).toBe(2)
 })

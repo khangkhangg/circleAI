@@ -5,7 +5,7 @@ import { LoadingScreen } from '@/components/common/LoadingScreen'
 import { firstLoadFailed, serverBusy } from '@/lib/connection'
 import { authGateState, unavailableDetail } from './authState'
 import { currentUserQueryOptions, useCurrentUser, useSetupStatus } from './api'
-import { loginDestination, loginPath } from './returnTo'
+import { loginDestination, loginPath, returnParam } from './returnTo'
 import { clearBootHint } from '@/features/circleai/shell/bootHint'
 import { OrbitUnavailable } from '@/components/common/OrbitUnavailable'
 
@@ -36,7 +36,7 @@ const guestSessionClient = createApiClient()
 export function GuestGate() {
   const [params] = useSearchParams()
   const user = useQuery({ ...currentUserQueryOptions(guestSessionClient), retry: false })
-  if (user.data) return <Navigate to={loginDestination(params.get('return_to'))} replace />
+  if (user.data) return <Navigate to={loginDestination(returnParam(params))} replace />
   if (user.isPending) return <LoadingScreen />
   return <Outlet />
 }

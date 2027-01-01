@@ -89,7 +89,10 @@ test('a Done column that hides older cards says so in its header and with the co
 
 test('a card title is 44 px high under a coarse pointer', () => {
   render(<BoardView statuses={statuses} tasks={[task(0, 'open')]} card={(item) => ({ title: item.title, status: 'todo' }) as never} emptyColumns onOpen={() => {}} adding={() => null} />)
-  expect(screen.getByText('Task 0').className).toContain('touch:py-3')
+  expect(screen.getByText('Task 0').closest('button')?.className).toContain('touch:py-3')
+  // the clamp sits on an inner span so the button padding never shows a clipped third line
+  expect(screen.getByText('Task 0').className).toContain('line-clamp-2')
+  expect(screen.getByText('Task 0').className).toContain('leading-normal')
 })
 
 test('a column header says its tasks and points, and nothing extra without points', () => {
@@ -136,4 +139,24 @@ test('the board scrolls as one: no column list has its own vertical scroller', a
   const list = source.match(/<div data-board-list className="([^"]*)"/)?.[1] ?? 'missing'
   expect(list).not.toMatch(/overflow/)
   expect(source).toContain('min-w-65')
+})
+
+test('a chip counts the columns past the right edge and scrolls to them', () => {
+  const rect = Element.prototype.getBoundingClientRect
+  Element.prototype.getBoundingClientRect = function (this: Element) {
+    const column = this.getAttribute('data-board-column')
+    const right = this.getAttribute('data-testid') === 'board-scroll' ? 300 : column ? { open: 150, doing: 290, done: 430 }[column] ?? 0 : 0
+    return { left: 0, top: 0, width: right, height: 10, right, bottom: 10, x: 0, y: 0, toJSON: () => ({}) }
+  }
+  try {
+    show([task(0, 'open')])
+    expect(screen.getByRole('button', { name: '1 more column to the right' })).not.toBeNull()
+  } finally {
+    Element.prototype.getBoundingClientRect = rect
+  }
+})
+
+test('no chip when every column fits', () => {
+  show([task(0, 'open')])
+  expect(screen.queryByRole('button', { name: /more column/ })).toBeNull()
 })

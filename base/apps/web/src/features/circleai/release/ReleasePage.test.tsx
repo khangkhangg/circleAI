@@ -164,6 +164,15 @@ test('with tracking off the page says so and owners get a link to settings', asy
   expect(screen.getByText('Open project settings').getAttribute('href')).toBe('/tasks/projects/p1/settings')
 })
 
+test('with tracking off owners can turn it on from the page, members cannot', async () => {
+  show(requirement('pass', 'ok'), { tracking: false }, 'owner')
+  expect(await screen.findByRole('button', { name: 'Turn on release tracking' })).toBeTruthy()
+  cleanup()
+  show(requirement('pass', 'ok'), { tracking: false }, 'member')
+  await screen.findByText('Release tracking is off for this project.')
+  expect(screen.queryByRole('button', { name: 'Turn on release tracking' })).toBeNull()
+})
+
 test('the service answers 404 while tracking is off: the page stays on /release and says so', async () => {
   globalThis.fetch = (async () => Response.json({ error: 'Not found' }, { status: 404 })) as unknown as typeof fetch
   renderWithWorkspace(<Routes><Route path="/projects/:projectId/release" element={<ReleasePage />} /><Route path="/projects/:projectId/home" element={<p>HOME</p>} /></Routes>, { role: 'owner', path: '/projects/p1/release' })

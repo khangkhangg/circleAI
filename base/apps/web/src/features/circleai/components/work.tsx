@@ -257,7 +257,7 @@ export function BoardItem({ card, onOpen, onStatus, selected, className, titleCl
     <div onClick={onOpen} className={cn('flex min-h-14 w-full flex-col gap-1 rounded-lg border p-2.5 text-left', selected ? 'border-primary bg-selected' : 'border-border bg-surface', onOpen && 'cursor-pointer hover-fine:hover:border-control-edge', className)}>
       <div className="flex items-start gap-1">
         {statusSlot ?? <StatusButton status={card.status} onClick={onStatus} />}
-        <button type="button" data-card-title className={cn('line-clamp-2 min-w-0 flex-1 rounded-sm py-1 text-left touch:py-3', focusRing, card.status === 'done' && 'text-muted-foreground', titleClass)}>{card.title}</button>
+        <button type="button" data-card-title className={cn('min-w-0 flex-1 rounded-sm py-1 text-left touch:py-3', focusRing, card.status === 'done' && 'text-muted-foreground', titleClass)}><span className="line-clamp-2 leading-normal">{card.title}</span></button>
         {card.ai ? <span className="shrink-0"><AiBadge /></span> : null}
         {card.priority ? <span className="flex min-h-control items-center gap-1 text-xs text-muted-foreground">{card.priority}</span> : null}
       </div>

@@ -165,7 +165,7 @@ func TestProjectKeysTrashRestoreAndPurge(t *testing.T) {
 		}
 		path := f.base + "/projects/" + project["id"].(string)
 		statuses := metaItems(t, f.member.must(200, "GET", path+"/statuses", nil))
-		if got := strings.Join(metaField[string](t, statuses, "name"), ","); got != "Backlog,Todo,In Progress,Done,Cancelled,Duplicate" {
+		if got := strings.Join(metaField[string](t, statuses, "name"), ","); got != "Backlog,Todo,In progress,Done,Cancelled,Duplicate" {
 			t.Fatalf("default statuses: %s", got)
 		}
 		f.owner.problem(409, "task_conflict", "POST", f.base+"/projects", map[string]any{"name": "Other", "key": "eng_1", "color": "#000000"})
@@ -213,6 +213,25 @@ func TestProjectKeysTrashRestoreAndPurge(t *testing.T) {
 
 // A private project answers like a missing one to members who are not listed; listing and unlisting changes that,
 // and making a project private lists whoever did it.
+func TestProjectDescriptionAndLead(t *testing.T) {
+	testdb.EachBackend(t, func(t *testing.T, database *db.Database) {
+		f := metaSetup(t, database)
+		project := f.owner.must(201, "POST", f.base+"/projects", map[string]any{"name": "Eng", "key": "ENG", "color": "#000000",
+			"description": " Ship the app ", "lead_id": f.adminID.String()})
+		if project["description"] != "Ship the app" || project["lead_id"] != f.adminID.String() {
+			t.Fatalf("create: %v", project)
+		}
+		f.owner.problem(422, "validation_failed", "POST", f.base+"/projects", map[string]any{"name": "Bad", "key": "BAD", "color": "#000000",
+			"lead_id": f.guestID.String()})
+		path := f.base + "/projects/" + project["id"].(string)
+		patched := f.owner.must(200, "PATCH", path, map[string]any{"name": "Eng", "key": "ENG", "color": "#000000",
+			"expected_version": project["version"], "description": "", "lead_id": ""})
+		if patched["description"] != "" || patched["lead_id"] != nil {
+			t.Fatalf("clear: %v", patched)
+		}
+	})
+}
+
 func TestPrivateProjectMembers(t *testing.T) {
 	testdb.EachBackend(t, func(t *testing.T, database *db.Database) {
 		f := metaSetup(t, database)

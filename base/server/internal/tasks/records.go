@@ -45,6 +45,9 @@ type ProjectRecord struct {
 	// Close open sub-issues when their parent closes (rule B).
 	AutoCloseSubIssues bool `json:"auto_close_sub_issues"`
 	Private            bool `json:"private"`
+	// What the project is for, and who leads it (a workspace member); empty and null when unset.
+	Description string `json:"description"`
+	LeadID      *id.ID `json:"lead_id"`
 	// The project's own icon image, when it has one (ProjectIconURL).
 	IconURL   *string           `json:"icon_url"`
 	Version   uint64            `json:"version"`

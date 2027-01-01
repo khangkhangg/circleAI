@@ -32,7 +32,7 @@ export function GuestIntakePage() {
   if (found.isError) return <PublicGone title={t('This form does not exist')} sentence={t('The link may be wrong, or the form was taken down.')} />;
   if (!found.data) return <Skeleton rows={4} />;
   const form = found.data;
-  if (form.closed_at) return <EmptyState locked title={t('This form is closed')} sentence={t('It is not taking reports right now.')} />;
+  if (form.closed_at) return <PublicGone title={t('This form is closed')} sentence={t('It is not taking reports right now.')} />;
   if (code) {
     return <EmptyState title={t('Thank you')} sentence={t('Your ticket is {code}. The project team reads it in their Inbox.', { code })} action={<Link to={`/guest/${token}`} className="text-sm underline">{t('Back to the project')}</Link>} />;
   }

@@ -3,6 +3,8 @@ import { vi } from './vi'
 
 // shortcut: one copy of the last language for the whole browser, so a first paint matches; it is corrected once the workspace answers
 const KEPT = 'circleai.language'
+/** Set when the person picks a language themselves; the workspace switch then stops overriding it. */
+export const CHOSEN = 'circleai.language.chosen'
 let language: 'en' | 'vi' = (() => { try { return globalThis.localStorage?.getItem(KEPT) === 'vi' ? 'vi' : 'en' } catch { return 'en' } })()
 const listeners = new Set<() => void>()
 

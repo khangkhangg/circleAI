@@ -53,7 +53,7 @@ export function McpCards({ tokens }: { tokens: ReactNode }) {
               <Text className="text-xs text-muted-foreground">{entry.signIn}</Text>
             </View>
           ))}
-          <Text className="text-xs text-muted-foreground">For a remote server, run claude mcp login orbit --no-browser or codex mcp login orbit --no-browser. Open the printed link in your browser, select “Client runs on a remote server”, then copy the callback URL into your terminal.</Text>
+          <Text className="text-xs text-muted-foreground">For a remote server, run claude mcp login circleai --no-browser or codex mcp login circleai --no-browser. Open the printed link in your browser, select “Client runs on a remote server”, then copy the callback URL into your terminal.</Text>
           <Text className="text-xs text-muted-foreground">{tokens}</Text>
         </View>
       </SettingsCard>

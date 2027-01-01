@@ -81,7 +81,7 @@ export function NotesPage() {
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={() => record.open()}>{t('Record a meeting')}</DropdownMenuItem>
         <DropdownMenuItem onClick={() => navigate(`/notes/upload${projectId ? `?project=${projectId}` : ''}`)}>{t('Upload a recording')}</DropdownMenuItem>
-        <DropdownMenuItem onClick={writeDoc}>{t('Write a doc')}</DropdownMenuItem>
+        <DropdownMenuItem onClick={writeDoc}>{t('Write a doc in Docs')}</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -95,7 +95,7 @@ export function NotesPage() {
   if (notes.isError) return <LoadFailure error={notes.error as Error} onRetry={() => void notes.refetch()} />
   if (!notes.data) return <PageLoading title={t('Notes')}><ListSkeleton className="gap-4" /></PageLoading>
   const all = notes.data.notes
-  if (!all.length && !docs.length) return <div className="flex flex-1 flex-col gap-4 p-6"><PageTitle>{t('Notes')}</PageTitle><EmptyState title={t('No notes yet')} sentence={t('Upload a recording and read what was said.')} action={<>{add}{addTemplate}</>} /></div>
+  if (!all.length && !docs.length) return <div className="flex flex-1 flex-col gap-4 p-6"><PageTitle>{t('Notes')}</PageTitle><EmptyState title={t('No notes yet')} sentence={t('Start from a template, or upload a recording and read what was said.')} action={<>{add}{addTemplate}</>} /></div>
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6">
       <PageTitle>{t('Notes')}</PageTitle>

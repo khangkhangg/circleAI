@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { toast } from 'sonner'
-import { getLanguage, setLanguage, t } from './i18n'
+import { CHOSEN, getLanguage, setLanguage, t } from './i18n'
 import { useSwitches } from './switches'
 
 // The "english" switch off means Vietnamese, so a workspace that never touched it stays English.
@@ -9,7 +9,7 @@ export function useLanguageSync(workspaceId: string) {
   const { off, known } = useSwitches(workspaceId)
   const vietnamese = off.includes('english')
   useEffect(() => {
-    if (!known) return
+    if (!known || globalThis.localStorage?.getItem(CHOSEN)) return // a language picked in Account settings wins
     const next = vietnamese ? 'vi' : 'en'
     if (getLanguage() === next) return
     setLanguage(next)

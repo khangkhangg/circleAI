@@ -12,7 +12,7 @@ describe('mcpClientCommands', () => {
   test('puts the endpoint into every client command', () => {
     const commands = mcpClientCommands('http://127.0.0.1:18888/mcp')
     expect(commands.map((entry) => entry.client)).toEqual(['Claude', 'Codex', 'Grok'])
-    expect(commands[0].command).toBe('claude mcp add --scope user --transport http orbit http://127.0.0.1:18888/mcp')
-    expect(commands[1].command).toBe('codex mcp add orbit --url http://127.0.0.1:18888/mcp\ncodex mcp login orbit')
+    expect(commands[0].command).toBe('claude mcp add --scope user --transport http circleai http://127.0.0.1:18888/mcp')
+    expect(commands[1].command).toBe('codex mcp add circleai --url http://127.0.0.1:18888/mcp\ncodex mcp login circleai')
   })
 })

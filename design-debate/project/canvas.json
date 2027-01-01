@@ -30,9 +30,26 @@
    "id": "voice",
    "name": "Voice recording"
   },
-    { "id": "headers", "name": "Page headers" }
+    { "id": "headers", "name": "Page headers" },
+    { "id": "changelog", "name": "Public changelog" }
  ],
  "boards": {
+  "release-notes-authoring.dc.html": {
+   "x": 0,
+   "y": 6100,
+   "w": 3200,
+   "h": 2250,
+   "title": "Release notes: authoring and versioning",
+   "page": "changelog"
+  },
+  "changelog-public.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 3400,
+   "h": 5900,
+   "title": "Public changelog: signed out and signed in",
+   "page": "changelog"
+  },
   "Context-entry-panel-1440.dc.html": {
    "x": 7184,
    "y": 59779,
@@ -1645,7 +1662,7 @@
    "x": 15616,
    "y": 7450,
    "w": 1024,
-   "h": 2600,
+   "h": 2250,
    "title": "Project home, recording, iPad",
    "page": "screens"
   },

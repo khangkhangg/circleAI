@@ -269,7 +269,7 @@ func TestImportsBoardsWithListsLabelsChecklistsCommentsAndFiles(t *testing.T) {
 			websiteProject, personalProject); !reflect.DeepEqual(got, []string{"Website Launch|WL", "Personal|PERS"}) {
 			t.Errorf("projects %q", got)
 		}
-		defaults := []string{"Backlog|unstarted", "Todo|unstarted", "In Progress|started", "Done|completed",
+		defaults := []string{"Backlog|unstarted", "Todo|unstarted", "In progress|started", "Done|completed",
 			"Cancelled|cancelled", "Duplicate|duplicate"}
 		statuses := "SELECT name, category FROM task_statuses WHERE project_id = $1 ORDER BY position, id"
 		if got := h.rows(statuses, websiteProject); !reflect.DeepEqual(got, append(append([]string{}, defaults...),

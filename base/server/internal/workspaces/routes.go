@@ -1000,7 +1000,7 @@ func auditCSVPage(events []audit.Event, header bool) string {
 
 // csvField quotes a field; a field that a spreadsheet would run as a formula gets a leading quote.
 func csvField(value string) string {
-	if value != "" && strings.ContainsRune("=+-@", rune(value[0])) {
+	if value != "" && (strings.ContainsRune("=+-@\t\r", rune(value[0])) || strings.HasPrefix(value, "\ufeff")) {
 		value = "'" + value
 	}
 	return `"` + strings.ReplaceAll(value, `"`, `""`) + `"`

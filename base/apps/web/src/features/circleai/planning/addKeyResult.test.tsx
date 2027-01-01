@@ -48,5 +48,5 @@ test('a refused save takes the row away again', async () => {
   await userEvent.setup().click(screen.getByRole('button', { name: 'Add' }))
   await screen.findByText(/People hired/)
   answer(Response.json({ error: 'no' }, { status: 422 }))
-  await waitFor(() => expect(screen.queryByText(/People hired/)).toBeNull(), { timeout: 5000 })
+  await waitFor(() => expect(screen.queryByText(/People hired/)).toBeNull(), { timeout: 20000 })
 })

@@ -22,7 +22,8 @@ import { EmailChangeDialog } from '@/features/profile/components/EmailChangeDial
 import { PROFILE_LIMITS, phoneValid, profileChanges, profileDirty, profileFormOf, type ProfileForm } from '@/features/profile/profileLib'
 import { SettingsCard } from '@/components/common/SettingsCard'
 import { FieldGrid, RequiredMark } from '@/features/settings/components/SettingsParts'
-import { t } from '@/features/circleai/i18n'
+import { CHOSEN, setLanguage, t, useLanguage } from '@/features/circleai/i18n'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 
 function PasswordField({
@@ -134,6 +135,28 @@ function SignInMethods({ hasPassword }: { hasPassword: boolean }) {
 const BIO_COUNTER_FROM = 100
 
 /** Account settings: the profile other members see, the email, the password, and deleting the account. */
+const LANGUAGES = [
+  { value: 'en', label: 'English' },
+  { value: 'vi', label: 'Tiếng Việt' },
+] as const
+
+/** Account settings: the language of this browser. Picking one stops the workspace switch from changing it. */
+function LanguageCard() {
+  const language = useLanguage()
+  return (
+    <SettingsCard title={t('Language')} description={t('The language of this browser. It overrides the workspace setting.')}>
+      <ToggleGroup aria-label={t('Language')} spacing={1} className="w-full rounded-lg border bg-card p-1" value={[language]} onValueChange={(value: string[]) => {
+        const next = LANGUAGES.find((option) => option.value === value.at(-1))
+        if (!next) return
+        try { globalThis.localStorage?.setItem(CHOSEN, '1') } catch { /* private mode */ }
+        setLanguage(next.value)
+      }}>
+        {LANGUAGES.map((option) => <ToggleGroupItem key={option.value} value={option.value} className="h-auto min-w-0 flex-1 px-1 py-2 font-normal text-muted-foreground aria-pressed:text-foreground">{option.label}</ToggleGroupItem>)}
+      </ToggleGroup>
+    </SettingsCard>
+  )
+}
+
 export function ProfilePage() {
   const user = useCurrentUser()
   const me = user.data
@@ -319,6 +342,7 @@ export function ProfilePage() {
                 </FieldGrid>
               </SettingsCard>
             </form>
+            <LanguageCard />
             <DeleteAccountCard />
             {changingEmail && me ? <EmailChangeDialog currentEmail={me.email} hasPassword={hasPassword} onClose={() => setChangingEmail(false)} /> : null}
         {dirty ? (
