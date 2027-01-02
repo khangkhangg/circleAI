@@ -25,6 +25,7 @@ import { locale, t } from '@/features/circleai/i18n'
 
 const BLOCKED = 'The browser blocked the microphone. Allow it in the address bar, then try again.'
 const SILENT = "This tab has no sound. Share again and tick 'Also share tab audio'."
+const TAB_QUIET = "Only your microphone is being recorded. If you cannot hear the other side, stop and share the tab again with 'Also share tab audio' ticked."
 const NO_TAB = "This browser cannot record a call in another tab. Use Chrome or Edge, or upload the call's recording."
 const RESUME_SECONDS = 10
 
@@ -74,6 +75,7 @@ export function RecordProvider({ children }: { children: ReactNode }) {
   const [tab, setTab] = useState(canRecordTab())
   const [consent, setConsent] = useState(false)
   const [error, setError] = useState<string>()
+  const [warning, setWarning] = useState<string>()
   const [live, setLive] = useState<Live>()
   const [phase, setPhase] = useState<'idle' | 'starting' | 'recording' | 'paused' | 'stopped' | 'saving'>('idle')
   const [seconds, setSeconds] = useState(0)
@@ -103,6 +105,7 @@ export function RecordProvider({ children }: { children: ReactNode }) {
     setTitle(undefined)
     setConsent(false)
     setError(undefined)
+    setWarning(undefined)
     setSaved(undefined)
     setAnyway(false)
     setPanel(true)
@@ -128,7 +131,7 @@ export function RecordProvider({ children }: { children: ReactNode }) {
         const meters = setInterval(() => setLevels({ you: sound.current?.you() ?? 0, call: sound.current?.call?.() ?? 0 }), 200)
         const audible = await heard(sound.current.call!)
         clearInterval(meters)
-        if (!audible) throw new Error(SILENT)
+        setWarning(audible ? undefined : TAB_QUIET)
       }
       const made = await ai<{ note_id: string; recording_id: string }>(`${workspace.id}/notes`, 'POST', {
         live: true, title: named, type, consent: type === 'voice_memo' || consent, project_id: project || null,
@@ -218,6 +221,7 @@ export function RecordProvider({ children }: { children: ReactNode }) {
             meters={silent} note={note} onPause={pause} onStop={stop} stopClass={phone ? 'w-full' : undefined} />
         </div>
       ) : null}
+      {warning && running ? <Banner tone="warning">{t(warning)}</Banner> : null}
       <SpeechBanner />
 <OfflineBanner />
       {phase === 'saving' ? <Banner tone="note">{t('Saving the recording...')}</Banner> : null}

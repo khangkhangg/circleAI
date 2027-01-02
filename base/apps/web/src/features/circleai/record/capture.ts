@@ -17,6 +17,8 @@ export async function openSound(withTab: boolean): Promise<Sound> {
     throw error
   }
   const context = new AudioContext()
+  // made after awaits, so it can start suspended and then the meters read silence
+  void context.resume()
   const mix = context.createMediaStreamDestination()
   const meter = (stream: MediaStream) => {
     if (!stream.getAudioTracks().length) return () => 0

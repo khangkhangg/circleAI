@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { WorkspaceContext } from '@/features/workspaces/workspaceContext'
@@ -24,6 +24,7 @@ function setUp(tabLevel: number) {
   let meters = 0
   Object.assign(globalThis, {
     AudioContext: class {
+      resume() {}
       createMediaStreamDestination() { return { stream: {} } }
       createMediaStreamSource() { return { connect() {} } }
       // the second source opened is the call tab
@@ -59,15 +60,15 @@ test('nothing starts without the consent tick, then the recording bar shows', as
   screen.getByText('Resume')
 })
 
-test('a silent call tab is refused after 5 seconds and no note is made', async () => {
+test('a silent call tab still records the microphone, with a warning and no error', async () => {
   const calls = setUp(0)
   await userEvent.click(screen.getByText('Open record'))
   await userEvent.click(screen.getByRole('checkbox'))
   await userEvent.click(screen.getByRole('button', { name: 'Start recording' }))
-  await waitFor(() => screen.getByRole('alert'), { timeout: 7000 })
-  expect(screen.getByRole('alert').textContent).toBe("This tab has no sound. Share again and tick 'Also share tab audio'.")
-  screen.getByText('Share the tab again to start.')
-  expect(created(calls)).toEqual([])
+  await screen.findByText('Stop and save', {}, { timeout: 7000 })
+  expect(screen.getByText(/Also share tab audio/)).toBeTruthy()
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(created(calls)).toHaveLength(1)
 }, 10_000)
 
 test('a meeting that repeats keeps its title', () => {
