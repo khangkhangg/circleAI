@@ -74,7 +74,7 @@ function PlanCard({ plan, saving, onChoose, disabled }: { plan: PlanView; saving
     <div data-slot="plan-card" className="flex flex-col gap-3 rounded-lg border p-4">
       <h4 className="flex items-center gap-2 text-sm font-medium">
         {planTitle(plan)}
-        {saving ? <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary">{t('Save ')}{saving}%</span> : null}
+        {saving ? <span className="pill bg-primary/15 text-primary">{t('Save ')}{saving}%</span> : null}
       </h4>
       {price ? (
         <div className="flex flex-col gap-1">

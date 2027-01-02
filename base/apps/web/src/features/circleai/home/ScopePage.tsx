@@ -23,7 +23,7 @@ export function ScopePage() {
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-6 py-6">
-        <div className="work-list flex max-w-240 flex-col"><ScopeSection home={home} action={action} features={features} onPick={setPicked} /></div>
+        <div className="work-list flex flex-col"><ScopeSection home={home} action={action} features={features} onPick={setPicked} /></div>
       </div>
       {line ? <div className={cn('flex min-h-0 min-w-0 flex-col bg-surface', PANEL)}><ScopePanel key={line.id} line={line} canEdit={Boolean(home.data?.can_edit)} action={action} onClose={() => setPicked(undefined)} /></div> : null}
     </div>

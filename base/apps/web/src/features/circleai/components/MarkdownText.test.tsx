@@ -18,3 +18,12 @@ test('a link keeps its address', () => {
   render(<MarkdownText text="see [site](https://a.b)" />)
   expect(screen.getByRole('link', { name: 'site' }).getAttribute('href')).toBe('https://a.b')
 })
+
+test('an indented bullet nests and a checklist keeps its boxes', () => {
+  const { container } = render(<MarkdownText text={'- one\n  - nested\n- [ ] todo\n- [x] done'} />)
+  expect(container.querySelector('ul ul li')?.textContent).toBe('nested')
+  const boxes = container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')
+  expect(boxes.length).toBe(2)
+  expect(boxes[1].checked).toBe(true)
+  expect(container.textContent).not.toContain('[ ]')
+})

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { mixSuggestions, taskSearchText, type MentionSuggestion } from './useMentionAutocomplete'
+import { mixSuggestions, slashTask, taskSearchText, type MentionSuggestion } from './useMentionAutocomplete'
 
 const person = (id: string): MentionSuggestion => ({ id, label: id, username: '', kind: 'channel' })
 const task = (id: string): MentionSuggestion => ({ id, label: id, username: id, kind: 'task' })
@@ -21,4 +21,11 @@ test('mixSuggestions lists channels first, tasks first for an ID, and shares ten
   expect(ids(mixed)).toEqual(['p0', 'p1', 'p2', 'p3', 't0', 't1', 't2', 't3', 't4', 't5'])
   expect(ids(mixSuggestions(people.slice(0, 1), tasks, 'eng-1'))).toEqual(['t0', 't1', 't2', 't3', 't4', 't5', 't6', 't7', 'p0'])
   expect(ids(mixSuggestions(people, tasks.slice(0, 2), 'a'))).toEqual(['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 't0', 't1'])
+})
+
+test('"/task" at the start of a line opens a task search, and nothing else does', () => {
+  expect(slashTask('/task')).toEqual({ start: 0, query: '' })
+  expect(slashTask('hi\n/task fix log')).toEqual({ start: 3, query: 'fix log' })
+  expect(slashTask('see /task login')).toBeNull()
+  expect(slashTask('/tasks')).toBeNull()
 })

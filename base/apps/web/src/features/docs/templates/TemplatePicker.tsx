@@ -12,7 +12,7 @@ const options = (hideDatabases: boolean) =>
     keywords: [template.description],
     icon: <i className={template.icon} aria-hidden />,
     hint: template.description,
-  badge: template.isNew ? <span className="ml-2 rounded-full bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">{t('New')}</span> : undefined,
+  badge: template.isNew ? <span className="ml-2 pill bg-primary/10 text-primary">{t('New')}</span> : undefined,
   }))
 
 /**

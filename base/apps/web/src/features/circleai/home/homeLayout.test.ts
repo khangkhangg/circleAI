@@ -159,3 +159,10 @@ test('the headline and the launch line are 16 px, and every section note shares 
   expect(page).toContain('SECTION_NOTE')
   expect(finding).toContain('SECTION_NOTE')
 })
+
+test('Home and Scope use the page width and side padding of the other project pages', async () => {
+  const scope = await read('./ScopePage.tsx')
+  for (const source of [page, scope]) expect(source).not.toContain('max-w-240')
+  const projects = await read('../planning/ProjectsPage.tsx')
+  for (const source of [page, scope, projects]) expect(source).toMatch(/px-6/)
+})

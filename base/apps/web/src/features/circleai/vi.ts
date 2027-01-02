@@ -5495,4 +5495,5 @@ export const vi: Record<string, string> = {
   '{count} more column to the right': '{count} cột nữa bên phải',
   '{count} more columns to the right': '{count} cột nữa bên phải',
   "Only your microphone is being recorded. If you cannot hear the other side, stop and share the tab again with 'Also share tab audio' ticked.": "Chỉ micro của bạn đang được ghi. Nếu không nghe thấy phía bên kia, hãy dừng lại và chia sẻ lại tab với ô 'Also share tab audio' được đánh dấu.",
+  'Discussed in chat': 'Đã bàn trong chat',
 }

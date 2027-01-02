@@ -3,8 +3,8 @@ import type { ReactNode } from 'react'
 const MARKS = /(\*\*[^*]+\*\*|~~[^~]+~~|<u>[^<]+<\/u>|_[^_]+_|`[^`]+`|!\[[^\]]*\]\([^)]+\)|\[[^\]]+\]\([^)]+\)|\$[^$]+\$)/g
 
 // An image address that cannot run script: web or same-site only.
-const BULLET = /^\s*(?:- \[[ x]\] |[-*] )(.*)$/
-const NUMBER = /^\s*(\d+)\. (.*)$/
+const BULLET = /^(\s*)[-*] (.*)$/
+const NUMBER = /^(\s*)\d+\. (.*)$/
 const safeUrl = (url: string) => /^(https?:\/\/|\/)/.test(url)
 
 function inline(text: string): ReactNode[] {
@@ -27,6 +27,32 @@ function inline(text: string): ReactNode[] {
     if (link) return <a key={index} href={link[2]} className="text-primary underline" onClick={(event) => event.stopPropagation()}>{link[1]}</a>
     return part
   })
+}
+
+const CHECK = /^\[([ x])\] (.*)$/
+
+/** Items with an indent level become nested lists; "[ ]" and "[x]" items keep their box. */
+function ListNode({ items, ordered }: { items: { level: number; text: string }[]; ordered: boolean }) {
+  const build = (from: number, level: number): [ReactNode, number] => {
+    const rows: ReactNode[] = []
+    let at = from
+    while (at < items.length && items[at].level >= level) {
+      const item = items[at++]
+      const check = CHECK.exec(item.text)
+      let nested: ReactNode = null
+      if (at < items.length && items[at].level > item.level) [nested, at] = build(at, items[at].level)
+      rows.push(
+        <li key={at} className={check ? 'list-none' : undefined}>
+          {check ? <input type="checkbox" readOnly checked={check[1] === 'x'} aria-label={check[2]} className="mr-1.5 align-middle" /> : null}
+          {inline(check ? check[2] : item.text)}
+          {nested}
+        </li>,
+      )
+    }
+    const Tag = ordered ? 'ol' : 'ul'
+    return [<Tag key={from} className={`ml-4 ${ordered ? 'list-decimal' : level ? 'list-circle' : 'list-disc'}`}>{rows}</Tag>, at]
+  }
+  return build(0, items[0].level)[0]
 }
 
 const HEADING_SIZE = ['text-xl', 'text-lg', 'text-base']
@@ -73,16 +99,15 @@ export function MarkdownText({ text }: { text: string }) {
     const heading = /^(#{1,6})\s+(.*)$/.exec(line)
     const quote = /^>\s?(.*)$/.exec(line)
     if (bullet || number) {
-      const ordered = !bullet
-      const items: string[] = []
+      const items: { level: number; text: string }[] = []
+      const re = bullet ? BULLET : NUMBER
       for (; at < lines.length; at++) {
-        const found = (ordered ? NUMBER : BULLET).exec(lines[at])
+        const found = re.exec(lines[at])
         if (!found) break
-        items.push(found[found.length - 1])
+        items.push({ level: Math.floor(found[1].replace(/\t/g, '  ').length / 2), text: found[2] })
       }
       at--
-      const Tag = ordered ? 'ol' : 'ul'
-      out.push(<Tag key={at} className={`ml-4 ${ordered ? 'list-decimal' : 'list-disc'}`}>{items.map((item, index) => <li key={index}>{inline(item)}</li>)}</Tag>)
+      out.push(<ListNode key={at} items={items} ordered={!bullet} />)
       continue
     }
     out.push(
@@ -94,5 +119,5 @@ export function MarkdownText({ text }: { text: string }) {
       </span>,
     )
   }
-  return <>{out}</>
+  return out.length > 1 ? <div className="flex flex-col gap-1">{out}</div> : <>{out}</>
 }

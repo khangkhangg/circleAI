@@ -10800,3 +10800,34 @@ Rows from "Neo end to end 1 Jan 2027", checked against the current code.
 ## Builder REC 2 Jan 2027
 
 Record with a quiet call tab no longer stops with "This tab has no sound". The microphone still records and a warning banner says the other side is not heard yet. The audio context is also resumed on creation, because a suspended context made the meters read silence. Vietnamese line added at the end of vi.ts. Not tested: real tab audio needs a human click, and the local QA app on port 5291 serves another build, so the fake-media Playwright run was not done.
+
+## Neo team flow 2 Jan 2027
+
+Build cf553fd on the Pi, tunnel http://localhost:5275, account Maya Okafor (existing login). Seed (events deck cards): 10 15 16 4 22 1 at 09:13. Pi load 9.5 at start, so first loads took 10 to 35 s. Tool: Neo for all steps (pictures are viewed inline, saved ones are in `shots-pi/2027-01-02-team-flow/` only when Playwright made them). Data named `Team test 2027-01-02 ...`. Teammates are the existing members (Maya, Role A., Role O., Role T.), no invites sent.
+
+| id | screen | width | what happened | severity | one-line fix |
+| --- | --- | --- | --- | --- | --- |
+| TF-01 | Project Home `/projects/<id>/home` | 1440 | `main` children start 105 px from the left and end 115 px from the right (measured with getBoundingClientRect). Roadmap and Work use 24 px both sides. Confirms the owner report. | high | Give Home the same `px-6` page wrapper as Roadmap; remove the max-width centering block. |
+| TF-02 | Chat `#general` | 1440 | Sent "TEAMT-1" and a full task URL. Both show as plain text or a bare link, `message-link-cards` is empty, no task chip. Typing `#TEAMT` opens nothing (only `@` opens a list). Confirms the owner report. | high | Parse task keys and task URLs into a chip (key, title, status) that opens the panel; add a `#` task picker; show "Mentioned in chat" on the task. |
+| TF-03 | Task panel Description | 1440 | Computed sizes: H2 16 px/600, H3 14 px/600 (smaller than body 16 px), paragraph 16 px/400. Headings look like bold body text and H3 is smaller than a paragraph. Bullets and numbers have marker "•" and "1." at 16 px/400 with 24 px line. Same after reload and after a second entry (no loss found in this task). | medium | Set the editor heading scale (h1 24, h2 20, h3 16 semibold) and a heading top margin; keep it one stylesheet for doc, task, decision, release note. |
+| TF-04 | Work list, Board | 1440 | A label "Bug" set in the panel shows only as dot plus text in the panel. The list row and the board card show no label chip and no type mark, so a bug looks like any task. | high | Render label chips on list rows and board cards (radius 6, 12 px/500, tint background). |
+| TF-05 | Work list, quick add | 1440 | Six quick adds: no rows appeared, only "Adding 6 tasks..." for about 30 s, then rows arrived and the order changed (story moved above an older task). | medium | Show a pending row for each Enter at once (Walbox 24); keep creation order. |
+| TF-06 | Task panel, Labels picker | 1440 | Creating label "Bug": first Enter looked dead for 7 s, a second Enter showed "The label could not be created. Try again." while the label was already set and checked. | medium | Disable Enter while creating; treat "already exists" as success. |
+| TF-07 | Work list with panel open | 1440 | The task panel overlays the list: Owner, Due and Progress columns are hidden under it, list stays 740 px wide. Walbox 20 says a panel must not block the list. | medium | Shrink the list columns or collapse Progress when the panel is open. |
+| TF-08 | Task panel load | 1440 | Reload with `?task=<id>` showed skeletons for 34 s before the editor appeared (Pi busy). | low | Show the title from the list cache first. |
+## Builder FA 2 Jan 2027
+
+Owner bugs: pills and bullets unstyled, saved Description text losing its formatting.
+
+Found by rendering the real CSS in a browser: the editor (edit mode) draws bold, headings, lists, checklists and tables correctly and the same on every open. The read-only renderer `MarkdownText` (saved markdown, shown wherever a record is not being edited) dropped nested lists, turned checklist items into plain bullets, and stacked blocks with no gap.
+
+Done:
+- `MarkdownText` nests indented bullets and numbers, keeps the checkbox of `[ ]` and `[x]` items, and spaces blocks (test added in `MarkdownText.test.tsx`).
+- New `list-circle` and `pill` utilities in `src/index.css`. `pill` (20 px high, 8 px side padding, weight 500) replaces 5 hand-written `rounded-full bg-* px-* py-0.5 text-xs` chips (release notes, My tasks, template picker, billing, nest chip).
+
+Not done: about 25 other hand-written chips with other heights and paddings (h-4, h-6, px-2.5, px-3) still need a pass and a shared component. The editor's inline code has no background in edit mode. The task description collab path (server seeding) was not reproduced.
+## Builder FB 2 Jan 2027
+
+Done. Chat to task: typing `/task` at the start of a line opens the task search (same list as `#`, tasks only) and inserts the key, which shows as the task chip and card. A task now lists up to 5 chat messages that name its key under "Discussed in chat", each a link to the message (`work/ChatMentions.tsx`, uses the chat search, client only, no server change). Project Home and Scope drop their 960 px centred column, so they use the same full width and 24 px side padding as Work, Roadmap and Objectives (test in `home/homeLayout.test.ts`).
+
+Not done. A message cannot be linked to an existing task after it is sent (only the composer picker and Create task from message exist). The backlink finds messages by text, so a task named only by a URL without its key is not listed. Go not touched. Widths 1440 to 390 not checked in a browser.

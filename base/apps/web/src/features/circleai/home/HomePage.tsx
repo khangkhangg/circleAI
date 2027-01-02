@@ -311,7 +311,7 @@ export function HomePage() {
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-6 py-6 max-md:pb-24">
-        <div className="work-list mx-auto flex max-w-240 flex-col gap-8">
+        <div className="work-list flex flex-col gap-8">
           <section aria-label={t('Status')} className="flex flex-col gap-2">
             {home.data?.can_edit ? <HeaderActions>{share}</HeaderActions> : null}
             {sharing ? <ShareDialog projectId={projectId} tasks={tasks} features={groups.flatMap((group) => group.features).map((feature) => feature.task)} onClose={closeShare} /> : null}

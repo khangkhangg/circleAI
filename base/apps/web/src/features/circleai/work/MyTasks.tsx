@@ -84,7 +84,7 @@ export function MyTasks({ records, loading = false, statuses, projects, mileston
                       <button type="button" className={`truncate rounded-sm text-left max-md:whitespace-normal touch:min-h-11 ${focusRing}`}>{task.title}</button>
                       {state === 'blocked' ? <StatusBadge kind="blocked" /> : null}</span><span className="flex items-center gap-1.5 text-sm text-muted-foreground"><ProjectSquare id={task.project_id} /><span className="truncate">{projects.find((project) => project.id === task.project_id)?.name}</span></span>
                     </span>
-                    <span className="w-36 shrink-0 tabular-nums">{task.due_at ? <span {...(views.overdue(task) ? { 'data-due-late': '' } : {})} className={views.overdue(task) ? 'rounded-full bg-danger-tint px-2 py-0.5 text-xs font-medium text-danger' : ''}>{day(task.due_at)}</span> : ''}</span>
+                    <span className="w-36 shrink-0 tabular-nums">{task.due_at ? <span {...(views.overdue(task) ? { 'data-due-late': '' } : {})} className={views.overdue(task) ? 'pill bg-danger-tint text-danger' : ''}>{day(task.due_at)}</span> : ''}</span>
                     <span className="w-56 shrink-0 truncate text-muted-foreground narrow-list:hidden">{milestones.find((milestone) => milestone.id === task.milestone_id)?.name}</span>
                   </div>
                 )

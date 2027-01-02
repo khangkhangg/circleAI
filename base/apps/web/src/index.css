@@ -1234,3 +1234,20 @@ html[lang='vi'] .rank-col { width: 3.5rem; }
 @utility whats-new-list {
   max-height: min(420px, calc(100dvh - 160px));
 }
+
+@utility list-circle {
+  list-style-type: circle;
+}
+
+/* One chip: status, severity, label and count pills all share this height, padding and weight. */
+@utility pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 1.25rem;
+  padding-inline: 0.5rem;
+  border-radius: 9999px;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}

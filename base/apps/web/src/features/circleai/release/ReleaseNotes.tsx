@@ -79,7 +79,7 @@ export function ReleaseNotes({ projectId, releaseId, releaseName, projectName }:
       <div className="flex flex-wrap items-center gap-2">
         <LangButton lang={lang} id="en" set={setLang}>English</LangButton>
         <LangButton lang={lang} id="vi" set={setLang}>Tiếng Việt</LangButton>
-        {note?.missing_vi ? <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{t('Vietnamese shows English')}</span> : null}
+        {note?.missing_vi ? <span className="pill bg-muted text-muted-foreground">{t('Vietnamese shows English')}</span> : null}
         <Button variant="outline" className="ml-auto" disabled={act.isPending} onClick={() => void draft()}>{t('Draft from tasks')}</Button>
       </div>
       <div className="grid gap-6 md:grid-cols-2">

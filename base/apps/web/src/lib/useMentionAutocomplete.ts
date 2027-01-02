@@ -14,6 +14,8 @@ export interface MentionState {
   end: number
   query: string
   trigger: '@' | '#'
+  /** Opened by "/task": tasks only, no channels. */
+  tasksOnly?: boolean
 }
 
 export interface MentionSuggestion {
@@ -36,6 +38,12 @@ const SHARED_TASKS = 6
  * The text after "#" that may name a task, or null when it cannot: it starts with a space (`# Heading`) or is long, so
  * plain text typed after a stray "#" stops searching. Empty: nothing typed yet (recently updated tasks).
  */
+/** "/task fix login" at the start of a line: where it starts and the words after it. */
+export function slashTask(before: string): { start: number; query: string } | null {
+  const match = /(^|\n)\/task(?:\s+([^\n]{0,48}))?$/.exec(before)
+  return match ? { start: match.index + match[1].length, query: match[2] ?? '' } : null
+}
+
 export function taskSearchText(query: string): string | null {
   if (/^\s/.test(query) || query.trim().split(/\s+/).length > 4) return null
   return query.trim()
@@ -70,7 +78,7 @@ export function useMentionAutocomplete<Person extends MentionPerson>(
 
   const all: MentionSuggestion[] =
     mentionState?.trigger === '#'
-      ? (channels ?? []).map((channel) => ({ id: channel.id, label: channel.name, username: '', kind: 'channel' as const }))
+      ? (mentionState.tasksOnly ? [] : channels ?? []).map((channel) => ({ id: channel.id, label: channel.name, username: '', kind: 'channel' as const }))
       : users.map((user) => ({
           id: user.id,
           label: user.name,
@@ -97,6 +105,12 @@ export function useMentionAutocomplete<Person extends MentionPerson>(
       return
     }
     const beforeCursor = value.slice(0, cursor)
+    const slash = taskWorkspaceId ? slashTask(beforeCursor) : null
+    if (slash) {
+      if (mentionState?.start !== slash.start || mentionState.query !== slash.query) setActiveIndex(0)
+      setMentionState({ start: slash.start, end: cursor, query: slash.query, trigger: '#', tasksOnly: true })
+      return
+    }
     // the later of "@" (users) and "#" (channels and tasks, only when provided) wins
     const triggers: Array<'@' | '#'> = (channels && channels.length > 0) || taskWorkspaceId ? ['@', '#'] : ['@']
     const atIndex = Math.max(...triggers.map((t) => beforeCursor.lastIndexOf(t)))

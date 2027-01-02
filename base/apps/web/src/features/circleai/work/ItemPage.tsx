@@ -55,6 +55,7 @@ import { StatusMenu, useWork } from './useWork'
 import { AddRow } from './WorkPage'
 import { draftFromTask } from '../templates/fromTask'
 import { TemplateForm, type Draft } from '../templates/TemplateForm'
+import { ChatMentions } from './ChatMentions'
 import { BlockedMark, LinkedSection } from './LinkedSection'
 import { Files } from './Files'
 import { KitFields } from './KitFields'
@@ -485,6 +486,8 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       </h1>
   )
   if (proof?.created_at) events.unshift({ id: 'ai-added', at: proof.created_at, text: `${proof.kind === 'task' ? 'AI added this task' : 'AI moved this date'}${proof.note ? t(' from {title}', { title: proof.note.title }) : ''}` })
+  const project = projects?.find((item) => item.id === task.project_id)
+  const identifier = taskIdentifier(task.id, project, task.number)
   const comments = <Comments task={task} members={work.members} workspaceId={work.workspace.id} nameOf={person} events={showActivity ? events : undefined} activity={events.length ? { count: events.length, on: showActivity, onToggle: () => setShowActivity((on) => { localStorage.setItem('circleai.work.activity', on ? '0' : '1'); return !on }) } : undefined} attach={feature ? undefined : (send) => <Files workspaceId={work.workspace.id} taskId={task.id} readOnly={guest}>{send}</Files>} />
   const linked = facts.data?.links ?? []
   const featureRow = (item: TaskRecord) => {
@@ -566,12 +569,11 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       {facts.data?.links.filter((link) => link.task_id === task.id).map((link) => <p key={link.line} className="text-sm">{t('In the {title} PRD: {line}', { title: ownFeature?.title, line: link.line })}</p>)}
       <LinkedSection task={task} work={work} readOnly={guest} />
       
+      {guest ? null : <ChatMentions identifier={identifier} />}
       {comments}
     </div>
   )
 
-  const project = projects?.find((item) => item.id === task.project_id)
-  const identifier = taskIdentifier(task.id, project, task.number)
   const copy = <Button variant="ghost" size="icon" title={t('Copy link')} className="shrink-0" onClick={() => void navigator.clipboard.writeText(taskIdUrl(identifier, window.location.origin)).then(() => toast.success(t('Link copied.')), () => toast.error(t('Could not copy to the clipboard.')))}><ClipIcon /><span className="sr-only">{t('Copy link')}</span></Button>
   if (panel) {
     const ids = panel ? [...document.querySelectorAll<HTMLElement>('[role="row"][data-task-id]')].map((row) => row.dataset.taskId) : []
