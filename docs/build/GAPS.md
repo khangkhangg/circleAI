@@ -10849,3 +10849,15 @@ Done (code and tests, not checked on the Pi):
 Skipped:
 - TF-07: the list already shrinks its columns by container width with the panel open (index.css, work-list rules); I cannot see it without a browser, so it needs a Neo check.
 - TF-08: showing the title early on a reload needs a single-task fetch, which is a larger change for a low row.
+## Builder FA2 2 Jan 2027
+
+Done:
+- One shared `Pill` (`components/common/Pill.tsx`, `pill` utility in `index.css`): tones, label colour with dot, optional icon, optional remove button with focus ring. About 45 hand-written chips moved to it (status, severity, counts, PRD, release, key result, pulls, mail labels, filter bar, sub-task progress). A test fails when a new hand-written chip class (`rounded-* px-1.5|2|2.5 text-xs` on a span) appears; buttons, rows, toasts and bars are listed as not chips in the test.
+- TF-04: rows and board cards in Work now show label pills (`labelsOf` in `work/useWork.tsx`, `labels` on `TaskRowData` and `CardData`); Sev labels still show as the severity chip.
+- TF-03: task description headings are 24, 20 and 17 px over the 16 px body (doc H3 is now 17 too); read-only text uses 24, 20 and 16 px over the 14 px body. Test in `app/editorScale.test.ts`.
+- Editor inline code has a tint and a mono face.
+
+Not done:
+- Description styling loss after the first entry: not reproduced. A Go test (`collab/doc/second_entry_test.go`) saves heading, bold, bullets, numbers, checklist, code and table, reopens, adds a second entry and keeps every block type, so the server seed and merge are not the cause. Needs a run in a browser with a real second entry.
+- Non-chip controls with the same classes (toggle buttons, option rows) were left as they are.
+- Vietnamese: no new visible string (the remove button uses the existing `Remove`).

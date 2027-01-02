@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { useCommand, useShortcutLabel } from '@/shortcuts/useCommand'
 import { useEffect, useState, type ComponentProps, type ReactElement, type ReactNode } from 'react'
 import { Add as Plus, Filter, Hierarchy, Lock, Xmark as X } from 'reicon-react'
@@ -199,13 +200,13 @@ export function FilterBar({ filter, options, onChange, presetLabel = null, onOpe
   return (
     <div role="toolbar" aria-label="Filters" className="flex min-h-10 shrink-0 flex-wrap items-center gap-1.5 border-b bg-background px-3 py-1.5 max-[899px]:px-2">
       {presetLabel ? (
-        <span
+        <Pill
           title="Always applied on this page"
-          className="inline-flex h-7 items-center gap-1.5 rounded-md border border-primary/25 bg-primary/10 px-2 text-xs font-medium text-primary"
+          className="h-7 border border-primary/25 bg-primary/10 text-primary"
         >
           <Lock className="size-3" aria-hidden="true" />
           {presetLabel}
-        </span>
+        </Pill>
       ) : null}
       {flat ? (
         filter.children.map((node, index) => (

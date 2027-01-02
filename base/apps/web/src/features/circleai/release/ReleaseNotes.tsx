@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -79,7 +80,7 @@ export function ReleaseNotes({ projectId, releaseId, releaseName, projectName }:
       <div className="flex flex-wrap items-center gap-2">
         <LangButton lang={lang} id="en" set={setLang}>English</LangButton>
         <LangButton lang={lang} id="vi" set={setLang}>Tiếng Việt</LangButton>
-        {note?.missing_vi ? <span className="pill bg-muted text-muted-foreground">{t('Vietnamese shows English')}</span> : null}
+        {note?.missing_vi ? <Pill>{t('Vietnamese shows English')}</Pill> : null}
         <Button variant="outline" className="ml-auto" disabled={act.isPending} onClick={() => void draft()}>{t('Draft from tasks')}</Button>
       </div>
       <div className="grid gap-6 md:grid-cols-2">
@@ -119,7 +120,7 @@ export function ReleaseNotes({ projectId, releaseId, releaseName, projectName }:
           <p className="text-sm text-muted-foreground">{shown(form.summary_en, form.summary_vi)}</p>
           <ul className="flex flex-col gap-2 text-sm">
             {form.items.map((line) => (
-              <li key={line.key} className="flex gap-2"><span className="rounded-full bg-muted px-2 text-xs">{kindLabel(line.kind)}</span>{shown(line.text_en, line.text_vi)}</li>
+              <li key={line.key} className="flex gap-2"><Pill>{kindLabel(line.kind)}</Pill>{shown(line.text_en, line.text_vi)}</li>
             ))}
           </ul>
         </section>

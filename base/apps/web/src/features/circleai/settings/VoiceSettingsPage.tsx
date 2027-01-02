@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { plainFailure } from '@/features/circleai/components/failure'
@@ -38,9 +39,9 @@ const mb = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)} GB` : `${n} MB`
 /** Which of the two kinds of row this is: admins set it for the workspace, or each person chooses. */
 function Tag({ mine }: { mine: boolean }) {
   return (
-    <span className={`rounded-md border px-1.5 text-xs font-medium ${mine ? 'border-primary bg-selected' : 'border-input bg-background'}`}>
+    <Pill tone="outline" className={mine ? 'border-primary bg-selected' : 'border-input bg-background'}>
       {mine ? t('Your choice') : t('Workspace default (admins)')}
-    </span>
+    </Pill>
   )
 }
 
@@ -169,17 +170,17 @@ function Voice({ view }: { view: VoiceView }) {
       <RadioGroup aria-label={t('Where should voice be turned into text?')} value={tier} onValueChange={(next) => choose({ tier: String(next) })} className="grid gap-3 md:grid-cols-3">
         <label className={`flex min-h-control max-sm:min-h-11 flex-col gap-3 rounded-lg border p-4 ${tier === 'device' ? 'border-primary bg-selected' : 'border-input bg-card'}`}>
           <span className="flex items-center gap-2 text-base font-semibold"><RadioGroupItem value="device" disabled={locked} />{t('On this device')}</span>
-          <span className="w-fit rounded-md border border-primary bg-selected px-1.5 text-xs font-semibold">{t('Recommended if offline')}</span>
+          <Pill className="w-fit">{t('Recommended if offline')}</Pill>
           <ul className="flex flex-col gap-2"><Bullet>{t('Audio never leaves this server')}</Bullet><Bullet>{t('Free. Works with no internet')}</Bullet><Bullet>{t('Slower than real time on a Pi')}</Bullet></ul>
         </label>
         <label className={`flex min-h-control max-sm:min-h-11 flex-col gap-3 rounded-lg border p-4 ${tier === 'cloud' ? 'border-primary bg-selected' : 'border-input bg-card'}`}>
           <span className="flex items-center gap-2 text-base font-semibold"><RadioGroupItem value="cloud" disabled={locked} />{t('Your own cloud account')}</span>
-          <span className="w-fit rounded-md border border-primary bg-selected px-1.5 text-xs font-semibold">{t('Recommended if no setup')}</span>
+          <Pill className="w-fit">{t('Recommended if no setup')}</Pill>
           <ul className="flex flex-col gap-2"><Bullet>{t('Audio goes to the provider you pick')}</Bullet><Bullet>{t('You pay the provider, no server to run')}</Bullet><Bullet>{t('Gemini first. Groq is the cheap option')}</Bullet></ul>
         </label>
         <div className="flex flex-col gap-3 rounded-lg border border-input bg-card p-4 opacity-70">
           <span className="flex items-center gap-2 text-base font-semibold"><RadioGroupItem value="hosted" disabled aria-label={t('Hosted by CircleAI')} />{t('Hosted by CircleAI')}</span>
-          <span className="w-fit rounded-md border border-input bg-background px-1.5 text-xs font-semibold">{t('Coming later')}</span>
+          <Pill className="w-fit">{t('Coming later')}</Pill>
           <ul className="flex flex-col gap-2"><Bullet>{t('We run it for you and bill per hour')}</Bullet><Bullet>{t('Not open yet')}</Bullet></ul>
           <label className="flex min-h-control items-center gap-3 text-sm">
             <Switch checked={get('notify_hosted') === true} onCheckedChange={(next) => put('notify_hosted', next)} aria-label={t('Tell me when Hosted by CircleAI is ready')} />

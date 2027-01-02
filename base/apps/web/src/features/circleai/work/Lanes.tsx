@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import type { TaskRecord } from '@orbit/api/generated/types.gen'
 import { t } from '@/features/circleai/i18n'
 import { cn } from '@/lib/utils'
@@ -57,7 +58,7 @@ export function LaneHeader({ name, tasks, load, unit, numbers, folded, onToggle 
       <span className="tabular-nums text-muted-foreground">{load && state ? (numbers ? t('{load} of {cap} {unit}', { load: load.load, cap: load.capacity, unit: unitLabel(unit) }) : standingWord(state)) : headCount(tasks)}</span>
       {numbers ? <Uncounted n={load?.uncounted} /> : null}
       {numbers && state === 'free' ? <span className="text-xs text-muted-foreground">{standingWord(state)}</span> : null}
-      {load && state === 'over' && numbers ? <span className="rounded-md bg-danger-tint px-1.5 text-xs font-medium text-danger">{t('Over by {n}', { n: load.load - load.capacity })}</span> : null}
+      {load && state === 'over' && numbers ? <Pill tone="danger">{t('Over by {n}', { n: load.load - load.capacity })}</Pill> : null}
       {load && numbers ? <span data-testid="lane-bar" className="hidden w-40 shrink-0 sm:block"><LoadBar {...load} /></span> : null}
     </button>
   )

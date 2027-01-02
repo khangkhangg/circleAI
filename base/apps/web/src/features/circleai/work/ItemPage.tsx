@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { displayKitName } from '@/features/circleai/components/kitNames'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { recents, remember } from './recent'
@@ -449,7 +450,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
       {statusField}{ownerField}{dueField}{startField}{priorityField}{estimateField}{labelsField}{featureField}{milestoneField}{featureRows}{kitFields}
       <div className="mt-2 flex min-h-6 items-center gap-2 px-2 text-xs text-muted-foreground">
         <span className="truncate">{t('Added by')} {addedBy} · {shortDate(task.created_at)}</span>
-        {saved ? <span role="status" className="animate-tick ml-auto inline-flex items-center gap-1 rounded-md bg-ok-tint px-1.5 text-xs text-ok"><CheckIcon />{t('Saved')}</span> : null}
+        {saved ? <Pill tone="ok" className="animate-tick ml-auto" role="status"><CheckIcon />{t('Saved')}</Pill> : null}
       </div>
     </aside>
   )
@@ -502,7 +503,7 @@ export function ItemPage({ panel }: { panel?: { taskId: string; onClose: () => v
             {item.sub_issue_count ? <span className="text-sm text-muted-foreground max-sm:hidden">{t('{sub_issue_closed_count} of {sub_issue_count}', { sub_issue_closed_count: item.sub_issue_closed_count, sub_issue_count: item.sub_issue_count })}</span> : null}
             {who ? <span className="inline-flex shrink-0" title={who}><Avatar name={who} /><span className="sr-only">{who}</span></span> : null}
             <span className="shrink-0 whitespace-nowrap text-sm tabular-nums text-muted-foreground">{shortDate(item.due_at)}</span>
-            {linked.some((link) => link.task_id === item.id) ? <span className="max-sm:hidden ml-auto shrink-0 rounded-md bg-hover px-2 text-xs text-muted-foreground">{t('From the PRD')}</span> : null}
+            {linked.some((link) => link.task_id === item.id) ? <Pill className="max-sm:hidden ml-auto">{t('From the PRD')}</Pill> : null}
       </div>
     )
   }

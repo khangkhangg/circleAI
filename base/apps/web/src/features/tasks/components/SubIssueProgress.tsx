@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { cn } from 'cn'
 import type { TaskStatusDef } from '@/features/tasks/api/models'
 import { projectStatuses } from '@/features/tasks/taskMeta'
@@ -16,10 +17,11 @@ export function completedStatusColor(statuses: TaskStatusDef[], projectId: strin
 export function SubIssueProgress({ closed, total, color, className }: { closed: number; total: number; color: string; className?: string }) {
   const ratio = total > 0 ? Math.min(closed, total) / total : 0
   return (
-    <span
+    <Pill
+      tone="outline"
       role="img"
       aria-label={t('{n1} of {n2} sub-tasks closed', { n1: closed, n2: total })}
-      className={cn('inline-flex h-[22px] shrink-0 items-center gap-1 rounded-full border border-border px-1.5 text-xs leading-none font-medium text-muted-foreground tabular-nums', className)}
+      className={cn('tabular-nums', className)}
     >
       <svg aria-hidden width="14" height="14" viewBox="0 0 14 14" fill="none" className="-rotate-90">
         {/* muted-foreground/35, not --border: the border token is too close to white for an empty ring in light mode */}
@@ -32,6 +34,6 @@ export function SubIssueProgress({ closed, total, color, className }: { closed: 
         />
       </svg>
       {closed}/{total}
-    </span>
+    </Pill>
   )
 }

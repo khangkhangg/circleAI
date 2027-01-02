@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { cn } from 'cn'
@@ -266,7 +267,6 @@ function Composer({ result, expected, open, setOpen, onCheckIn, onAdded }: { res
   )
 }
 
-const CHIP = 'inline-flex h-5 items-center rounded-md bg-sunken px-1.5 text-xs'
 
 /** One line: value, change, confidence dot, the note cut short (full text in the tooltip, opens on click) and the date at the right. */
 function Entry({ entry, unit, who, change, fresh }: { entry: CheckIn; unit: string; who: string; change: number | null; fresh: boolean }) {
@@ -280,7 +280,7 @@ function Entry({ entry, unit, who, change, fresh }: { entry: CheckIn; unit: stri
         <p className="shrink-0 whitespace-nowrap">
           {who}: {entry.text ?? amount(entry.value, unit)}
         </p>
-        {change === null ? null : <span className={CHIP}>{sign(change)}</span>}
+        {change === null ? null : <Pill>{sign(change)}</Pill>}
         {entry.confidence ? (
           <span
             title={CONFIDENCE[entry.confidence]}
@@ -544,10 +544,10 @@ export function ResultPanel({
       menu={menu}
       primary={
         chip ? (
-          <span role="status" className={cn(saved ? 'animate-tick' : 'opacity-0 transition-opacity duration-(--dur-fast) motion-reduce:transition-none', 'inline-flex h-5 items-center gap-1 rounded-md bg-ok-tint px-1.5 text-xs text-ok')}>
+          <Pill tone="ok" role="status" className={saved ? 'animate-tick' : 'opacity-0 transition-opacity duration-(--dur-fast) motion-reduce:transition-none'}>
             <CheckIcon />
             <span className="sr-only">{t('Saved')}</span>
-          </span>
+</Pill>
         ) : null
       }
       footer={
@@ -583,10 +583,10 @@ export function ResultPanel({
           ) : <h2 className="line-clamp-2 break-words text-panel font-semibold" title={result.name}>{result.name}</h2>}
           <p data-meta className="flex flex-wrap items-center gap-2 text-sm">
             {result.state ? <StatusBadge kind={kind}>{label}</StatusBadge> : null}
-            <span className={CHIP}>{result.owner.name}</span>
-<span className={CHIP}>{periodName(data.period)}</span>
-            {result.tag ? <span className={CHIP}>{TAG[result.tag]}</span> : null}
-            {result.due ? <span className={CHIP}>{day(result.due, true)}</span> : null}
+            <Pill>{result.owner.name}</Pill>
+<Pill>{periodName(data.period)}</Pill>
+            {result.tag ? <Pill>{TAG[result.tag]}</Pill> : null}
+            {result.due ? <Pill>{day(result.due, true)}</Pill> : null}
 {result.reason ? <span className="text-muted-foreground">{result.reason}</span> : null}
           </p>
           {canEdit ? null : <p className="text-sm text-muted-foreground">{t('Read only. {owner} owns this.', { owner: result.owner.name ?? '' })}</p>}

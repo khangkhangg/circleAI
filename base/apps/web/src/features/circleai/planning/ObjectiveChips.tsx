@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { useState, type ReactElement } from 'react'
 import type { ProjectFacts } from './api'
 import { SearchPicker } from '@/components/common/SearchPicker'
@@ -79,7 +80,7 @@ export function ObjectivePicker(props: {
     <ObjectiveMenu {...props} trigger={
       <Button variant="outline" className={picked.length ? 'border-primary bg-selected text-primary' : undefined}>
         {picked.length ? t('Objectives') : t('All objectives')}
-        {picked.length ? <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{picked.length}</span> : null}
+        {picked.length ? <Pill tone="primary">{picked.length}</Pill> : null}
         <ChevronDownIcon className="size-4" />
       </Button>
     } />

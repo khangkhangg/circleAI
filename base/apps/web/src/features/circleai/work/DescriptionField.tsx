@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/api/queryKeys'
@@ -77,7 +78,7 @@ export function DescriptionField({ workspaceId, task, readOnly, onSaved }: { wor
         if (event.target instanceof HTMLElement) event.target.blur()
       }}
     >
-      {isPrd(task.description) ? <span className="mb-1 inline-block rounded-full bg-hover px-2 text-xs text-muted-foreground">{t('PRD')}</span> : null}
+      {isPrd(task.description) ? <Pill className="mb-1 inline-block">{t('PRD')}</Pill> : null}
       <TaskDescriptionEditor ref={editor} workspaceId={workspaceId} task={task} readOnly={readOnly} onTemplate={() => setChoosing(true)} />
       {readOnly ? null : <TemplateChooser open={choosing} onOpenChange={setChoosing} onPick={(id) => void insert(id, true)} />}
       {empty && !readOnly ? (

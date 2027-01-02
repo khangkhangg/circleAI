@@ -505,15 +505,15 @@
 /*
  * Doc headings are the type tokens: 28, 20 and 16 px on the 16 px editor (2xl, xl, lg),
  * weight 600, with a space step above (32, 24, 16 px). In a task description they sit
- * under the 24 px task title: 20, 16 and 14 px. --prev-level is the size BlockNote
+ * under the 24 px task title: 24, 20 and 17 px, all above the 16 px body. --prev-level is the size BlockNote
  * animates from when a heading level changes; the page-editor slot outranks its stylesheet.
  */
 [data-slot='page-editor'] [data-content-type='heading'] { --level: 1.75em; --prev-level: 1.75em; }
 [data-slot='page-editor'] [data-content-type='heading'][data-level='2'] { --level: 1.25em; --prev-level: 1.25em; }
-[data-slot='page-editor'] [data-content-type='heading'][data-level='3'] { --level: 1em; --prev-level: 1em; }
-[data-slot='page-editor'][data-profile='task'] [data-content-type='heading'] { --level: 1.25em; --prev-level: 1.25em; }
-[data-slot='page-editor'][data-profile='task'] [data-content-type='heading'][data-level='2'] { --level: 1em; --prev-level: 1em; }
-[data-slot='page-editor'][data-profile='task'] [data-content-type='heading'][data-level='3'] { --level: 0.875em; --prev-level: 0.875em; }
+[data-slot='page-editor'] [data-content-type='heading'][data-level='3'] { --level: 1.0625em; --prev-level: 1.0625em; }
+[data-slot='page-editor'][data-profile='task'] [data-content-type='heading'] { --level: 1.5em; --prev-level: 1.5em; }
+[data-slot='page-editor'][data-profile='task'] [data-content-type='heading'][data-level='2'] { --level: 1.25em; --prev-level: 1.25em; }
+[data-slot='page-editor'][data-profile='task'] [data-content-type='heading'][data-level='3'] { --level: 1.0625em; --prev-level: 1.0625em; }
 [data-slot='page-editor'] [data-content-type='heading'] { font-weight: 600; margin-top: var(--s-6); }
 [data-slot='page-editor'] [data-content-type='heading'][data-level='2'] { margin-top: var(--s-5); }
 [data-slot='page-editor'] [data-content-type='heading'][data-level='3'] { margin-top: var(--s-4); }
@@ -1235,10 +1235,6 @@ html[lang='vi'] .rank-col { width: 3.5rem; }
   max-height: min(420px, calc(100dvh - 160px));
 }
 
-@utility list-circle {
-  list-style-type: circle;
-}
-
 /* One chip: status, severity, label and count pills all share this height, padding and weight. */
 @utility pill {
   display: inline-flex;
@@ -1250,4 +1246,18 @@ html[lang='vi'] .rank-col { width: 3.5rem; }
   font-size: var(--text-xs);
   font-weight: 500;
   white-space: nowrap;
+}
+
+@utility list-circle {
+  list-style-type: circle;
+}
+
+/* Inline code in the editor reads as code: a tint and a mono face, like the read-only text. */
+[data-slot='page-editor'] .bn-inline-content code,
+[data-slot='page-editor'] [data-style-type='code'] {
+  background: var(--sunken);
+  border-radius: 4px;
+  padding: 0.1em 0.3em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
 }

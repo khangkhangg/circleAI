@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { History, Refresh as RotateCcw } from 'reicon-react'
 import { cn } from 'cn'
@@ -222,9 +223,9 @@ function VersionOption({ id, selected, onSelect, title, current = false, author,
       <span className="flex items-center gap-2 text-[0.8125rem] font-medium text-foreground">
         {title}
         {current ? (
-          <span className="rounded-full bg-primary/10 px-1.5 text-xs font-semibold text-primary" data-version-now="">
+          <Pill className="bg-primary/10 text-primary" data-version-now="">
             {t('Now')}
-          </span>
+          </Pill>
         ) : null}
       </span>
       {author ? (

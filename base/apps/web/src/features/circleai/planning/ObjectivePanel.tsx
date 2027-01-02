@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -241,10 +242,10 @@ export function ObjectivePanel({ objective, data, onClose, onDelete, onOpenResul
       onClose={onClose}
       menu={menu}
       primary={chip ? (
-        <span role="status" className={cn('inline-flex h-5 items-center gap-1 rounded-md bg-ok-tint px-1.5 text-xs text-ok', saved ? 'animate-tick' : 'opacity-0 transition-opacity duration-base motion-reduce:transition-none')}>
+        <Pill tone="ok" role="status" className={saved ? 'animate-tick' : 'opacity-0 transition-opacity duration-base motion-reduce:transition-none'}>
           <CheckIcon />
           <span className="sr-only">{t('Saved')}</span>
-        </span>
+</Pill>
       ) : null}
       footer={canEdit ? <AddKeyResult open={adding} setOpen={setAdding} onAdd={(name, target) => addKeyResult(objective.id, name, target, true)} /> : undefined}
     >

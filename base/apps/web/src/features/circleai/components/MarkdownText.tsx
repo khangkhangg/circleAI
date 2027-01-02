@@ -55,7 +55,7 @@ function ListNode({ items, ordered }: { items: { level: number; text: string }[]
   return build(0, items[0].level)[0]
 }
 
-const HEADING_SIZE = ['text-xl', 'text-lg', 'text-base']
+const HEADING_SIZE = ['text-panel', 'text-xl', 'text-lg']
 const cells = (line: string) => line.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((cell) => cell.trim().replace(/\\\|/g, '|'))
 const isRule = (line = '') => /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$/.test(line.trim())
 

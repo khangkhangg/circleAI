@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { useProjectTitle } from '@/app/shell/useDocumentTitle'
 import { projectFlags } from '../planning/projectFlags'
 import { plainFailure } from '../components/failure'
@@ -262,7 +263,7 @@ export function HomePage() {
           <button type="button" aria-expanded={isOpen} aria-label={`${isOpen ? t('Close') : t('Open')} ${milestone.name}`} onClick={() => setToggled((ids) => { const next = new Set(ids); if (!next.delete(id)) next.add(id); return next })} className={cn(SLOT, 'inline-flex items-center justify-center rounded-md', focusRing)}>{isOpen ? <ChevronDownIcon /> : <ChevronRightIcon />}</button>
           {(renaming === id ? (inner: ReactNode) => <div className="min-w-0 flex-1">{inner}</div> : (inner: ReactNode) => <button type="button" className="min-w-0 flex-1 text-left touch:min-h-11" onClick={() => setPicked({ milestone: id })}>{inner}</button>)(
             <MilestoneRow className="min-h-0 border-0 px-0" countHref={`/projects/${projectId}/work?milestone=${milestone.id}`} name={<InlineName milestone={milestone} canEdit={Boolean(home.data?.can_edit)} editing={renaming === id} saved={savedName === id} onEdit={(on) => setRenaming(on ? id : null)} onSave={(name) => renameMilestone.mutate({ milestoneId: id, body: { name, expected_version: milestone.version } }, { onSuccess: () => setSavedName(id) })} />} due={shortDate(milestone.target_at) || t('No date')} done={group.done} total={group.total}
-              badge={milestoneBadge(group, work.statuses, today, isCurrent && state.atRisk)} selected={picked.milestone === id}>{moved?.due ? <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">{t('Proposed')} {shortDate(moved.due)}{moved.quote ? <span className="inline-flex items-center gap-1 rounded-md border border-border bg-sunken px-2 text-xs"><QuoteIcon className="size-3" />{firstName(moved.quote.speaker)}, {clock(moved.quote.at)}</span> : null}</span> : null}</MilestoneRow>
+              badge={milestoneBadge(group, work.statuses, today, isCurrent && state.atRisk)} selected={picked.milestone === id}>{moved?.due ? <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">{t('Proposed')} {shortDate(moved.due)}{moved.quote ? <Pill><QuoteIcon className="size-3" />{firstName(moved.quote.speaker)}, {clock(moved.quote.at)}</Pill> : null}</span> : null}</MilestoneRow>
 )}
         <ItemMenu name={milestone.name} items={[
               { label: t('Open'), onSelect: () => setPicked({ milestone: id }) },

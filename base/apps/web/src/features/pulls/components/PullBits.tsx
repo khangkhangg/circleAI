@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { cn } from 'cn'
 import type { GithubActor } from '@orbit/api/generated/types.gen'
 
@@ -11,7 +12,7 @@ const STATE: Record<string, { label: string; className: string }> = {
 /** GitHub's state of a pull request as a small pill: open, draft, merged or closed. */
 export function PullStateBadge({ state, className }: { state: string; className?: string }) {
   const shown = STATE[state] ?? STATE.open
-  return <span className={cn('inline-flex h-5 shrink-0 items-center rounded-full px-2 text-xs font-medium', shown.className, className)}>{shown.label}</span>
+  return <Pill className={cn(shown.className, className)}>{shown.label}</Pill>
 }
 
 /** A GitHub account's picture (GitHub serves it; `img-src` allows https). */

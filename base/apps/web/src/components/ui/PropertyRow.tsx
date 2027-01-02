@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { cn } from 'cn'
 import { CheckIcon } from '@/features/circleai/shell/icons'
@@ -88,10 +89,10 @@ export function PropertyRow({
           </button>
         )}
         {savedAt ? (
-          <span role="status" className="animate-tick absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 rounded-md bg-ok-tint px-1.5 text-xs text-ok">
+          <Pill tone="ok" role="status" className="animate-tick absolute right-2 top-1/2 -translate-y-1/2">
             <CheckIcon />
             Saved
-          </span>
+          </Pill>
         ) : null}
       </div>
     </div>

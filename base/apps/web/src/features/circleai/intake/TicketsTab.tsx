@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -21,18 +22,16 @@ import { DownloadIcon, WarnIcon } from '../shell/icons'
 import { shortDay } from '../inbox/words'
 import { useDecideTicket, useSpamAction, useTicket, useTickets, type HeldTicket, type Ticket } from './api'
 
-const chip = 'shrink-0 rounded-md bg-sunken px-1.5 text-xs text-muted-foreground'
 /** The peek beside the list: panel width on a wide window, a sheet over the list below 1100 px, full screen on a phone. */
 const SHEET = 'w-panel shrink-0 border-l border-border max-sheet:fixed max-sheet:inset-y-0 max-sheet:right-0 max-sheet:z-30 max-sheet:shadow-float max-panel:inset-0 max-panel:w-full'
 
 // only a blocker gets a tint, the other levels stay grey so the list reads quietly
-const severityChip = (severity: string) =>
-  cn(chip, 'inline-flex items-center gap-1', severity.toLowerCase() === 'blocker' && 'bg-danger-tint text-destructive')
+const severityTone = (severity: string) => (severity.toLowerCase() === 'blocker' ? 'danger' : 'neutral')
 const Severity = ({ value }: { value: string }) => (
-  <span className={severityChip(value)}>
+  <Pill tone={severityTone(value)}>
     {value.toLowerCase() === 'blocker' ? <WarnIcon className="size-3" /> : null}
     {value}
-  </span>
+  </Pill>
 )
 const KIND = () => ({ bug: t('Bug'), change: t('Change'), question: t('Question') })
 const STATE = () => ({ new: t('New'), accepted: t('Accepted'), rejected: t('Rejected'), duplicate: t('Duplicate') })
@@ -50,8 +49,8 @@ function Row({ ticket, selected, phone, narrow, onPick }: { ticket: Ticket; sele
       {phone ? null : <span className="w-16 shrink-0 text-muted-foreground">{ticket.code}</span>}
       <span className={cn('min-w-0 truncate font-medium max-sm:min-w-2/5', 'flex-1')}>{ticket.title}</span>
       {phone ? severity : <span className="w-24 shrink-0">{severity}</span>}
-      {phone ? null : <span className={chip}>{KIND()[ticket.kind]}</span>}
-      {phone || ticket.status === 'new' ? null : <span className={chip}>{STATE()[ticket.status]}</span>}
+      {phone ? null : <Pill>{KIND()[ticket.kind]}</Pill>}
+      {phone || ticket.status === 'new' ? null : <Pill>{STATE()[ticket.status]}</Pill>}
       {narrow ? null : (
         <>
           <span className="w-36 shrink-0 truncate text-muted-foreground max-sm:w-12">{ticket.guest ? t('{name}, guest', { name: ticket.from }) : ticket.from}</span>
@@ -76,7 +75,7 @@ function SpamList({ rows }: { rows: HeldTicket[] }) {
         <li key={row.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-3 py-2 text-sm">
           <span className="w-16 shrink-0 text-muted-foreground">{row.code}</span>
           <span className="min-w-0 flex-1 truncate font-medium">{row.title}</span>
-          <span className={chip}>{REASON()[row.held] ?? row.held}</span>
+          <Pill>{REASON()[row.held] ?? row.held}</Pill>
           <span className="w-40 truncate text-muted-foreground">{row.email ?? row.from}</span>
           <span className="w-20 shrink-0 text-right text-muted-foreground">{shortDay(row.created_at)}</span>
           <Button type="button" size="sm" variant="outline" disabled={act.isPending} onClick={() => act.mutate({ id: row.id, action: 'release' })}>{t('Release')}</Button>

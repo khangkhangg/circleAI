@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { lazy, t } from '@/features/circleai/i18n'
 import { cn } from '@/lib/utils'
 import { DoneIcon, WarnIcon, CloseIcon } from '../shell/icons'
@@ -12,9 +13,9 @@ const KINDS = lazy(() => ({
 export function VerdictChip({ state }: { state: Verdict['state'] }) {
   const [word, Icon, tone] = KINDS[state]
   return (
-    <span className={cn('inline-flex shrink-0 items-center gap-1 rounded-md text-xs font-medium whitespace-nowrap', tone.includes('bg-') ? 'px-2' : 'px-0', tone)}>
+    <Pill tone={tone.includes('bg-') ? 'neutral' : 'plain'} className={cn(!tone.includes('bg-') && 'px-0', tone)}>
       <Icon className="size-3" aria-hidden />
       {word}
-    </span>
+    </Pill>
   )
 }

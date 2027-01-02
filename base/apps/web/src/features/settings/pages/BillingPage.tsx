@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { plainFailure } from '@/features/circleai/components/failure'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -74,7 +75,7 @@ function PlanCard({ plan, saving, onChoose, disabled }: { plan: PlanView; saving
     <div data-slot="plan-card" className="flex flex-col gap-3 rounded-lg border p-4">
       <h4 className="flex items-center gap-2 text-sm font-medium">
         {planTitle(plan)}
-        {saving ? <span className="pill bg-primary/15 text-primary">{t('Save ')}{saving}%</span> : null}
+        {saving ? <Pill>{t('Save ')}{saving}%</Pill> : null}
       </h4>
       {price ? (
         <div className="flex flex-col gap-1">

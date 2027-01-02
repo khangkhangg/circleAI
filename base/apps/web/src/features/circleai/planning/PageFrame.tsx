@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { useContext, useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Link } from 'react-router'
 import { WorkspaceContext } from '@/features/workspaces/workspaceContext'
@@ -132,7 +133,7 @@ export function ControlRow({ count, filters, active = 0, trailing, fold = true, 
           <Button variant="outline" aria-haspopup="dialog" aria-expanded={open} className="shrink-0 touch:min-h-11" onClick={() => setOpen(true)}>
             <FilterIcon />
             {t('Filters')}
-            {active ? <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{active}</span> : null}
+            {active ? <Pill tone="primary">{active}</Pill> : null}
           </Button>
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogContent className="phone-sheet">

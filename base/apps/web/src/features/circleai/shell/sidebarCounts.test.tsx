@@ -17,10 +17,10 @@ const renderBoth = () => render(
 
 test('the inbox count is a red pill, My tasks is a plain grey number, and both stop at 999+', () => {
   renderBoth()
-  expect(screen.getAllByText('3')[0].className).toContain('rounded-full')
+  expect(screen.getAllByText('3')[0].className).toContain('pill')
   expect(screen.getAllByText('3')[0].className).toContain('bg-danger-tint')
   expect(screen.getAllByText('12')[0].className).toContain('text-muted-foreground')
-  expect(screen.getAllByText('12')[0].className).not.toContain('rounded-full')
+  expect(screen.getAllByText('12')[0].className).not.toContain('pill')
 })
 
 test('My tasks shows its count at 0 and caps at 999+', () => {

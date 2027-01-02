@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
@@ -52,7 +53,7 @@ export function SubtaskRow({ title, done, owner: who, due, onToggle, actions, cl
     <div className={cn('flex min-h-row items-center gap-3 border-b border-border px-3 touch:min-h-11', className)}>
       <Checkbox aria-label={title} className="size-5 after:-inset-x-2 after:-inset-y-1 touch:after:-inset-3" checked={done} onCheckedChange={onToggle} disabled={!onToggle} />
       <span className={cn('strike-fade min-w-0 flex-1 truncate', done && 'is-done text-muted-foreground')}>{title}</span>
-      {due ? <span className="shrink-0 rounded-md bg-hover px-2 text-xs tabular-nums text-muted-foreground">{due}</span> : null}
+      {due ? <Pill className="tabular-nums">{due}</Pill> : null}
       {who ? <Avatar name={who} /> : null}
       {actions ? (
         <DropdownMenu>
@@ -249,7 +250,7 @@ export function ConditionChip({ field, value, onRemove, valueClass }: { field: s
   )
 }
 
-export interface CardData { title: string; severity?: string; type?: string; status: TaskStatus; ai?: boolean; owner?: string; feature?: string; due?: string; points?: string; subtasks?: string; overdue?: string; priority?: string; waitsOn?: number; blocks?: number; waiting?: string; idle?: number }
+export interface CardData { title: string; severity?: string; labels?: { name: string; color: string }[]; type?: string; status: TaskStatus; ai?: boolean; owner?: string; feature?: string; due?: string; points?: string; subtasks?: string; overdue?: string; priority?: string; waitsOn?: number; blocks?: number; waiting?: string; idle?: number }
 
 /** C52: status and avatar, then the title, then the feature and date. */
 export function BoardItem({ card, onOpen, onStatus, selected, className, titleClass, statusSlot, ownerSlot }: { card: CardData; onOpen?: () => void; onStatus?: () => void; selected?: boolean; className?: string; titleClass?: string; statusSlot?: ReactNode; ownerSlot?: ReactNode }) {
@@ -262,10 +263,11 @@ export function BoardItem({ card, onOpen, onStatus, selected, className, titleCl
         {card.priority ? <span className="flex min-h-control items-center gap-1 text-xs text-muted-foreground">{card.priority}</span> : null}
       </div>
       {card.waiting ? <p className="text-sm text-muted-foreground">{card.waiting}</p> : null}
-      {card.idle ? <span className="w-fit rounded-full bg-warn-tint px-2 text-xs font-medium text-warn">{t('No updates in {n} days', { n: card.idle })}</span> : null}
+      {card.idle ? <Pill tone="warn" className="w-fit">{t('No updates in {n} days', { n: card.idle })}</Pill> : null}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
         {card.type ? <TypeIcon type={card.type} /> : null}
-          {card.severity ? <span className="rounded-full bg-warn-tint px-2 text-xs font-medium text-warn">{card.severity}</span> : null}
+          {card.severity ? <Pill tone="warn">{card.severity}</Pill> : null}
+          {card.labels?.map((label) => <Pill key={label.name} color={label.color}>{label.name}</Pill>)}
         {card.feature ? <span className="min-w-0 truncate">{card.feature}</span> : null}
         {card.due || card.overdue ? <span className="inline-flex items-center gap-2 whitespace-nowrap">{card.due ? <span className="inline-flex items-center gap-1"><CalendarIcon className="size-3" />{card.due}</span> : null}{card.overdue ? <StatusBadge kind="overdue">{card.overdue}</StatusBadge> : null}</span> : null}
         {card.points ? <span className="whitespace-nowrap tabular-nums">{card.points}</span> : null}

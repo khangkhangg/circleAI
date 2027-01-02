@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import type { ReactNode } from 'react'
 import { cn } from 'cn'
 import { Tip } from '@/components/common/Tip'
@@ -60,7 +61,7 @@ export function KeyResultRow({ name, tag, actual, target, percent, pace, badge, 
   return (
     <div onClick={onOpen} data-key-result title={note || undefined} className={cn(rowState(selected), 'grid-cols-1 gap-1 pl-2 py-0', className)}>
       <div className={KR_COLS}>
-        {onOpen ? <button type="button" data-col="name" title={name} className={cn('touch:min-h-11 flex min-w-36 grow basis-full items-start touch:items-center rounded-sm pl-6 text-left @2xl:basis-auto', focusRing)}><span className="min-w-0 truncate">{name}</span>{tag ? <span className="ml-2 inline-flex shrink-0 rounded-md bg-sunken px-1.5 text-xs text-muted-foreground">{tag}</span> : null}</button> : <span data-col="name" title={name} className="flex min-w-0 grow basis-full items-center pl-6 @2xl:basis-auto"><span className="min-w-0 truncate">{name}</span></span>}
+        {onOpen ? <button type="button" data-col="name" title={name} className={cn('touch:min-h-11 flex min-w-36 grow basis-full items-start touch:items-center rounded-sm pl-6 text-left @2xl:basis-auto', focusRing)}><span className="min-w-0 truncate">{name}</span>{tag ? <Pill className="ml-2">{tag}</Pill> : null}</button> : <span data-col="name" title={name} className="flex min-w-0 grow basis-full items-center pl-6 @2xl:basis-auto"><span className="min-w-0 truncate">{name}</span></span>}
         <span data-col="actual" onClick={(event) => event.stopPropagation()} className="flex min-w-0 items-center justify-end gap-1 tabular-nums">
           {editing ? <Input aria-label={t('Actual value of {name}', { name })} defaultValue={actual} inputMode="decimal" autoFocus={Boolean(onSave)} onBlur={onCancel} onKeyDown={(event) => { if (event.key === 'Enter') onSave?.(event.currentTarget.value); else if (event.key === 'Escape') onCancel?.() }} className="w-24 @max-2xl:w-20" /> : onEdit ? <Button variant="ghost" className={cn('min-w-0 justify-end overflow-hidden px-1 font-normal touch:min-w-11', actual && 'text-foreground')} aria-label={`Actual value of ${name}: ${actual || 'none'}`} onClick={onEdit}>{number || t('No value yet')}</Button> : <span className="px-1">{number}</span>}
           <span className="w-3 shrink-0 text-left">{unit}</span>
@@ -116,10 +117,9 @@ export function ProjectTimelineRow({ flag, rank, name, badge, detail, from, to, 
           <span className="flex items-center gap-2 font-medium"><span className="truncate">{name}</span><StatusBadge kind={badge} />{flag}</span>
           {objective ? (
             <span className="flex min-w-0 items-center gap-1 pt-1">
-              <span className={cn('inline-flex h-5 min-w-0 items-center rounded-md border px-2 text-xs font-medium', objectiveNone ? 'border-dashed border-control-edge text-muted-foreground' : 'border-border bg-sunken')}>
-                <span className="truncate">{objective}</span>
-              </span>
-              {objectiveMore.length ? <span title={objectiveMore.join(', ')} className="inline-flex h-5 shrink-0 items-center rounded-md border border-border bg-sunken px-1.5 text-xs font-medium text-muted-foreground">+{objectiveMore.length}</span> : null}
+              <Pill tone="outline" className={cn('min-w-0', objectiveNone && 'border-dashed')}>
+                <span className="truncate">{objective}</span></Pill>
+              {objectiveMore.length ? <Pill title={objectiveMore.join(', ')}>+{objectiveMore.length}</Pill> : null}
             </span>
           ) : null}
           {detail || lead ? (

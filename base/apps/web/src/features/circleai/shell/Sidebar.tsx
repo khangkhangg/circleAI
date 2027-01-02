@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { useState, type ReactNode } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Link, useLocation } from 'react-router'
@@ -126,7 +127,7 @@ export function Sidebar({ role, workspace, user, projects, loading, activeProjec
           <Link {...at('/inbox')}>
             <InboxIcon />
             {t('Inbox')}
-            {inbox ? <span className="ml-auto rounded-full bg-danger-tint px-1.5 text-xs font-medium tabular-nums text-danger">{countText(inbox)}</span> : null}
+            {inbox ? <Pill tone="danger" className="ml-auto tabular-nums">{countText(inbox)}</Pill> : null}
           </Link>
           <Link {...at('/my-tasks')} aria-label={myTasks !== undefined ? t('My tasks, {n} open', { n: myTasks }) : undefined}>
             <TasksIcon />

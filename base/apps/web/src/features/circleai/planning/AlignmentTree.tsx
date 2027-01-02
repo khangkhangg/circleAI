@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { cn } from 'cn'
 import { t, tn } from '@/features/circleai/i18n'
@@ -46,7 +47,7 @@ function Row({ node, closed, onToggle, selected, onSelect, tab, flash, onFocus, 
             {node.sub ? <span className="text-xs text-muted-foreground">{node.sub}</span> : null}
           </button>
         </span>
-        <span className={cn(COLS, 'max-sm:hidden')}>{node.kind === 'objective' ? <LevelChip level={node.objective.level} /> : <span className="rounded-md bg-sunken px-2 text-xs">{node.kind === 'kr' ? t('Key result') : t('Project')}</span>}</span>
+        <span className={cn(COLS, 'max-sm:hidden')}>{node.kind === 'objective' ? <LevelChip level={node.objective.level} /> : <Pill>{node.kind === 'kr' ? t('Key result') : t('Project')}</Pill>}</span>
         <span className={cn(COLS, 'tabular-nums max-sm:hidden')}>{node.score == null ? t('No value yet') : `${Math.round(node.score)}%`}</span>
         <span className="w-24 shrink-0 max-sm:w-auto">{badge ? <StatusBadge kind={badge[0]}>{badge[1]}</StatusBadge> : null}</span>
         <span className="w-8 shrink-0">{node.lead ? <Avatar name={node.lead.name ?? ''} /> : null}</span>

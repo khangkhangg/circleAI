@@ -21,7 +21,7 @@ test('the tab strip hides its scrollbar and scrolls the active tab into view', (
 })
 
 test('the AI badge uses the 12 px floor', () => {
-  expect(render(<AiBadge />).container.innerHTML).toContain('text-xs')
+  expect(render(<AiBadge />).container.innerHTML).toContain('pill')
 })
 
 test('an empty state can carry the page h1', () => {

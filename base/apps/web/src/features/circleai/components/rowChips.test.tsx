@@ -20,3 +20,8 @@ test('a row with a menu keeps room on touch screens so the menu button does not 
   render(<TaskRow cursor={false} task={task} onOpen={() => {}} onStatus={() => {}} selected={false} ticked={undefined} onTick={() => {}} rowId="t" actions={[['Open', () => {}]]} />)
   expect(screen.getByRole('row').className).toContain('touch:pr-10')
 })
+
+test('label pills show on a row with the label colour', () => {
+  render(<TaskRow cursor={false} task={{ ...task, labels: [{ name: 'Bug', color: '#eb5757' }] }} onOpen={() => {}} onStatus={() => {}} selected={false} ticked={undefined} onTick={() => {}} rowId="t" actions={[]} />)
+  expect(screen.getByText('Bug').getAttribute('data-slot')).toBe('pill')
+})

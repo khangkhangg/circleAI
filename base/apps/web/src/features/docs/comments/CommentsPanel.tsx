@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { Comment as CommentIcon } from 'reicon-react'
 import { PanelShell } from '@/components/ui/PanelShell'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
@@ -60,9 +61,9 @@ export function CommentsPanel({
           <span className="flex items-center gap-2">
             <span className="shrink-0 whitespace-nowrap">{t('Comments')}</span>
             {total > 0 ? (
-              <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums text-muted-foreground" data-comments-count="">
+              <Pill className="tabular-nums" data-comments-count="">
                 {total}
-              </span>
+              </Pill>
             ) : null}
           </span>
         }

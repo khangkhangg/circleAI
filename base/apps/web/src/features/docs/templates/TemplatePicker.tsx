@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import type { ReactElement } from 'react'
 import { SearchPicker } from '@/components/common/SearchPicker'
 import { Button } from '@/components/ui/button'
@@ -12,7 +13,7 @@ const options = (hideDatabases: boolean) =>
     keywords: [template.description],
     icon: <i className={template.icon} aria-hidden />,
     hint: template.description,
-  badge: template.isNew ? <span className="ml-2 pill bg-primary/10 text-primary">{t('New')}</span> : undefined,
+  badge: template.isNew ? <Pill className="ml-2">{t('New')}</Pill> : undefined,
   }))
 
 /**

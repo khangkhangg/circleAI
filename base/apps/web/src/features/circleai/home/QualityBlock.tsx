@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -89,7 +90,7 @@ export function QualityBlock({ workspaceId, projectId, guest }: { workspaceId: s
           <span className="py-1 text-xs text-muted-foreground">{t('Needs attention')}</span>
           {shown.map((row) => (
             <div key={`${row.kind}-${row.title}`} className="flex min-h-row items-center gap-3 border-b border-border py-2">
-              <span className={row.label === 'Blocked' ? 'rounded-md bg-warn-tint px-2 text-xs text-warn' : 'rounded-md px-2 text-xs text-destructive'}>{row.label}</span>
+              <Pill tone={row.label === 'Blocked' ? 'warn' : 'danger'}>{row.label}</Pill>
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-sm font-medium">{row.title}</span>
                 <span className="text-xs text-muted-foreground">{row.detail}</span>

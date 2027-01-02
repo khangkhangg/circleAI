@@ -23,7 +23,7 @@ import { templateFields, type Template } from '../templates/builtin'
 import { apiClient } from '@/api/client'
 import { useProjectTaskFields } from '@/features/tasks/api/fields'
 import { typeFromField } from '@/features/tasks/taskType'
-import { chipSeverity } from '@/features/tasks/severity'
+import { chipSeverity, withoutSevLabels } from '@/features/tasks/severity'
 import { useLabels } from '@/features/tasks/api/labels'
 import { setTaskFieldValue } from '@orbit/api/generated/sdk.gen'
 import { createItem, createSubtasks, reason, statusOf } from './work'
@@ -202,6 +202,8 @@ export function useWork(projectId: string, { board = true }: { board?: boolean }
     // the board card chip: the Severity field first, the Sev label when the field is empty
     typeOptions: (projectFields.data ?? []).find((field) => field.name.toLowerCase() === 'type')?.options ?? [],
     typeOf: (task: TaskRecord) => typeFromField(projectFields.data, task.field_values),
+  labelsOf: (task: TaskRecord) =>
+    withoutSevLabels((task.label_ids ?? []).flatMap((id) => (labels.data ?? []).find((label) => label.id === id) ?? [])),
   severityOf: (task: TaskRecord) => chipSeverity(projectFields.data, task.field_values, labels.data ?? [], task.label_ids ?? []),
     patch,
     add,

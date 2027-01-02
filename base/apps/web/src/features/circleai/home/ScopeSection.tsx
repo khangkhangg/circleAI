@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { plainFailure } from '../components/failure'
 import { SectionTitle } from '../components/SectionTitle'
 import { StatTile } from '../components/StatTile'
@@ -105,7 +106,7 @@ export function ScopeSection({ projectId, home, action, features, onPick, loadin
           <button type="button" onClick={() => onPick(line.id)} className={`grid min-w-0 flex-1 ${cols} items-center gap-x-3 px-2 py-2 text-left hover:bg-hover`}>
                   <span className={line.in_scope ? 'min-w-0' : 'min-w-0 text-muted-foreground'}>{line.title}</span>
                   {cols.includes('bare') ? null : <span className="flex items-center gap-2">{into && feature ? (projectId ? <Link to={`/projects/${projectId}/work/${feature.task.id}`} onClick={(event) => event.stopPropagation()} className="hover:underline"><ProgressBar done={feature.done} total={feature.total} className="w-14" /></Link> : <ProgressBar done={feature.done} total={feature.total} className="w-14" />) : null}{into && feature?.badge === 'at-risk' ? <StatusBadge kind="at-risk" /> : null}</span>}
-                  <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground max-md:col-span-full">{change ? <>{`${line.moved_to ? t('Moved to {moved_to},', { moved_to: line.moved_to }) : change.what} ${shortDay(change.at)}`}<span className="inline-flex items-center gap-1 rounded-md border border-border bg-sunken px-2 text-xs"><QuoteIcon className="size-3" />{change.by_name}</span></> : null}</span>
+                  <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground max-md:col-span-full">{change ? <>{`${line.moved_to ? t('Moved to {moved_to},', { moved_to: line.moved_to }) : change.what} ${shortDay(change.at)}`}<Pill><QuoteIcon className="size-3" />{change.by_name}</Pill></> : null}</span>
                 </button>
                 {canEdit ? <RowMenu line={line} disabled={removal.restoring.has(line.id)} onOpen={() => onPick(line.id)} onRename={() => setEditing(line.id)} onMove={() => onPick(line.id)} onDelete={() => remove(line)} /> : null}
                 </div>

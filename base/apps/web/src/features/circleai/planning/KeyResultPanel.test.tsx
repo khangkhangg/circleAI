@@ -234,7 +234,7 @@ test('the progress card has the 28 px value, a pace chip and a sparkline of the 
   history = [entry(3, 33), entry(2, 28), entry(1, 20)]
   open({ result: kr({ history: history.slice(0, 2) }) })
   expect((await screen.findByText('33%')).className).toContain('text-2xl')
-  expect(screen.getByText(/% (behind|ahead)|On pace/).className).toContain('rounded-md')
+  expect(screen.getByText(/% (behind|ahead)|On pace/).className).toContain('pill')
   expect(document.querySelector('polyline')).not.toBeNull()
 })
 

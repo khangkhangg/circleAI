@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { useEffect, useRef, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { cn } from 'cn'
@@ -30,11 +31,11 @@ export type BadgeKind = keyof typeof BADGES
 
 export function StatusBadge({ kind, children, strong }: { kind: BadgeKind; children?: ReactNode; strong?: boolean }) {
   const [word, Icon, tone] = BADGES[kind]
-  return <span className={cn('inline-flex shrink-0 items-center gap-1 rounded-md text-xs font-medium whitespace-nowrap', tone.includes('bg-') || strong ? 'px-2' : 'px-0', strong && kind === 'overdue' && 'bg-danger-tint', tone)}>{Icon ? <Icon className="size-3" /> : null}{children ?? word}</span>
+  return <Pill tone={tone.includes('bg-') ? 'neutral' : 'plain'} className={cn(!(tone.includes('bg-') || strong) && 'px-0', strong && kind === 'overdue' && 'bg-danger-tint', tone)}>{Icon ? <Icon className="size-3" /> : null}{children ?? word}</Pill>
 }
 
 export function AiBadge({ children = 'AI' }: { children?: ReactNode }) {
-  return <span className="inline-flex shrink-0 items-center rounded-md border border-control-edge px-1.5 text-xs font-medium text-muted-foreground">{children}</span>
+  return <Pill tone="outline">{children}</Pill>
 }
 
 export function ProgressBar({ done, total, className = 'w-30', count = true, fill, plain }: { done: number; total: number; className?: string; count?: boolean; fill?: boolean; plain?: boolean }) {

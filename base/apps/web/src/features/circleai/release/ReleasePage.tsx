@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -65,7 +66,7 @@ function SignerRow({ person, onSign }: { person: Signer; onSign: (vote: 'go' | '
         <span className="text-sm"><span className="font-medium">{person.name}</span>, {person.role}</span>
         {person.at ? <span className="text-xs text-muted-foreground">{dayTime(person.at)}</span> : null}
       </span>
-      <span className={`rounded-full px-2 py-0.5 text-xs ${person.state === 'pending' ? 'bg-warn-tint text-warn' : 'bg-ok-tint text-ok'}`}>{state}</span>
+      <Pill tone={person.state === 'pending' ? 'warn' : 'ok'}>{state}</Pill>
       {person.me ? (
         person.state === 'pending' ? (
           <>

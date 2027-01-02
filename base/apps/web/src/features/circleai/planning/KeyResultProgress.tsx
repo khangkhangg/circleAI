@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import { t } from '@/features/circleai/i18n'
@@ -104,7 +105,7 @@ export function ProgressHeader({ result, expected, trend }: { result: KeyResult;
         </p>
         {reason || expected !== null ? (
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-            {reason ? <span className={cn('inline-flex h-5 items-center rounded-md px-1.5 text-xs font-medium', behind ? 'bg-warn-tint text-warn' : 'bg-ok-tint text-ok')}>{reason}</span> : null}
+            {reason ? <Pill tone={behind ? 'warn' : 'ok'}>{reason}</Pill> : null}
             {expected === null ? null : t('Expected {percent}% today', { percent: expected })}
           </p>
         ) : null}

@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { cn } from 'cn'
 import { format } from 'date-fns'
 import { Diamonds } from 'reicon-react'
@@ -70,13 +71,12 @@ export function TimelineHeader({ range, pxPerDay, today, lane, milestones, cycle
           {tick.label}
         </span>
       ))}
-      <span
-        className={cn('absolute mt-0.5 -translate-x-1/2 rounded-full bg-primary px-1.5 text-xs leading-5 font-semibold text-primary-foreground tabular-nums', lane ? 'top-12' : 'top-7')}
+      <Pill tone="primary" className={cn('absolute mt-0.5 -translate-x-1/2 tabular-nums', lane ? 'top-12' : 'top-7')}
         style={{ left: todayX }}
         aria-label={t('Today, {n1}', { n1: format(today, 'MMM d') })}
       >
         {today.getDate()}
-      </span>
+      </Pill>
     </div>
   )
 }

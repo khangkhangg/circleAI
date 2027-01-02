@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { t, tn } from '@/features/circleai/i18n'
@@ -49,7 +50,7 @@ export function NotAligned({ objectives, projects, total, parents, targets, onSe
     <section id="not-aligned" aria-label={t('Not aligned')} className="rounded-md border border-warn">
       <h2 className="flex flex-wrap items-center gap-2 rounded-t-md bg-warn-tint px-4 py-2 text-sm font-semibold">
         <WarnIcon className="size-4 text-warn" aria-hidden />{t('Not aligned')}
-        <span className="rounded-full border border-warn px-2 text-xs text-warn">{objectives.length + all}</span>
+        <Pill tone="outline">{objectives.length + all}</Pill>
         <span className="font-normal text-muted-foreground">{t('{o} with no parent, {p} serving no objective', { o: tn(objectives.length, '{count} objective', '{count} objectives'), p: tn(all, '{count} project', '{count} projects') })}</span>
       </h2>
       {objectives.length ? <h3 className="px-4 pt-2 text-xs text-muted-foreground">{t('Objectives with no parent')}</h3> : null}
@@ -66,7 +67,7 @@ export function NotAligned({ objectives, projects, total, parents, targets, onSe
       {shown.map((p) => (
         <div key={p.id} className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 border-b border-border px-4 py-2 last:border-b-0">
           <span className="min-w-0 flex-1 basis-64 font-semibold wrap-break-word">{p.name}</span>
-          <span className="rounded-md bg-sunken px-2 text-xs">{t('Project')}</span>
+          <Pill>{t('Project')}</Pill>
           {pick(`p:${p.id}`, t('Link to objective'), targets, (o) => onLink(p, o), t('Link project'))}
         </div>
       ))}

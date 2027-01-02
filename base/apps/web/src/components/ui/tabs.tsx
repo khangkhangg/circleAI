@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
@@ -65,7 +66,7 @@ function TabsTrigger({ className, count, children, ...props }: TabsPrimitive.Tab
     >
       {children}
       {count === undefined ? null : (
-        <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums text-muted-foreground group-data-active/tab:bg-foreground group-data-active/tab:text-background">{count}</span>
+        <Pill className="tabular-nums group-data-active/tab:bg-foreground group-data-active/tab:text-background">{count}</Pill>
       )}
     </TabsPrimitive.Tab>
   )

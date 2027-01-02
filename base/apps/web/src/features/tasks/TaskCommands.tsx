@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { BulkItem, LabelRecord } from '@orbit/api/generated/types.gen'
@@ -153,7 +154,7 @@ export function TaskCommands({ tasks, users, labels, statuses, groupContext, cur
     <CommandDialog open onOpenChange={(next) => { if (!next) close() }} title={FIELD_TITLE[menu.field]} description={scope} className="flex max-h-[60vh] flex-col sm:max-w-md">
       <Command className="min-h-0 bg-transparent p-0">
         <div className="px-3 pt-2.5 pb-1">
-          <span className="rounded-sm bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">{scope}</span>
+          <Pill>{scope}</Pill>
         </div>
         <CommandInput autoFocus placeholder={menu.field === 'estimate' ? t('Points…') : `${FIELD_TITLE[menu.field]}…`} value={search} onValueChange={setSearch} />
         <CommandList className="mx-1.5 mt-1 mb-1.5 max-h-none min-h-0 flex-1 rounded-lg bg-background p-1 ring-1 ring-border">

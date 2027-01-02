@@ -61,9 +61,9 @@ test('every block and mark the editor saves reads as formatted text in the viewe
   expect(screen.getByRole('cell', { name: '9 | 10' })).toBeTruthy()
   expect(container.textContent).not.toMatch(/\*\*|~~|<u>|\| ---|```/)
   // Headings step down in size.
-  expect(screen.getByText('Big').className).toContain('text-xl')
-  expect(screen.getByText('Middle').className).toContain('text-lg')
-  expect(screen.getByText('Small').className).toContain('text-base')
+  expect(screen.getByText('Big').className).toContain('text-panel')
+  expect(screen.getByText('Middle').className).toContain('text-xl')
+  expect(screen.getByText('Small').className).toContain('text-lg')
 })
 
 test('what markdown cannot carry is dropped and listed here; each loss needs a stored block form (Go change)', () => {

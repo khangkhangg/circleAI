@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { useState } from 'react'
 import { cn } from 'cn'
 import { DoneIcon, TodoIcon, QuoteIcon, UsersIcon } from '../shell/icons'
@@ -115,7 +116,7 @@ export function Meetings({ facts }: { facts?: FeatureFacts }) {
       {facts.meetings.map(({ note, quotes }) => (
         <div key={note.id} className="flex flex-col gap-1 border-b border-border px-2 py-3">
             <Link className="flex items-center gap-3 rounded-sm font-medium hover:underline" to={`/notes/${note.id}`}><UsersIcon className="text-muted-foreground" />{note.title}, {shortDate(note.date)}</Link>
-            <span className="flex flex-wrap items-center justify-between gap-2 pl-8 text-muted-foreground">{quotes.length} {quotes.length === 1 ? t('task') : t('tasks')}<span className="inline-flex items-center gap-1 rounded-md border border-border bg-sunken px-2 text-xs"><QuoteIcon className="size-3" />{quotes.map((quote) => `${firstName(quote.speaker)}, ${clock(quote.at)}`).join(' · ')}</span></span>
+            <span className="flex flex-wrap items-center justify-between gap-2 pl-8 text-muted-foreground">{quotes.length} {quotes.length === 1 ? t('task') : t('tasks')}<Pill><QuoteIcon className="size-3" />{quotes.map((quote) => `${firstName(quote.speaker)}, ${clock(quote.at)}`).join(' · ')}</Pill></span>
           </div>
       ))}
     </section>

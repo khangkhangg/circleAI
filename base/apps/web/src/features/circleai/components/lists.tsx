@@ -1,3 +1,4 @@
+import { Pill } from '@/components/common/Pill'
 import { Shortcut } from '@/shortcuts/Shortcut'
 import type { CommandId } from '@/shortcuts/commands'
 import { useState, type MouseEvent, type ReactNode } from 'react'
@@ -65,6 +66,7 @@ export interface TaskRowData {
   title: string
   status: TaskStatus
   severity?: string
+  labels?: { name: string; color: string }[]
   type?: string
   owner?: string
   due?: string
@@ -118,7 +120,8 @@ export function TaskRow({ cursor, task, onOpen, onStatus, selected, ticked, onTi
           {task.unread ? <StatusBadge kind="new" /> : null}
           {task.badge ? <StatusBadge kind={task.badge} /> : null}
           {task.type ? <TypeIcon type={task.type} /> : null}
-            {task.severity ? <span className="rounded-full bg-warn-tint px-2 text-xs font-medium text-warn">{task.severity}</span> : null}
+            {task.severity ? <Pill tone="warn">{task.severity}</Pill> : null}
+                {task.labels?.map((label) => <Pill key={label.name} color={label.color}>{label.name}</Pill>)}
           {task.subtasks ? <span className="text-sm whitespace-nowrap text-muted-foreground">{task.subtasks}</span> : null}</span>
           {task.parent ? <span title={task.parent} className="truncate text-sm text-muted-foreground narrow-list:hidden">{task.parent}</span> : null}
           {task.note ? <span title={task.note} className="truncate text-sm text-muted-foreground narrow-list:hidden">{task.note}</span> : null}
