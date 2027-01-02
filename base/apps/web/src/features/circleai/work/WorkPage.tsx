@@ -633,10 +633,10 @@ export function WorkPage() {
           {(Object.keys(filter) as Field[]).map((field) => <ConditionChip key={field} field={FIELDS[field]} value={choices[field].find(([id]) => id === filter[field])?.[1] ?? ''} onRemove={() => setFilter(({ [field]: _, ...rest }) => rest)} />)}
         </div>
       ) : null}
-      {work.queued.length > 1 ? <LoadingText className="text-sm">{t('Adding {count} tasks...', { count: work.queued.length })}</LoadingText> : work.adding ? <LoadingText className="text-sm">{t('Adding "{adding}"...', { adding: work.adding })}</LoadingText> : null}
+      {work.queued.length ? <ul className="flex flex-col gap-1">{work.queued.map((title, index) => <li key={`${index}-${title}`}><LoadingText className="text-sm">{t('Adding "{adding}"...', { adding: title })}</LoadingText></li>)}</ul> : work.adding ? <LoadingText className="text-sm">{t('Adding "{adding}"...', { adding: work.adding })}</LoadingText> : null}
       {missing ? null : work.addError ? <Banner tone="error">{work.addError}</Banner> : null}
       {missing ? null : work.lost.map((item) => <Banner key={item[0] + String(work.lost.indexOf(item))} tone="error" action={<Button variant="outline" aria-label={t('Retry "{title}"', { title: item[0] })} onClick={() => work.retry(item)}>{t('Retry')}</Button>}>{t('"{title}" was not added.', { title: item[0] })}</Banner>)}
-      {missing || work.failed ? null : work.featureError ? <Banner tone="warning">{t('Features cannot load. {featureError}.', { featureError: work.featureError })}</Banner> : null}
+      {missing || work.failed ? null : work.featureError ? <Banner tone="warning" action={<Button variant="outline" onClick={work.retryFeatures}>{t('Retry')}</Button>}>{t('Could not load features. {featureError}', { featureError: work.featureError })}</Banner> : null}
       {fromHeader && !inGroup ? headerRow : null}
       {!guest ? <LoadStrip scope={loadScope} onScope={manager && projectId ? (one) => setWide(one === 'all') : undefined} loading={load.isPending} members={stripMembers} unit={unit} numbers={manager} me={me} active={who} onPick={toggleWho} /> : null}
 {body()}

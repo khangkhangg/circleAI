@@ -496,7 +496,7 @@ test('trashing the open task from its list row closes its panel', async () => {
   await until(() => panels() === 0, 'panel stayed open')
 })
 
-test('quick adds waiting behind the one in flight are counted in the banner', async () => {
+test('quick adds waiting behind the one in flight each show a pending row', async () => {
   answer([])
   const base = globalThis.fetch
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -506,5 +506,5 @@ test('quick adds waiting behind the one in flight are counted in the banner', as
   page('/projects/p1/work?new=task', <WorkPage />, '/projects/:projectId/work')
   const field = await screen.findByPlaceholderText('New task')
   await userEvent.setup().type(field, 'One{Enter}Two{Enter}Three{Enter}')
-  expect(await screen.findByText('Adding 3 tasks...')).toBeTruthy()
+  for (const title of ['One', 'Two', 'Three']) expect(await screen.findByText(`Adding "${title}"...`)).toBeTruthy()
 })

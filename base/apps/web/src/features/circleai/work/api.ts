@@ -51,7 +51,9 @@ export async function ai<T>(path: string, method = 'GET', body?: Blob | object, 
 const key = (workspaceId: string, projectId: string) => ['circleai', 'features', workspaceId, projectId]
 
 export function useFeatures(workspaceId: string, projectId: string) {
-  return useQuery({ queryKey: key(workspaceId, projectId), queryFn: () => ai<{ features: string[]; counts?: Record<string, { done: number; total: number }>; ai?: string[]; private?: Record<string, string>; ai_off?: boolean }>(`${workspaceId}/projects/${projectId}/features`), enabled: Boolean(projectId) })
+  return useQuery({ queryKey: key(workspaceId, projectId), queryFn: () => ai<{ features: string[]; counts?: Record<string, { done: number; total: number }>; ai?: string[]; private?: Record<string, string>; ai_off?: boolean }>(`${workspaceId}/projects/${projectId}/features`), enabled: Boolean(projectId),
+    // a failed load tries again on its own, so the banner clears once the server is back
+    refetchInterval: (query) => (query.state.status === 'error' ? 15_000 : false) })
 }
 
 export function useMarkFeature(workspaceId: string) {

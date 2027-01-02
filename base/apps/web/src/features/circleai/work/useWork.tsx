@@ -29,7 +29,8 @@ import { setTaskFieldValue } from '@orbit/api/generated/sdk.gen'
 import { createItem, createSubtasks, reason, statusOf } from './work'
 import { openBlockerTitles } from './links'
 import { t } from '@/features/circleai/i18n'
-import { failToast } from '../components/failure'
+import { failToast, plainFailure } from '../components/failure'
+import { saveMerging } from './mergeSave'
 
 /** Everything the work list and the task pages read for 1 project. */
 /** How long an add waits for the statuses before it asks for a Retry. */
@@ -91,7 +92,12 @@ export function useWork(projectId: string, { board = true }: { board?: boolean }
   const patch = (task: TaskRecord, body: Omit<TaskUpdateBody, 'expected_version'>, silent = false) => {
     warnOpenBlocker(task, body)
     const before = saving.current.get(task.id)?.catch(() => 0) ?? Promise.resolve(0)
-    const save = before.then((version) => update.mutateAsync({ taskId: task.id, body: { ...body, expected_version: Math.max(task.version, version) } }))
+    const save = before.then((version) => saveMerging(
+      (next) => update.mutateAsync({ taskId: task.id, body: { ...body, expected_version: next } }),
+      Math.max(task.version, version),
+      // another person changed the task: take its newest version and save only these fields
+      async () => (await tasks.refetch()).data?.pages.flatMap((page) => page.items).find((item) => item.id === task.id)?.version,
+    ))
     saving.current.set(task.id, save.then((record) => record.version))
     saving.current.get(task.id)?.catch(() => {})
     const result = save.catch((error) => {
@@ -190,7 +196,8 @@ export function useWork(projectId: string, { board = true }: { board?: boolean }
     // a refetch that fails keeps the page: it fails only when a list never loaded
     failed: [tasks, statuses, milestones].some((query) => query.isError && query.data === undefined) ? () => void Promise.all([tasks.refetch(), statuses.refetch(), milestones.refetch()]) : undefined,
     error: (tasks.error ?? statuses.error ?? milestones.error) as Error | null,
-    featureError: features.error?.message,
+    featureError: features.error ? plainFailure(features.error) : undefined,
+    retryFeatures: () => void features.refetch(),
     nameOf,
     // the board card chip: the Severity field first, the Sev label when the field is empty
     typeOptions: (projectFields.data ?? []).find((field) => field.name.toLowerCase() === 'type')?.options ?? [],

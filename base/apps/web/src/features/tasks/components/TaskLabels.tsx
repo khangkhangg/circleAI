@@ -113,6 +113,7 @@ export function LabelPicker({ workspaceId, projectId, labelIds, labels: allLabel
   const [query, setQuery] = useState('')
   const [pinned, setPinned] = useState<string[]>([])
   const [pickedColor, setPickedColor] = useState<string>()
+  const creating = useRef(false)
   const labels = projectLabels(allLabels, projectId).sort((a, b) => Number(pinned.includes(b.id)) - Number(pinned.includes(a.id)) || a.name.localeCompare(b.name))
   const name = query.trim()
   const shown = name ? labels.filter((label) => label.name.toLowerCase().includes(name.toLowerCase())) : labels
@@ -123,14 +124,25 @@ export function LabelPicker({ workspaceId, projectId, labelIds, labels: allLabel
     if (!createLabel.isPending) onChange(labelIds.includes(id) ? labelIds.filter((item) => item !== id) : [...labelIds, id])
   }
   const create = async () => {
-    if (!creatable || createLabel.isPending) return
+    if (!creatable || createLabel.isPending || creating.current) return
+    creating.current = true
     try {
       const label = await createLabel.mutateAsync({ projectId, name, color })
       onChange(labelIds.includes(label.id) ? labelIds : [...labelIds, label.id])
       setQuery('')
       setPickedColor(undefined)
-    } catch {
+    } catch (error) {
+      // a second Enter while a slow create was running gets "already exists": the label is there, so pick it
+      if ((error as { status?: number }).status === 409) {
+        createLabel.reset()
+        const same = labels.find((item) => item.name.toLowerCase() === name.toLowerCase())
+        if (same && !labelIds.includes(same.id)) onChange([...labelIds, same.id])
+        setQuery('')
+        return
+      }
       // the picker shows the mutation error
+    } finally {
+      creating.current = false
     }
   }
   if (disabled) return trigger
